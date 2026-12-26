@@ -1,0 +1,149 @@
+class_name TrackView
+extends Path3D
+## Builds the visible track from a TrackData: the rail curve, road and ground.
+## Purely visual; physics only ever uses distance along the rail.
+
+const SAMPLES := 512         # points around the loop
+const ROAD_HALF_WIDTH := 3.0 # m
+const GROUND_DROP := 0.06    # m, ground sits just below the road
+const FLAT_NEAR_ROAD := 10.0 # m from the centre line before the ground blends
+const BLEND_END := 160.0     # m from the centre line where the ground is level
+const DASH_EVERY := 2        # samples
+const POST_EVERY := 16       # samples
+
+const ROAD_COLOR := Color("2b2f33")
+const GROUND_COLOR := Color("5f9e6e")
+const LINE_COLOR := Color("e6e8ea")
+const POST_COLOR := Color("f07d2e")
+
+var radius := 0.0
+
+var _angles := PackedFloat64Array()
+var _heights := PackedFloat64Array()
+var _slopes := PackedFloat64Array()
+
+
+func build(track: TrackData) -> void:
+	_sample(track)
+	_build_curve(track.length / SAMPLES)
+	_add_mesh(_ring_mesh([-ROAD_HALF_WIDTH, ROAD_HALF_WIDTH], 0.0), ROAD_COLOR)
+	_add_mesh(_ring_mesh([-radius, -BLEND_END, -110.0, -70.0, -40.0, -20.0, -FLAT_NEAR_ROAD,
+			FLAT_NEAR_ROAD, 20.0, 40.0, 70.0, 110.0, BLEND_END, 1000.0], -GROUND_DROP), GROUND_COLOR)
+	_add_dashes()
+	_add_posts()
+	_add_start_line()
+
+
+## Walks the rail, adding up horizontal distance, so the plan view is a circle
+## while the distance along the rail stays exact on slopes.
+func _sample(track: TrackData) -> void:
+	var ds := track.length / SAMPLES
+	var horizontal := PackedFloat64Array([0.0])
+	for i in SAMPLES:
+		var sin_mid := track.sin_slope((i + 0.5) * ds)
+		horizontal.append(horizontal[i] + ds * sqrt(1.0 - sin_mid * sin_mid))
+	var circumference := horizontal[SAMPLES]
+	radius = circumference / TAU
+	_angles.clear()
+	_heights.clear()
+	_slopes.clear()
+	for i in SAMPLES + 1:
+		var s := (i % SAMPLES) * ds
+		_angles.append(TAU * horizontal[i] / circumference)
+		_heights.append(track.height(s))
+		_slopes.append(track.sin_slope(s))
+
+
+## Riding direction is anticlockwise seen from above.
+func _forward(i: int) -> Vector3:
+	var cos_a := sqrt(1.0 - _slopes[i] * _slopes[i])
+	return Vector3(-sin(_angles[i]) * cos_a, _slopes[i], -cos(_angles[i]) * cos_a)
+
+
+## Point beside sample i. Positive offset is outwards (the rider's right).
+func _point(i: int, offset: float, y: float) -> Vector3:
+	var r := radius + offset
+	return Vector3(r * cos(_angles[i]), y, -r * sin(_angles[i]))
+
+
+func _pose(i: int, offset: float, lift: float) -> Transform3D:
+	return Transform3D(Basis.looking_at(_forward(i)), _point(i, offset, _heights[i] + lift))
+
+
+func _build_curve(ds: float) -> void:
+	var rail := Curve3D.new()
+	for i in SAMPLES + 1:
+		var handle := _forward(i) * ds / 3.0
+		rail.add_point(_point(i, 0.0, _heights[i]), -handle, handle)
+	curve = rail
+
+
+## Closed strip around the loop, with one ring of vertices per offset.
+## Heights fade to zero away from the road, so the hills blend into flat ground.
+func _ring_mesh(offsets: Array[float], lift: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings := offsets.size()
+	for i in SAMPLES + 1:
+		for offset in offsets:
+			var fade := 1.0 - smoothstep(FLAT_NEAR_ROAD, BLEND_END, absf(offset))
+			st.add_vertex(_point(i, offset, _heights[i] * fade + lift))
+	for i in SAMPLES:
+		for k in rings - 1:
+			var a := i * rings + k
+			var b := a + rings
+			for index: int in [a, b, b + 1, a, b + 1, a + 1]:
+				st.add_index(index)
+	st.generate_normals()
+	return st.commit()
+
+
+func _material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 1.0
+	return material
+
+
+func _add_mesh(mesh: Mesh, color: Color) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.material_override = _material(color)
+	add_child(instance)
+	return instance
+
+
+func _add_multimesh(size: Vector3, color: Color, poses: Array[Transform3D]) -> void:
+	var box := BoxMesh.new()
+	box.size = size
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = box
+	multimesh.instance_count = poses.size()
+	for i in poses.size():
+		multimesh.set_instance_transform(i, poses[i])
+	var instance := MultiMeshInstance3D.new()
+	instance.multimesh = multimesh
+	instance.material_override = _material(color)
+	add_child(instance)
+
+
+func _add_dashes() -> void:
+	var poses: Array[Transform3D] = []
+	for i in range(DASH_EVERY, SAMPLES, DASH_EVERY):
+		poses.append(_pose(i, 0.0, 0.0))
+	_add_multimesh(Vector3(0.12, 0.03, 2.0), LINE_COLOR, poses)
+
+
+func _add_posts() -> void:
+	var poses: Array[Transform3D] = []
+	for i in range(0, SAMPLES, POST_EVERY):
+		for side: float in [-1.0, 1.0]:
+			poses.append(_pose(i, side * (ROAD_HALF_WIDTH + 0.5), 0.5))
+	_add_multimesh(Vector3(0.12, 1.0, 0.12), POST_COLOR, poses)
+
+
+func _add_start_line() -> void:
+	var box := BoxMesh.new()
+	box.size = Vector3(2.0 * ROAD_HALF_WIDTH, 0.03, 0.6)
+	_add_mesh(box, LINE_COLOR).transform = _pose(0, 0.0, 0.0)

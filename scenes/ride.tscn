@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ride.gd" id="ride"]
+[ext_resource type="Resource" path="res://tracks/rolling_mile.tres" id="track"]
+[ext_resource type="Script" path="res://scripts/track_view.gd" id="track_view"]
+[ext_resource type="Script" path="res://scripts/follow_camera.gd" id="camera"]
+[ext_resource type="Script" path="res://scripts/keyboard_power_source.gd" id="power"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="hud"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_material"]
+sky_top_color = Color(0.25, 0.55, 0.75, 1)
+sky_horizon_color = Color(0.75, 0.87, 0.9, 1)
+ground_bottom_color = Color(0.37, 0.62, 0.43, 1)
+ground_horizon_color = Color(0.75, 0.87, 0.9, 1)
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_material")
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+
+[sub_resource type="StandardMaterial3D" id="bike_material"]
+albedo_color = Color(0.95, 0.757, 0.306, 1)
+
+[sub_resource type="BoxMesh" id="bike_mesh"]
+material = SubResource("bike_material")
+size = Vector3(0.45, 1.5, 1.7)
+
+[node name="Ride" type="Node3D"]
+script = ExtResource("ride")
+track = ExtResource("track")
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-50, 40, 0)
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 40.0
+
+[node name="Track" type="Path3D" parent="."]
+script = ExtResource("track_view")
+
+[node name="Bike" type="PathFollow3D" parent="Track"]
+rotation_mode = 2
+
+[node name="Box" type="MeshInstance3D" parent="Track/Bike"]
+position = Vector3(1, 0.8, 0)
+mesh = SubResource("bike_mesh")
+
+[node name="Camera" type="Camera3D" parent="."]
+far = 2500.0
+script = ExtResource("camera")
+
+[node name="Power" type="Node" parent="."]
+script = ExtResource("power")
+
+[node name="Hud" type="CanvasLayer" parent="."]
+script = ExtResource("hud")
