@@ -4,6 +4,8 @@ extends Resource
 ## `s` is distance along the rail in metres. All values are SI.
 ## Each track is a .tres file in res://tracks/.
 
+## Names the ride history file. Do not change it once rides are saved.
+@export var id := ""
 @export var length := 1609.344
 @export var max_sin_slope := 0.05
 

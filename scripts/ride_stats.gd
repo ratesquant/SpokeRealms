@@ -1,0 +1,89 @@
+class_name RideStats
+extends RefCounted
+## Lap times and averages for one ride. SI units, no scene dependencies.
+## The clock starts at the first tick with non-zero power and then keeps running.
+
+## Power below this counts as zero, W. Raise it if a real power meter is noisy.
+const ZERO_POWER_THRESHOLD := 0.01
+
+var lap_length: float
+var started := false
+var duration := 0.0          # s
+var distance := 0.0          # m
+var lap_times: Array[float] = []
+
+var _lap_start := 0.0        # s, ride time when the current lap began
+var _energy := 0.0           # J
+var _pedaling_energy := 0.0  # J, only while power is non-zero
+var _pedaling_time := 0.0    # s
+
+
+func _init(p_lap_length: float) -> void:
+	lap_length = p_lap_length
+
+
+## Records one physics tick that moved the bike from s_before to s_after.
+func add_tick(s_before: float, s_after: float, power: float, dt: float) -> void:
+	var pedaling := power >= ZERO_POWER_THRESHOLD
+	started = started or pedaling
+	if not started:
+		return
+	var line := lap_length * (lap_times.size() + 1)
+	if s_after >= line:
+		# Find the moment within the tick when the bike crossed the line.
+		var crossed := duration + dt * (line - s_before) / (s_after - s_before)
+		lap_times.append(crossed - _lap_start)
+		_lap_start = crossed
+	duration += dt
+	distance += s_after - s_before
+	_energy += power * dt
+	if pedaling:
+		_pedaling_energy += power * dt
+		_pedaling_time += dt
+
+
+func current_lap_time() -> float:
+	return duration - _lap_start
+
+
+func last_lap() -> float:
+	return INF if lap_times.is_empty() else lap_times[-1]
+
+
+func average_power(exclude_zero: bool) -> float:
+	if exclude_zero:
+		return _pedaling_energy / _pedaling_time if _pedaling_time > 0.0 else 0.0
+	return _energy / duration if duration > 0.0 else 0.0
+
+
+## Includes any time spent stopped after the clock started.
+func average_speed() -> float:
+	return distance / duration if duration > 0.0 else 0.0
+
+
+## Lap 1 is a standing start and has its own best. INF if there is none.
+static func best_standing_lap(laps: Array) -> float:
+	return INF if laps.is_empty() else float(laps[0])
+
+
+## Best of lap 2 onward. INF if there is none.
+static func best_lap(laps: Array) -> float:
+	var best := INF
+	for i in range(1, laps.size()):
+		best = minf(best, laps[i])
+	return best
+
+
+## Data for the ride history. Names carry the unit. Both power averages are
+## saved, so the display option can change later without losing anything.
+func to_dictionary() -> Dictionary:
+	return {
+		"date": Time.get_datetime_string_from_system(),
+		"duration_s": duration,
+		"distance_m": distance,
+		"average_power_w": average_power(false),
+		"average_power_excluding_zero_w": average_power(true),
+		"zero_power_threshold_w": ZERO_POWER_THRESHOLD,
+		"average_speed_mps": average_speed(),
+		"lap_times_s": lap_times,
+	}
