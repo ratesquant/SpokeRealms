@@ -10,3 +10,4 @@ display_name = "Rolling Mile"
 category = "Rolling"
 length = 1609.344
 road_texture = "asphalt_031"
+cloud_amount = 0.4

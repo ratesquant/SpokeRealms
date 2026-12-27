@@ -38,6 +38,7 @@ func _ready() -> void:
 	power_history = PowerHistory.new(settings.power_history_s)
 	_best_lap = RideStorage.best_lap(storage.load_rides(track.id))
 	_track_view.build(track)
+	$Clouds.setup(track.cloud_amount, $Sun.global_basis.z)
 	_hud.setup(settings, track, power_history)
 	$LeaveDialog.leave_confirmed.connect(end_ride)
 

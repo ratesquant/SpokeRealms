@@ -1,0 +1,1 @@
+cloud_noise.png is made by tools/make_cloud_noise.gd in this project.

@@ -1,0 +1,36 @@
+class_name Clouds
+extends MeshInstance3D
+## Drifting clouds on a dome around the camera (clouds.gdshader).
+
+const SHADER := preload("res://shaders/clouds.gdshader")
+const NOISE := preload("res://textures/sky/cloud_noise.png")
+
+## Noise images passed per TIME period, about 11 m/s for the low clouds.
+const LOW_DRIFT := Vector2i(8, 3)
+const HIGH_DRIFT := Vector2i(3, 4)
+
+
+## amount: share of the sky covered, 0 to 1. to_sun: direction towards the sun.
+func setup(amount: float, to_sun: Vector3) -> void:
+	visible = amount > 0.0
+	var dome := SphereMesh.new()
+	dome.radius = 1.0
+	dome.height = 1.0
+	dome.is_hemisphere = true
+	mesh = dome
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The shader moves the dome to the camera, so never hide it for being off screen.
+	custom_aabb = AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4)
+	var material := ShaderMaterial.new()
+	material.shader = SHADER
+	var parameters: Dictionary[String, Variant] = {
+		"noise_map": NOISE,
+		"amount": amount,
+		"to_sun": to_sun,
+		"time_period": ProjectSettings.get_setting("rendering/limits/time/time_rollover_secs"),
+		"low_drift": Vector2(LOW_DRIFT),
+		"high_drift": Vector2(HIGH_DRIFT),
+	}
+	for key in parameters:
+		material.set_shader_parameter(key, parameters[key])
+	material_override = material

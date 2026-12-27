@@ -23,6 +23,7 @@ All five steps of the first test version are built.
   - `test_screens`: goes through every screen, including leaving a ride
   - `test_camera`: rider framing and level horizon
   - `test_profile`: road profile scaling, progress and lap reset, power graph scale
+  - `test_clouds`: cloud image has no seam and matches the cloud amount
   - `test_scenery`: scenery stays off the road and never moves between rides, bike size, leg movement
 - After adding a script with `class_name`, run Godot once with `--headless --import` so the class is found. Commit the `.uid` files.
 - Tests must never touch real ride history: give `RideStorage` and `GameSettings` a temporary path.
@@ -51,10 +52,11 @@ All five steps of the first test version are built.
 - Scenery (`scenery.gd`): trees, rocks and houses, placed randomly but always the same for a track. Each track sets the amounts in its `.tres` file. Nothing stands closer than 9 m to the road's centre line.
 - `BikeModel`: bike and rider, at most 1.56 m high and 1.72 m long, because the camera framing depends on it. Legs follow the pedals and stop when power is zero.
 - Road (`RoadSurface`, `shaders/road.gdshader`): each track picks a texture with `road_texture` in its `.tres` file. Flat Mile uses `asphalt_pit_lane` (new, dark; Poly Haven), Rolling Mile uses `asphalt_031` (older, visible stones, the default; ambientCG), Climb Mile uses `asphalt_020l` (clean gray; ambientCG). To add one, put its maps in `textures/road/<name>/`, then list it in `RoadSurface.TEXTURES` and in the `road_texture` choices of `TrackData`. The shader mixes two turned copies so it does not visibly repeat, and draws the lines, wheel tracks, gravel edge and fade into the grass. Every pattern repeats a whole number of times per lap, so the start line has no seam. Keep it that way.
+- Clouds (`Clouds`, `shaders/clouds.gdshader`): low puffy and high thin layers drifting at different speeds, drawn from one Perlin noise image made in advance by `tools/make_cloud_noise.gd`. Each track sets `cloud_amount` (0 to 1, share of the sky covered) in its `.tres` file: Flat 0.25, Rolling 0.4, Climb 0.6. They are on a dome around the camera, not in the sky shader, because a moving sky makes Godot recalculate the ambient light every frame. Drift is a whole number of images per hour, because shader `TIME` restarts every hour. Clouds do not cast shadows on the ground.
 - Use only CC0 or similarly free assets, and put a `SOURCE.txt` or license file next to each.
 - Textures import as VRAM compressed with mipmaps. For the iPad export, also turn on ETC2/ASTC import in the project settings.
 - An arch marks the start line.
-- Performance on the GT 1030 at 1152x648: about 400 fps with the cap off, about 65 draw calls and 125,000 primitives.
+- Performance on the GT 1030 at 1152x648: about 370 fps with the cap off, about 73 draw calls and 125,000 primitives.
 
 ## Controls
 - Riding is keyboard only. Touch is for menus: selecting a track, starting and ending a ride. Ending a ride by touch still needs a design, since the ride has no buttons.
