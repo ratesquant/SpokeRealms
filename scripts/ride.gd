@@ -22,6 +22,7 @@ var settings := GameSettings.new()
 var _previous_s := 0.0
 var _best_lap := INF           # s, from earlier rides
 var _saved := false
+var _daylight: Daylight
 
 @onready var _track_view: TrackView = $Track
 @onready var _bike: PathFollow3D = $Track/Bike
@@ -37,8 +38,11 @@ func _ready() -> void:
 	stats = RideStats.new(track.length)
 	power_history = PowerHistory.new(settings.power_history_s)
 	_best_lap = RideStorage.best_lap(storage.load_rides(track.id))
-	_track_view.build(track)
+	_daylight = Daylight.new(track, $Environment, $Sun)
+	_track_view.build(track, _daylight.fog_color)
 	$Clouds.setup(track.cloud_amount, $Sun.global_basis.z)
+	if track.evening:
+		$Clouds.set_evening()
 	_hud.setup(settings, track, power_history)
 	$LeaveDialog.leave_confirmed.connect(end_ride)
 
@@ -59,6 +63,10 @@ func _process(delta: float) -> void:
 	_bike.progress_ratio = fmod(s, track.length) / track.length
 	_rider_model.animate(physics.v, _power.get_power(), delta)
 	_camera.follow(_rider.global_transform)
+	_track_view.animate(_bike.progress_ratio, _rider.global_position, delta)
+	var fog := _track_view.fog.thickness(fmod(s, track.length))
+	_daylight.set_fog(fog)
+	$Clouds.set_visibility(1.0 - 0.7 * fog)
 	_hud.show_motion(_power.get_power(), physics.v, track.sin_slope(s), s)
 	_hud.show_stats(stats, minf(_best_lap, RideStats.best_lap(stats.lap_times)))
 

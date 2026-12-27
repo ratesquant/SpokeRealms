@@ -12,11 +12,13 @@ const ROADSIDE_FRONT := Vector2(6.6, 9.0)  # m from the centre line to the front
 const BARK := Color("6b4a32")
 const PINE := Color("2f6b4a")
 const LEAVES := Color("5a9a3c")
-const ROCK := Color("8d9296")
+const ROCK_VISIBLE := 260.0  # m
+const ROCK_DETAILED := 45.0  # m
 
 ## Where everything stands, by kind. Also used by the tests.
 var placed: Dictionary[String, Array] = {"pine": [], "leafy": [], "rock": [], "house": []}
 var house_shapes: Array[int] = []  # HouseMesh shape of each house
+var trees: Trees             # null without realistic trees
 
 var _random := RandomNumberGenerator.new()
 
@@ -34,7 +36,6 @@ func build(track: TrackData, view: TrackView) -> void:
 		_place(view, kind, _random.randf_range(0.8, 1.5))
 	for i in track.rock_count:
 		_place(view, "rock", _random.randf_range(0.5, 1.6))
-	var trees: Trees
 	if track.roadside_tree_spacing > 0.0:
 		trees = Trees.new()
 		add_child(trees)
@@ -43,8 +44,8 @@ func build(track: TrackData, view: TrackView) -> void:
 		_show("leafy", _leafy_mesh())
 	if trees == null or not track.realistic_pines:
 		_show("pine", _pine_mesh())
-	_show("rock", _rock_mesh())
-	_show_houses()
+	_show_rocks()
+	_show_houses(track.evening)
 	var roadside := Roadside.new()
 	add_child(roadside)
 	roadside.build(track, view, trees, self)
@@ -132,6 +133,11 @@ func is_near_house(point: Vector3) -> bool:
 	return false
 
 
+func house_within(point: Vector3, distance: float) -> bool:
+	return placed["house"].any(func(house: Transform3D) -> bool:
+		return house.origin.distance_to(point) < distance)
+
+
 ## True inside a house, and in front of its door if `with_path`.
 func is_at_house(point: Vector3, with_path: bool) -> bool:
 	for i in house_shapes.size():
@@ -147,7 +153,8 @@ func is_at_house(point: Vector3, with_path: bool) -> bool:
 	return false
 
 
-func _show_houses() -> void:
+func _show_houses(evening: bool) -> void:
+	HouseMesh.light_windows(evening)
 	for shape in HouseMesh.SHAPES:
 		var places: Array[Transform3D] = []
 		for i in house_shapes.size():
@@ -160,6 +167,17 @@ func _show_houses() -> void:
 			house.transform = place
 			house.visibility_range_end = HOUSE_VISIBLE
 			add_child(house)
+
+
+func _show_rocks() -> void:
+	for i in placed["rock"].size():
+		for near: bool in [true, false]:
+			var rock := MeshInstance3D.new()
+			rock.mesh = RockMesh.create(i % RockMesh.SHAPES, 3 if near else 1)
+			rock.transform = placed["rock"][i]
+			rock.visibility_range_begin = 0.0 if near else ROCK_DETAILED
+			rock.visibility_range_end = ROCK_DETAILED if near else ROCK_VISIBLE
+			add_child(rock)
 
 
 func _show(kind: String, mesh: Mesh) -> void:
@@ -194,11 +212,4 @@ func _leafy_mesh() -> ArrayMesh:
 			.add_cone(0.2, 0.14, 2.6, Vector3(0, -0.5, 0), BARK, 5) \
 			.add_ball(1.5, Vector3(0, 3.0, 0), LEAVES) \
 			.add_ball(1.0, Vector3(0.7, 4.0, 0.3), LEAVES.lightened(0.08)) \
-			.commit()
-
-
-func _rock_mesh() -> ArrayMesh:
-	return LowPoly.new() \
-			.add_ball(0.9, Vector3(0, 0.1, 0), ROCK, 0.7) \
-			.add_ball(0.5, Vector3(0.8, 0.0, 0.3), ROCK.darkened(0.1), 0.8) \
 			.commit()

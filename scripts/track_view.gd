@@ -19,9 +19,12 @@ const OUTER_ROWS: Array[float] = [270.0, 330.0, 400.0, 480.0, 580.0, 700.0, 850.
 		1400.0, 2000.0, 2700.0, 6000.0]
 
 const BRIDGE_SPACE := 20.0   # m along the road without trees or houses, from the bridge
-const POST_COLOR := Color("f07d2e")
+const POST_COLOR := Color("e6e6e1")
+## Drawn after all other solid objects, so pixels hidden behind those cost nothing.
+const DRAW_LAST := 10
 
 var radius := 0.0
+var fog: RoadFog
 
 var _angles := PackedFloat64Array()
 var _heights := PackedFloat64Array()
@@ -29,9 +32,12 @@ var _slopes := PackedFloat64Array()
 var _ground_offsets: Array[float] = []
 var _hills: Hills
 var _bridge_sample := -1     # -1 without a bridge
+var _leaves: AutumnLeaves
+var _lamps: StreetLamps
+var _birds: Birds
 
 
-func build(track: TrackData) -> void:
+func build(track: TrackData, fog_color := Daylight.DAY_FOG) -> void:
 	_sample(track)
 	_build_curve(track.length / SAMPLES)
 	_add_road(track)
@@ -42,6 +48,30 @@ func build(track: TrackData) -> void:
 	var scenery := Scenery.new()
 	add_child(scenery)
 	scenery.build(track, self)
+	var countryside := Countryside.new()
+	add_child(countryside)
+	countryside.build(track, self, scenery.trees, scenery)
+	if track.falling_leaves > 0.0 and scenery.trees != null:
+		_leaves = AutumnLeaves.new()
+		add_child(_leaves)
+		_leaves.build(track, self, scenery.trees)
+	_lamps = StreetLamps.new()
+	add_child(_lamps)
+	_lamps.build(track, self, scenery.trees, scenery)
+	_birds = Birds.new()
+	add_child(_birds)
+	_birds.build(track, self, scenery.trees, scenery)
+	fog = RoadFog.new()
+	add_child(fog)
+	fog.build(track, self, fog_color)
+
+
+## Moves everything that reacts to the rider. share: part of the lap, 0 to 1.
+func animate(share: float, rider: Vector3, delta: float) -> void:
+	if _leaves != null:
+		_leaves.follow(share * SAMPLES, delta)
+	_lamps.follow(rider)
+	_birds.follow(rider, delta)
 
 
 func _add_ground(track: TrackData) -> void:
@@ -55,7 +85,8 @@ func _add_ground(track: TrackData) -> void:
 	_ground_offsets.append_array(OUTER_ROWS)
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://shaders/ground.gdshader")
-	RoadSurface.set_grass(material)
+	material.render_priority = DRAW_LAST
+	RoadSurface.set_grass(material, track.autumn)
 	_add_mesh(_ring_mesh(_ground_offsets, _ground_height), material).cast_shadow = \
 			GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -96,6 +127,58 @@ func ground_point(i: int, offset: float) -> Vector3:
 func ground_at(sample: float, offset: float) -> Vector3:
 	var i := int(sample)
 	return ground_point(i, offset).lerp(ground_point(i + 1, offset), sample - i)
+
+
+## Like ground_at, but on top of the road where there is road.
+func surface_at(sample: float, offset: float) -> Vector3:
+	var at := ground_at(sample, offset)
+	if absf(offset) <= ROAD_HALF_WIDTH + ROAD_EDGE:
+		at.y += GROUND_DROP
+	return at
+
+
+func surface_normal(sample: float, offset: float) -> Vector3:
+	var along := surface_at(fposmod(sample + 0.2, SAMPLES), offset) - surface_at(sample, offset)
+	var across := surface_at(sample, offset + 0.3) - surface_at(sample, offset)
+	return across.cross(along).normalized()
+
+
+## Upright, with -Z in the riding direction and +X to the rider's right.
+func facing(sample: float) -> Basis:
+	return Basis(Vector3.UP, lerpf(_angles[int(sample)], _angles[int(sample) + 1], sample - int(sample)))
+
+
+## Metres between two samples.
+func sample_length() -> float:
+	return TAU * radius / SAMPLES
+
+
+## Sample (x) and offset (y) of a place in the world.
+func along_road(at: Vector3) -> Vector2:
+	var angle := fposmod(atan2(-at.z, at.x), TAU)
+	var i := clampi(_angles.bsearch(angle), 1, SAMPLES)
+	var sample := i - 1 + inverse_lerp(_angles[i - 1], _angles[i], angle)
+	return Vector2(minf(sample, SAMPLES - 0.001), Vector2(at.x, at.z).length() - radius)
+
+
+## Draws one mesh in many places. visible_to: m from the middle of the group, 0 = always.
+static func add_group(parent: Node3D, mesh: Mesh, places: Array[Transform3D], visible_to: float,
+		shadows: bool) -> MultiMeshInstance3D:
+	if places.is_empty():
+		return null
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = mesh
+	multimesh.instance_count = places.size()
+	for i in places.size():
+		multimesh.set_instance_transform(i, places[i])
+	var instance := MultiMeshInstance3D.new()
+	instance.multimesh = multimesh
+	instance.visibility_range_end = visible_to
+	if not shadows:
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(instance)
+	return instance
 
 
 ## Heights fade to zero away from the road, so the hills blend into flat ground.
@@ -182,34 +265,12 @@ func _ring_mesh(offsets: Array[float], height_at: Callable, lap_length := 0.0) -
 	return st.commit()
 
 
-func _material(color: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 1.0
-	return material
-
-
 func _add_mesh(mesh: Mesh, material: Material) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
 	instance.material_override = material
 	add_child(instance)
 	return instance
-
-
-func _add_multimesh(size: Vector3, color: Color, poses: Array[Transform3D]) -> void:
-	var box := BoxMesh.new()
-	box.size = size
-	var multimesh := MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = box
-	multimesh.instance_count = poses.size()
-	for i in poses.size():
-		multimesh.set_instance_transform(i, poses[i])
-	var instance := MultiMeshInstance3D.new()
-	instance.multimesh = multimesh
-	instance.material_override = _material(color)
-	add_child(instance)
 
 
 ## The lines are part of the road material.
@@ -219,7 +280,8 @@ func _add_road(track: TrackData) -> void:
 	var mesh := _ring_mesh([-edge, edge],
 			func(i: int, _offset: float) -> float: return _heights[i], lap_length)
 	var road_material := RoadSurface.create(track.road_texture, lap_length,
-			lap_length * DASH_EVERY / SAMPLES, ROAD_HALF_WIDTH)
+			lap_length * DASH_EVERY / SAMPLES, ROAD_HALF_WIDTH, track.autumn)
+	road_material.render_priority = DRAW_LAST
 	_add_mesh(mesh, road_material).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
@@ -227,11 +289,16 @@ func _add_posts() -> void:
 	var poses: Array[Transform3D] = []
 	for i in range(POST_EVERY, SAMPLES, POST_EVERY):  # the gate is at 0
 		for side: float in [-1.0, 1.0]:
-			var pose := _pose(i, side * (ROAD_HALF_WIDTH + 0.9), 0.5)
+			var pose := _pose(i, side * (ROAD_HALF_WIDTH + 0.9), 0.0)
 			# Truly vertical, not square to the road: this helps show the grade.
 			pose.basis = Basis(Vector3.UP, _angles[i])
 			poses.append(pose)
-	_add_multimesh(Vector3(0.12, 1.0, 0.12), POST_COLOR, poses)
+	var post := LowPoly.new() \
+			.add_box(Vector3(0.11, 1.5, 0.07), Vector3(0, 0.25, 0), POST_COLOR) \
+			.add_box(Vector3(0.115, 0.2, 0.075), Vector3(0, 0.78, 0), HexTheme.DARK_GRAY) \
+			.add_box(Vector3(0.05, 0.13, 0.085), Vector3(0, 0.78, 0), HexTheme.ORANGE) \
+			.commit()
+	add_group(self, post, poses, 0.0, true)
 
 
 ## Arch over the start line, so the end of a lap is easy to see coming.

@@ -24,7 +24,8 @@ const SPECIES: Dictionary[String, Dictionary] = {
 const FOLDER := "res://models/trees"
 
 ## Distance in m from which each mesh is used, up to where the next one starts.
-const DETAILS: Dictionary[String, float] = {"near": 0.0, "mid": 38.0, "far": 120.0}
+const DETAILS: Dictionary[String, float] = {"near": 0.0, "mid": 30.0, "far": 90.0}
+const BARE := 0.40          # share of the twigs without leaves in full autumn
 const SWITCH_MARGIN := 2.0   # m, avoids switching back and forth
 
 const FROM_ROAD := 1.9       # m from the asphalt to the nearest trunk
@@ -49,6 +50,7 @@ static var _reaches: Dictionary[String, PackedFloat32Array] = {}
 var _view: TrackView
 var _scenery: Scenery
 var _steepest := 0.0
+var _autumn := 0.0
 
 var _random := RandomNumberGenerator.new()
 
@@ -60,12 +62,21 @@ func build(track: TrackData, view: TrackView, leafy: Array, pines: Array,
 	_view = view
 	_scenery = scenery
 	_steepest = track.max_grade()
+	_autumn = track.autumn
 	for side: float in [-1.0, 1.0]:
 		_plant_row(track, view, side)
 	for at: Transform3D in leafy:
 		_plant(track.roadside_tree, at.origin, 0.75 * at.basis.get_scale().x)
 	for at: Transform3D in pines:
 		_plant("fir", at.origin, 0.75 * at.basis.get_scale().x)
+
+
+## Metres to the nearest trunk, seen from above.
+func nearest_trunk(at: Vector3) -> float:
+	var nearest := INF
+	for tree in placed:
+		nearest = minf(nearest, Vector2(tree.origin.x - at.x, tree.origin.z - at.z).length())
+	return nearest
 
 
 ## True if a fence can stand here.
@@ -171,6 +182,9 @@ func _add_tree(kind: String, shape: int, place: Transform3D) -> void:
 	placed.append(place)
 	shapes.append(shape)
 	species.append(kind)
+	if kind != "fir":
+		_material("leaves", kind, {}).set_shader_parameter("autumn", _autumn)
+		_material("leaves", kind, {}).set_shader_parameter("bare", BARE * _autumn)
 	var details := DETAILS.keys()
 	for i in details.size():
 		var instance := MeshInstance3D.new()

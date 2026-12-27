@@ -27,6 +27,17 @@ const SAMPLES := 2000
 @export var rock_count := 60
 @export var house_count := 6
 @export var roadside_house_count := 4  # how many of them stand close to the road
+@export var evening := false  # low sun and lit street lamps along the whole lap
+@export_range(0.0, 1.0) var autumn := 0.0  # yellow and orange trees
+@export_range(0.0, 1.0) var falling_leaves := 0.0  # needs roadside trees
+@export var fog_banks := 0  # stretches of light fog
+@export var flower_count := 0
+@export var roadside_stone_count := 500
+@export var power_line := false
+@export var hay_bale_count := 0
+@export var sheep_count := 0
+@export var bird_groups := 0  # beside the road, flying up as the rider comes near
+@export var bird_flocks := 0  # circling over the fields
 
 
 ## dz/ds at rail distance s, the sine of the slope angle.

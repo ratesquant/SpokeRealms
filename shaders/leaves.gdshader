@@ -7,6 +7,8 @@ render_mode cull_disabled, vertex_lighting, specular_disabled, shadows_disabled;
 uniform sampler2D twig_map : source_color, filter_linear_mipmap, repeat_disable;
 
 uniform float brightness = 1.15;
+uniform float autumn : hint_range(0.0, 1.0) = 0.0;
+uniform float bare : hint_range(0.0, 1.0) = 0.0;  // share of the twigs without leaves
 
 varying vec3 tint;
 
@@ -18,6 +20,14 @@ void vertex() {
 	// Every tree is a slightly different green, and so is every twig.
 	float tree = fract(sin(dot(tree_at.xz, vec2(12.9898, 78.233))) * 43758.5453);
 	tint = mix(vec3(0.80, 0.90, 0.72), vec3(1.12, 1.0, 0.80), tree) * mix(0.8, 1.15, COLOR.b);
+	// Autumn: some trees are still green, others gold, orange or rust.
+	float turned = autumn * smoothstep(0.15, 0.5, fract(tree * 7.31) + 0.3 * COLOR.b);
+	vec3 fall = mix(vec3(1.75, 1.05, 0.35), vec3(2.0, 0.62, 0.30), fract(tree * 3.7)) * mix(0.75, 1.15, COLOR.b);
+	tint = mix(tint, fall, turned);
+	// Autumn trees have lost some twigs. These cards cost the most of all, so it also helps speed.
+	if (fract(COLOR.b * 17.3) < bare) {
+		VERTEX = vec3(0.0);
+	}
 	tint *= COLOR.r;
 }
 

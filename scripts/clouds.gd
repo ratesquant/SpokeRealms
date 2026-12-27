@@ -34,3 +34,13 @@ func setup(amount: float, to_sun: Vector3) -> void:
 	for key in parameters:
 		material.set_shader_parameter(key, parameters[key])
 	material_override = material
+
+
+func set_evening() -> void:
+	for part: Array in [["haze_color", "horizon"], ["lit", "cloud_lit"], ["shaded", "cloud_shaded"]]:
+		material_override.set_shader_parameter(part[0], Daylight.EVENING[part[1]])
+
+
+## 0 = hidden by fog
+func set_visibility(share: float) -> void:
+	material_override.set_shader_parameter("visibility", share)

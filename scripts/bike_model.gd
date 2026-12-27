@@ -120,6 +120,7 @@ func _add_part(part_name: String, build: Callable) -> MeshInstance3D:
 		_meshes[part_name] = build.call()
 	var part := MeshInstance3D.new()
 	part.mesh = _meshes[part_name]
+	part.layers = 1 | StreetLamps.RIDER_LAYER  # lit by the street lamps
 	add_child(part)
 	return part
 

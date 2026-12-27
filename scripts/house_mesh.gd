@@ -236,6 +236,11 @@ func _commit() -> ArrayMesh:
 	return mesh
 
 
+## Warm light behind some of the windows.
+static func light_windows(lit: bool) -> void:
+	(_material(DETAILS) as ShaderMaterial).set_shader_parameter("window_light", 1.0 if lit else 0.0)
+
+
 static func _material(kind: int) -> Material:
 	if kind not in _materials:
 		if kind == DETAILS:

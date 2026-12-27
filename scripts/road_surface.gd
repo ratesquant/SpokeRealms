@@ -15,7 +15,7 @@ const TEXTURES: Dictionary[String, Dictionary] = {
 
 
 static func create(texture: String, lap_length: float, dash_spacing: float,
-		half_width: float) -> ShaderMaterial:
+		half_width: float, autumn: float) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
 	var parameters: Dictionary[String, Variant] = {
@@ -28,11 +28,12 @@ static func create(texture: String, lap_length: float, dash_spacing: float,
 		parameters[map + "_map"] = load("%s/%s/%s.jpg" % [FOLDER, texture, map])
 	for key in parameters:
 		material.set_shader_parameter(key, parameters[key])
-	set_grass(material)
+	set_grass(material, autumn)
 	return material
 
 
 ## For every shader that includes grass.gdshaderinc.
-static func set_grass(material: ShaderMaterial) -> void:
+static func set_grass(material: ShaderMaterial, autumn: float) -> void:
+	material.set_shader_parameter("autumn_grass", autumn)
 	material.set_shader_parameter("grass_map", preload("res://textures/grass/color.jpg"))
 	material.set_shader_parameter("variation_map", Clouds.NOISE)

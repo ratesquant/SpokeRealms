@@ -4,6 +4,8 @@ render_mode cull_disabled, vertex_lighting, specular_disabled, shadows_disabled;
 uniform sampler2D tuft_map : source_color, filter_linear_mipmap, repeat_disable;
 uniform float visible_to = 60.0;  // m from the camera; tufts shrink before they disappear
 
+uniform int pictures = 1;         // more than 1: flowers side by side, without the grass tint
+
 #include "res://shaders/grass.gdshaderinc"
 
 varying vec3 tint;
@@ -15,7 +17,15 @@ void vertex() {
 	// Wind; whole numbers of waves per hour, because TIME restarts every hour.
 	VERTEX.x += 0.05 * VERTEX.y * sin(TIME * TAU * 0.45 + foot.x * 0.6 + foot.z * 0.4);
 	NORMAL = vec3(0.0, 1.0, 0.0);  // lit like the ground below
-	tint = grass_tint(foot.xz);
+	if (pictures > 1) {
+		// Mostly one kind for each patch of about 15 m.
+		vec2 patch_at = floor(foot.xz / 15.0 + 0.25 * sin(foot.zx * 3.0));
+		float kind = floor(fract(sin(dot(patch_at, vec2(12.9898, 78.233))) * 43758.5453) * float(pictures));
+		UV.x = (UV.x + kind) / float(pictures);
+		tint = vec3(1.15);
+	} else {
+		tint = grass_tint(foot.xz);
+	}
 }
 
 void fragment() {

@@ -1,9 +1,10 @@
 class_name Roadside
 extends Node3D
-## Small things right beside the road, which show speed best: grass tufts and wooden fences.
+## Small things right beside the road, which show speed best: grass tufts, flowers, stones
+## and wooden fences.
 ## Placed at random, but always the same for a track.
 
-const TUFTS := 7000
+const TUFTS := 14000
 const TUFT_NEAR := 3.95      # m from the centre line
 const TUFT_FAR := 11.0
 const TUFT_VISIBLE := 60.0   # m
@@ -14,11 +15,16 @@ const FENCE_STEP := 2.4      # m from post to post
 const SHORTEST_FENCE := 4    # pieces
 const FENCE_VISIBLE := 220.0 # m
 const START_CLEARANCE := 12.0 # m around the start line, for the arch
-const WOOD := Color("7d7061")
+const WOOD := Color(1.35, 1.25, 1.12)
 
-## Places of fence posts and tufts, for the tests.
+const FLOWER_VISIBLE := 55.0 # m
+const STONE_VISIBLE := 70.0  # m
+
+## Places of fence posts and small things, for the tests.
 var fence: Array[Transform3D] = []
 var tufts: Array[Transform3D] = []
+var flowers: Array[Transform3D] = []
+var stones: Array[Transform3D] = []
 
 var _scenery: Scenery
 var _random := RandomNumberGenerator.new()
@@ -29,16 +35,19 @@ func build(track: TrackData, view: TrackView, trees: Trees,
 		scenery: Scenery) -> void:
 	_scenery = scenery
 	_random.seed = hash(track.id + " roadside")
-	_add_tufts(view)
+	_add_tufts(track, view)
 	_add_fences(track, view, trees)
+	_add_flowers(track, view)
+	_add_stones(track, view)
 
 
-func _add_tufts(view: TrackView) -> void:
+func _add_tufts(track: TrackData, view: TrackView) -> void:
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://shaders/tufts.gdshader")
 	material.set_shader_parameter("tuft_map", preload("res://textures/grass/tuft.png"))
 	material.set_shader_parameter("variation_map", Clouds.NOISE)
 	material.set_shader_parameter("visible_to", TUFT_VISIBLE)
+	material.set_shader_parameter("autumn_grass", track.autumn)
 	var mesh := _tuft_mesh()
 	mesh.surface_set_material(0, material)
 	var per_chunk := TrackView.SAMPLES / float(CHUNKS)
@@ -60,7 +69,63 @@ func _add_tufts(view: TrackView) -> void:
 			places.append(Transform3D(Basis(Vector3.UP, turn).scaled(
 					Vector3(size, height, size)), at))
 		tufts.append_array(places)
-		_add_group(mesh, places, TUFT_VISIBLE + 30.0, false)
+		TrackView.add_group(self, mesh, places, TUFT_VISIBLE + 30.0, false)
+
+
+## Flowers grow in patches, each patch mostly of one kind (see tufts.gdshader).
+func _add_flowers(track: TrackData, view: TrackView) -> void:
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://shaders/tufts.gdshader")
+	material.set_shader_parameter("tuft_map", preload("res://textures/flowers/flowers.png"))
+	material.set_shader_parameter("variation_map", Clouds.NOISE)
+	material.set_shader_parameter("visible_to", FLOWER_VISIBLE)
+	material.set_shader_parameter("pictures", 4)
+	var mesh := _tuft_mesh()
+	mesh.surface_set_material(0, material)
+	var patches := FastNoiseLite.new()
+	patches.seed = _random.randi() & 0xffff
+	patches.frequency = 0.03
+	var chunks := _empty_chunks()
+	for attempt in 12 * track.flower_count:
+		if flowers.size() >= track.flower_count:
+			break
+		var sample := _random.randf() * TrackView.SAMPLES
+		var offset := (1.0 if _random.randf() < 0.5 else -1.0) * lerpf(4.1, 13.0, _random.randf() ** 1.6)
+		var at := view.ground_at(sample, offset)
+		if patches.get_noise_2d(at.x, at.z) < 0.08 or view.is_under_bridge(sample) \
+				or _scenery.is_at_house(at, true):
+			continue
+		var size := _random.randf_range(0.35, 0.6)
+		var place := Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * size), at)
+		flowers.append(place)
+		chunks[int(sample * CHUNKS / TrackView.SAMPLES) % CHUNKS].append(place)
+	for places: Array[Transform3D] in chunks:
+		TrackView.add_group(self, mesh, places, FLOWER_VISIBLE + 30.0, false)
+
+
+func _add_stones(track: TrackData, view: TrackView) -> void:
+	var chunks := _empty_chunks()
+	for i in track.roadside_stone_count:
+		var sample := _random.randf() * TrackView.SAMPLES
+		var offset := (1.0 if _random.randf() < 0.5 else -1.0) * lerpf(4.0, 9.0, _random.randf() ** 1.8)
+		var at := view.ground_at(sample, offset)
+		if view.is_under_bridge(sample) or _scenery.is_at_house(at, true):
+			continue
+		# Small ones at the edge of the road, larger ones further away.
+		var size := _random.randf_range(0.06, 0.16) * remap(absf(offset), 4.0, 9.0, 1.0, 3.2)
+		var place := Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * size), at)
+		stones.append(place)
+		chunks[int(sample * CHUNKS / TrackView.SAMPLES) % CHUNKS].append(place)
+	for i in chunks.size():
+		TrackView.add_group(self, RockMesh.create(i % RockMesh.SHAPES, 1), chunks[i],
+				STONE_VISIBLE + 25.0, false)
+
+
+func _empty_chunks() -> Array:
+	var chunks: Array = []
+	for chunk in CHUNKS:
+		chunks.append([] as Array[Transform3D])
+	return chunks
 
 
 ## Two crossed cards.
@@ -80,11 +145,10 @@ func _tuft_mesh() -> ArrayMesh:
 
 func _add_fences(track: TrackData, view: TrackView, trees: Trees) -> void:
 	var stretches := FastNoiseLite.new()
-	stretches.seed = _random.randi() & 0xffff
+	# Its own seed, so that the amount of grass does not move the fences.
+	stretches.seed = hash(track.id + " fences") & 0xffff
 	stretches.frequency = 0.011
-	var chunks: Array = []
-	for chunk in CHUNKS:
-		chunks.append([] as Array[Transform3D])
+	var chunks := _empty_chunks()
 	for side: float in [-1.0, 1.0]:
 		var s := START_CLEARANCE
 		var stretch: Array[Transform3D] = []
@@ -103,13 +167,14 @@ func _add_fences(track: TrackData, view: TrackView, trees: Trees) -> void:
 			_keep_stretch(stretch, chunks)
 			stretch.clear()
 		_keep_stretch(stretch, chunks)
-	var piece := LowPoly.new() \
-			.add_box(Vector3(0.11, 1.5, 0.11), Vector3(0, 0.35, 0), WOOD.darkened(0.15)) \
-			.add_box(Vector3(0.05, 0.13, FENCE_STEP), Vector3(0, 0.9, -FENCE_STEP / 2.0), WOOD) \
-			.add_box(Vector3(0.05, 0.13, FENCE_STEP), Vector3(0, 0.5, -FENCE_STEP / 2.0), WOOD) \
-			.commit()
+	var rail := Vector3(0.05, 0.13, FENCE_STEP)
+	var piece := PropMesh.new(1.1) \
+			.box(Vector3(0.12, 1.55, 0.12), Vector3(0, 0.36, 0), 0.8) \
+			.box(rail, Vector3(0, 0.9, -FENCE_STEP / 2.0)) \
+			.box(rail, Vector3(0, 0.5, -FENCE_STEP / 2.0)) \
+			.commit("wood", WOOD)
 	for places: Array[Transform3D] in chunks:
-		_add_group(piece, places, FENCE_VISIBLE, true)
+		TrackView.add_group(self, piece, places, FENCE_VISIBLE, true)
 
 
 func _keep_stretch(stretch: Array[Transform3D], chunks: Array) -> void:
@@ -119,20 +184,3 @@ func _keep_stretch(stretch: Array[Transform3D], chunks: Array) -> void:
 		fence.append(place)
 		var turn := fposmod(atan2(-place.origin.z, place.origin.x), TAU) / TAU
 		chunks[int(turn * CHUNKS) % CHUNKS].append(place)
-
-
-func _add_group(mesh: Mesh, places: Array[Transform3D], visible_to: float, shadows: bool) -> void:
-	if places.is_empty():
-		return
-	var multimesh := MultiMesh.new()
-	multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	multimesh.mesh = mesh
-	multimesh.instance_count = places.size()
-	for i in places.size():
-		multimesh.set_instance_transform(i, places[i])
-	var instance := MultiMeshInstance3D.new()
-	instance.multimesh = multimesh
-	instance.visibility_range_end = visible_to
-	if not shadows:
-		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(instance)

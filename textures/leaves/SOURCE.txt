@@ -1,0 +1,2 @@
+oak.png: LeafSet030, ambientCG, 1K JPG, color and opacity joined at half size: https://ambientcg.com/view?id=LeafSet030
+License: CC0 1.0 (free for any use, no credit needed)
