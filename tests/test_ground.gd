@@ -24,7 +24,7 @@ func _check(ok: bool, text: String) -> void:
 func _test_track(track: TrackData) -> void:
 	print(track.display_name)
 	var view := TrackView.new()
-	view.build(track)
+	view.build(track, Daylight.DAY_FOG, true)
 	var ds := track.length / view.samples
 	var worst := 0.0
 	var steepest := 0.0
@@ -58,14 +58,19 @@ func _test_track(track: TrackData) -> void:
 	_check(gap < 0.5 or view.ground_at(bridge_sample, Bridge.HALF_LENGTH).y > deck,
 			"ground meets the deck of the bridge (%.2f m)" % gap)
 
-	var roadside: Roadside = view.find_children("*", "Roadside", true, false)[0]
 	var nearest := INF
-	for place in roadside.fence + roadside.tufts:
-		nearest = minf(nearest, view.road_distance(place.origin))
-	_check(roadside.tufts.size() > 6000, "%d tufts" % roadside.tufts.size())
+	var tufts := 0
+	var fences := 0
+	for roadside: Roadside in view.find_children("*", "Roadside", true, false):
+		tufts += roadside.tufts.size()
+		fences += roadside.fence.size()
+		for place in roadside.fence + roadside.tufts:
+			nearest = minf(nearest, view.road_distance(place.origin))
+	var miles := track.length / Units.METERS_PER_MILE
+	_check(tufts > 6000 * miles, "%d tufts" % tufts)
 	_check(nearest > TrackView.ROAD_HALF_WIDTH + 0.8 and nearest < 5.0, "nearest tuft or fence %.2f m from the centre line"
 			% nearest)
-	_check(roadside.fence.size() > 100, "%d pieces of fence" % roadside.fence.size())
+	_check(fences > 100 * miles, "%d pieces of fence" % fences)
 	var too_close := 0
 	var big: Array[Transform3D] = []
 	for scenery: Scenery in view.find_children("*", "Scenery", true, false):

@@ -14,6 +14,7 @@ func _initialize() -> void:
 	_random.seed = 7
 	_test_loop()
 	_test_open()
+	_test_laps()
 	_test_hairpins()
 	_test_refused()
 	_test_fade()
@@ -129,6 +130,55 @@ func _test_open() -> void:
 	var forced := GpxConverter.new()
 	forced.loop = "no"
 	_check(not forced.convert(_read(_circle(0.0, TAU - 0.1), 1.0), "Test").is_loop, "--loop no is kept")
+
+
+## Heights are measured 20 m late and drift, one lap has a detour, the start is off the road.
+func _test_laps() -> void:
+	print("Four laps clockwise and two back, from a car park")
+	var places := PackedVector3Array()
+	for i in 20:
+		places.append(Vector3(300.0 + i * 10.0, 25.0, 40.0))
+	var angles := PackedFloat64Array()
+	for i in int(4.0 * TAU * 500.0 / 5.0):
+		angles.append(0.08 + i * 5.0 / 500.0)
+	for i in int(2.0 * TAU * 500.0 / 5.0):
+		angles.append(angles[-1] - 5.0 / 500.0)
+	for i in angles.size():
+		var late := angles[i] + (-0.04 if i < angles.size() * 2 / 3 else 0.04)
+		var radius := 498.0 if i < angles.size() * 2 / 3 else 502.0
+		if i > 800 and i < 830:
+			radius = 440.0
+		places.append(Vector3(cos(angles[i]) * radius, 30.0 * sin(2.0 * late) + 0.01 * i, sin(angles[i]) * radius))
+	var converter := GpxConverter.new()
+	converter.average_laps = true
+	converter.turn = "counterclockwise"
+	var track := converter.convert(_read(places, 1.5), "Test Laps")
+	_check(track != null and track.is_loop, "becomes a loop")
+	if track == null:
+		return
+	_check_track(track)
+	_check(absf(track.length - TAU * 500.0) < 25.0, "one lap, %.0f m of %.0f m" % [track.length, TAU * 500.0])
+	var line := PackedVector3Array()
+	var off := 0.0
+	var wrong := 0.0
+	for i in track.samples():
+		var at := track.plan()[i]
+		line.append(Vector3(at.x, 0.0, at.y))
+	var middle := Vector3.ZERO
+	for at in line:
+		middle += at / line.size()
+	for i in line.size():
+		var at := line[i] - middle
+		off = maxf(off, absf(Vector2(at.x, at.z).length() - 500.0))
+		wrong = maxf(wrong, absf(track.height(i * track.length / line.size())
+				- track.level() - 30.0 * sin(2.0 * atan2(at.z, at.x))))
+	_check(not GpxLaps.is_clockwise(line), "turned counterclockwise")
+	_check(off < 4.0, "within %.1f m of the middle of the road" % off)
+	_check(wrong < 3.0, "heights within %.1f m, though measured late" % wrong)
+	var single := GpxConverter.new()
+	single.average_laps = true
+	_check(single.convert(_read(_circle(0.0, PI), 1.0), "Test") == null and single.error != "",
+			"a ride without a complete lap is refused")
 
 
 func _test_hairpins() -> void:

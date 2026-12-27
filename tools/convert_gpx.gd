@@ -6,6 +6,10 @@ extends SceneTree
 ##   --loop yes|no                   default: a loop if finish and start are within 300 m
 ##   --smooth <m>                    smoothing of positions (8)
 ##   --smooth-height <m>             smoothing of heights (40)
+##   --laps average                  one lap from the average of all laps in the recording,
+##                                   without the way to and from the loop
+##   --turn clockwise|counterclockwise   direction of that lap (as ridden first)
+##   --public yes                    save in tracks/, for a recording that may be passed on
 ## The track is saved in tracks/local/, which Git ignores, and appears in the game at the next start.
 
 
@@ -16,6 +20,9 @@ func _initialize() -> void:
 func _run(arguments: PackedStringArray) -> int:
 	var converter := GpxConverter.new()
 	var mood := "summer"
+	var folder := TrackLibrary.LOCAL_FOLDER
+	var laps := ""
+	var is_public := ""
 	var plain := PackedStringArray()
 	var i := 0
 	while i < arguments.size():
@@ -29,15 +36,29 @@ func _run(arguments: PackedStringArray) -> int:
 				converter.smooth_m = value.to_float()
 			"--smooth-height":
 				converter.smooth_height_m = value.to_float()
+			"--laps":
+				laps = value
+			"--turn":
+				converter.turn = value
+			"--public":
+				is_public = value
 			_:
 				plain.append(arguments[i])
 				i -= 1
 		i += 2
 	if plain.size() != 2 or mood not in GpxConverter.MOODS or converter.loop not in ["auto", "yes", "no"] \
-			or converter.smooth_height_m < 4.0:
+			or converter.smooth_height_m < 4.0 or laps not in ["", "average"] or is_public not in ["", "yes"] \
+			or converter.turn not in ["as_ridden", "clockwise", "counterclockwise"] \
+			or (converter.turn != "as_ridden" and laps == ""):
 		print("Use: convert_gpx.bat <file.gpx> \"<track name>\" [--mood summer|autumn|evening]"
-				+ " [--loop yes|no] [--smooth <m>] [--smooth-height <m>]")
+				+ " [--loop yes|no] [--smooth <m>] [--smooth-height <m>]"
+				+ " [--laps average [--turn clockwise|counterclockwise]] [--public yes]")
 		return 1
+	converter.average_laps = laps == "average"
+	var other_folder := TrackLibrary.FOLDER
+	if is_public == "yes":
+		other_folder = folder
+		folder = TrackLibrary.FOLDER
 	var points := GpxConverter.read_points(plain[0])
 	if points.is_empty():
 		print("No GPS points found in %s" % plain[0])
@@ -48,9 +69,9 @@ func _run(arguments: PackedStringArray) -> int:
 	if track == null:
 		print("No track made. " + converter.error)
 		return 1
-	var path := "%s/%s.tres" % [TrackLibrary.LOCAL_FOLDER, track.id]
-	DirAccess.make_dir_recursive_absolute(TrackLibrary.LOCAL_FOLDER)
-	if ResourceLoader.exists("%s/%s.tres" % [TrackLibrary.FOLDER, track.id]):
+	var path := "%s/%s.tres" % [folder, track.id]
+	DirAccess.make_dir_recursive_absolute(folder)
+	if ResourceLoader.exists("%s/%s.tres" % [other_folder, track.id]):
 		print("No track made. There is already another track with this name.")
 		return 1
 	var result := ResourceSaver.save(track, path)

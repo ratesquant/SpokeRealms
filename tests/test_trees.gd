@@ -39,8 +39,7 @@ func _test_meshes() -> void:
 func _test_track(track: TrackData) -> void:
 	print(track.display_name)
 	var view := TrackView.new()
-	view.build(track)
-	var trees: Trees = view.find_children("*", "Trees", true, false)[0]
+	view.build(track, Daylight.DAY_FOG, true)
 	var crowns: Dictionary[String, PackedVector3Array] = {}
 	for species in Trees.SPECIES:
 		for shape: int in Trees.SPECIES[species]["shapes"]:
@@ -49,40 +48,46 @@ func _test_track(track: TrackData) -> void:
 	var nearest_trunk := INF
 	var lowest := INF
 	var overhanging := 0
-	for i in trees.placed.size():
-		var at := trees.placed[i]
-		var from_centre := view.road_distance(at.origin)
-		nearest_trunk = minf(nearest_trunk, from_centre)
-		if from_centre > 12.0:
-			continue
-		var reaches := false
-		for vertex in crowns["%s %d" % [trees.species[i], trees.shapes[i]]]:
-			var point := at * vertex
-			# Most leaves cannot reach the road; measuring only the others saves minutes.
-			if from_centre - Vector2(point.x - at.origin.x, point.z - at.origin.z).length() >= LANE:
+	var beside := 0
+	var amount := 0
+	for section in view.sections():
+		var trees := section.scenery.trees
+		amount += trees.placed.size()
+		for i in trees.placed.size():
+			var at := trees.placed[i]
+			var from_centre := view.road_distance(at.origin)
+			nearest_trunk = minf(nearest_trunk, from_centre)
+			if from_centre < 10.0:
+				beside += 1
+			if from_centre > 12.0:
 				continue
-			if view.road_distance(point) < LANE:
-				reaches = true
-				lowest = minf(lowest, point.y - _road_height(view, point))
-		if reaches:
-			overhanging += 1
+			var reaches := false
+			for vertex in crowns["%s %d" % [trees.species[i], trees.shapes[i]]]:
+				var point := at * vertex
+				# Most leaves cannot reach the road; measuring only the others saves minutes.
+				if from_centre - Vector2(point.x - at.origin.x, point.z - at.origin.z).length() >= LANE:
+					continue
+				if view.road_distance(point) < LANE:
+					reaches = true
+					lowest = minf(lowest, point.y - _road_height(view, point))
+			if reaches:
+				overhanging += 1
 	_check(nearest_trunk > TrackView.ROAD_HALF_WIDTH + 1.5,
-			"%d trees, nearest trunk %.1f m from the centre line" % [trees.placed.size(), nearest_trunk])
+			"%d trees, nearest trunk %.1f m from the centre line" % [amount, nearest_trunk])
 	if Trees.SPECIES[track.roadside_tree]["overhangs"]:
 		_check(overhanging > 20, "%d trees reach over the road" % overhanging)
-	var beside := 0
-	for at in trees.placed:
-		if view.road_distance(at.origin) < 10.0:
-			beside += 1
-	_check(beside > 60, "%d trees within 10 m of the centre line" % beside)
+	_check(beside > 60 * track.length / Units.METERS_PER_MILE, "%d trees within 10 m of the centre line" % beside)
 	_check(lowest > CLEAR_HEIGHT, "lowest branch is %.2f m above the road" % lowest)
 
-	var again := Trees.new()
-	var scenery: Scenery = view.find_children("*", "Scenery", true, false)[0]
-	again.build(track, view, scenery.placed["leafy"],
-			scenery.placed["pine"] if track.realistic_pines else [], scenery, view.sections()[0])
-	_check(again.placed == trees.placed and again.shapes == trees.shapes, "same trees every time")
-	again.free()
+	var is_same := true
+	for section in view.sections():
+		var again := Trees.new()
+		var scenery := section.scenery
+		again.build(track, view, scenery.placed["leafy"],
+				scenery.placed["pine"] if track.realistic_pines else [], scenery, section)
+		is_same = is_same and again.placed == scenery.trees.placed and again.shapes == scenery.trees.shapes
+		again.free()
+	_check(is_same, "same trees every time")
 	view.free()
 
 

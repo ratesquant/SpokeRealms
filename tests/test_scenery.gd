@@ -27,11 +27,19 @@ func _check(ok: bool, text: String) -> void:
 func _test_scenery(track: TrackData) -> void:
 	print(track.display_name)
 	var view := TrackView.new()
-	view.build(track)
-	var scenery: Scenery = view.find_children("*", "Scenery", true, false)[0]
+	view.build(track, Daylight.DAY_FOG, true)
+	for section in view.sections():
+		_test_section(track, view, section)
+	view.free()
+
+
+func _test_section(track: TrackData, view: TrackView, section: TrackSection) -> void:
+	if section.count > 1:
+		print("  section %d" % section.number)
+	var scenery := section.scenery
 	var placed := scenery.placed
-	_check(placed["pine"].size() + placed["leafy"].size() > 0.95 * track.tree_count
-			and placed["house"].size() == track.house_count,
+	_check(placed["pine"].size() + placed["leafy"].size() > 0.95 * section.share(track.tree_count)
+			and placed["house"].size() == section.share(track.house_count),
 			"%d pines, %d leafy trees, %d rocks, %d houses" % [placed["pine"].size(),
 			placed["leafy"].size(), placed["rock"].size(), placed["house"].size()])
 	var nearest := INF
@@ -53,10 +61,10 @@ func _test_scenery(track: TrackData) -> void:
 		nearest_wall = minf(nearest_wall, wall)
 		if wall < 10.0:
 			close += 1
-	_check(nearest_wall > ROAD_EDGE + 2.5 and close == track.roadside_house_count,
+	_check(nearest_wall > ROAD_EDGE + 2.5 and close == section.share(track.roadside_house_count),
 			"%d houses close to the road, nearest wall %.1f m from the centre line" % [close, nearest_wall])
 	var blocked := 0
-	for trees: Trees in view.find_children("*", "Trees", true, false):
+	for trees: Trees in section.find_children("*", "Trees", true, false):
 		for at in trees.placed:
 			if scenery.is_near_house(at.origin):
 				blocked += 1
@@ -64,10 +72,9 @@ func _test_scenery(track: TrackData) -> void:
 	_check(nearest > 1.0, "nearest object is %.1f m from the road edge" % nearest)
 
 	var again := Scenery.new()
-	again.build(track, view, view.sections()[0])
+	again.build(track, view, section)
 	_check(again.placed == placed, "same placement every time")
 	again.free()
-	view.free()
 
 
 func _test_houses() -> void:

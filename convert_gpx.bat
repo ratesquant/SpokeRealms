@@ -2,6 +2,8 @@
 rem Makes a track from a GPS file:
 rem   convert_gpx.bat <file.gpx> "<track name>" [options]
 rem You can also drop a GPX file on this file and type a name.
+rem For a ride of several laps on one loop, --laps average makes one accurate lap,
+rem and --turn clockwise^|counterclockwise sets its direction.
 rem Options: --mood summer^|autumn^|evening, --loop yes^|no, --smooth <m>, --smooth-height <m>
 rem Edit GODOT if you move or update Godot.
 setlocal
@@ -17,6 +19,7 @@ if not exist "%GODOT%" (
 if "%~1"=="" (
     echo Use: convert_gpx.bat ^<file.gpx^> "^<track name^>" [--mood summer^|autumn^|evening]
     echo      [--loop yes^|no] [--smooth ^<m^>] [--smooth-height ^<m^>]
+    echo      [--laps average [--turn clockwise^|counterclockwise]] [--public yes]
     pause
     exit /b 1
 )

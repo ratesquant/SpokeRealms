@@ -7,7 +7,7 @@ var _failures := 0
 
 func _initialize() -> void:
 	var tracks := TrackLibrary.load_all(false)
-	_check(tracks.size() == 3, "3 tracks load")
+	_check(tracks.size() == 4, "4 tracks load")
 	for track in tracks:
 		_test_track(track)
 		_test_rail(track)

@@ -35,6 +35,8 @@ const MOODS: Dictionary[String, Dictionary] = {
 var smooth_m := 8.0                   # how far positions are smoothed
 var smooth_height_m := 40.0
 var loop := "auto"                    # or "yes" or "no"
+var average_laps := false             # one lap from a recording of several, see GpxLaps
+var turn := "as_ridden"               # or "clockwise" or "counterclockwise", with average_laps
 
 ## What was done, one line each, for the user.
 var report: PackedStringArray = []
@@ -91,7 +93,16 @@ func convert(points: Array[PackedFloat64Array], track_name: String, mood := "sum
 		return null
 	report.append("%d GPS points, %.2f km" % [points.size(), _length(raw) / 1000.0])
 
-	var is_loop := _close(raw)
+	var is_loop := true
+	if average_laps:
+		var laps := GpxLaps.new()
+		raw = laps.average(raw, turn)
+		report.append_array(laps.report)
+		if raw.is_empty():
+			error = "The recording has no complete lap."
+			return null
+	else:
+		is_loop = _close(raw)
 	var line := _resample(raw, is_loop)
 	line = _smooth_plan(line, is_loop)
 	var heights := _smooth_heights(line, is_loop)
