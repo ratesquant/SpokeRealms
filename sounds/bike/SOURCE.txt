@@ -1,0 +1,5 @@
+All made by tools/make_bike_sounds.gd.
+tires.wav: from "Bike on a road (MTB)", BigSoundBank, https://bigsoundbank.com/bike-on-a-road-mtb-s1282.html
+freewheel_*.wav: clicks from "Bicycle Rear Wheel", BigSoundBank, https://bigsoundbank.com/bicycle-rear-wheel-s0140.html
+wind.wav: generated noise, no other source.
+License of both recordings: CC0 1.0 (free for any use, no credit needed)

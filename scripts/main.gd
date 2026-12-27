@@ -18,6 +18,7 @@ var _category := TrackLibrary.CATEGORIES[0]  # last tab, so Back returns to it
 func _ready() -> void:
 	theme = HexTheme.create()
 	_background.color = HexTheme.TEAL
+	GameSound.apply(settings)
 	show_selection()
 
 

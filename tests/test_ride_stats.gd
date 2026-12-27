@@ -130,9 +130,12 @@ func _test_settings() -> void:
 	settings.exclude_zero_power = true
 	_check(settings.power_history_s == 600.0, "power history is 10 minutes by default")
 	settings.power_history_s = 300.0
+	_check(settings.effects_volume == GameSound.NORMAL, "sound effects are on by default")
+	settings.effects_volume = 0
 	settings.save()
 	settings = GameSettings.new(path)
-	_check(settings.metric and settings.exclude_zero_power and settings.power_history_s == 300.0,
+	_check(settings.metric and settings.exclude_zero_power and settings.power_history_s == 300.0
+			and settings.effects_volume == 0,
 			"options are remembered")
 
 

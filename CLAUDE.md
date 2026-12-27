@@ -12,7 +12,7 @@ A free, single-player, offline cycling game. The rider's power moves a bike alon
 Three circular one-mile tracks, keyboard power, track selection, track details and settings screens, and saved ride history. Added since: tracks of any shape made from GPS files.
 
 ## Status
-All five steps of the first test version are built, and the GPS converter. Next, in the order the user gave: connect power and heart rate sensors; then power curve statistics on the end-of-ride screen and a "Ride Stats" screen on the main screen.
+All five steps of the first test version are built, and the GPS converter. Sound is being added in three steps: bike sounds and volume (done), countryside with cows and other passing sounds, then quiet music. After that, in the order the user gave: connect power and heart rate sensors; then power curve statistics on the end-of-ride screen and a "Ride Stats" screen on the main screen.
 
 ## Running and testing
 - `play.bat` starts the game in a window, `play_fullscreen.bat` in full screen at the resolution of the monitor. It expects the Godot folder next to this one; the path is at the top of the file.
@@ -29,13 +29,14 @@ All five steps of the first test version are built, and the GPS converter. Next,
   - `test_ground`: hills leave the road alone, bridge clears the camera, tufts and fences stay off the road
   - `test_scenery`: scenery stays off the road and never moves between rides, bike size, leg movement
   - `test_gpx`: GPS converter with made-up noisy data (loop closing, one way, hairpins, no heights, too steep, no names kept), fade at the jump to the start
+  - `test_sound`: bike sound files, volume and pitch by speed, freewheel, silence while paused
   - `test_details`: lamps, power line, hay, sheep, flowers, stones and leaves are in their places, no fog at the start line, birds fly up and come back
 - After adding a script with `class_name`, run Godot once with `--headless --import` so the class is found. Commit the `.uid` files.
 - Tests must never touch real ride history: give `RideStorage` and `GameSettings` a temporary path.
 
 ## Screens
 1. **Track selection** (first screen): tabs across the top ("Flat", "Rolling", "Climbs"). Each tab shows a grid of hexagon track tiles. Tracks: "Flat Mile", "Rolling Mile" and "Climb Mile". A tab without tracks says "Coming soon". Back returns to the last tab. "Settings" and "Exit" buttons at the top right; Exit closes the game and is hidden on iPad.
-2. **Settings**: units (miles and mph, or km and km/h) and average power (include or leave out zero power). Saved right away.
+2. **Settings**: units (miles and mph, or km and km/h) and average power (include or leave out zero power), sound effects (off, low, normal, loud; choosing one plays a sample). Saved right away.
 3. **Track details** (opens on clicking a tile): name, length, max grade, total climb, elevation profile, best lap, best standing-start lap, ride history, "Ride" and "Back" buttons.
 4. **Ride**: 3D view with a follow camera. HUD shows power (W), speed, grade (%), distance, average power, lap number, current lap time, last lap, best lap, road profile with distance to go in the lap, power history with current power, and FPS (for testing). The best first lap is only on the details screen. **No buttons during the ride.** Esc pauses and asks whether to leave. Leaving saves the ride and returns to details. Closing the window also saves.
 
@@ -84,6 +85,16 @@ All five steps of the first test version are built, and the GPS converter. Next,
 - Textures import as VRAM compressed with mipmaps. For the iPad export, also turn on ETC2/ASTC import in the project settings.
 - An arch marks the start line.
 - Performance on the GT 1030 at 2560x1440 with the cap off, over a whole lap, all three views: Flat Mile 77 to 78 fps (worst frame 16.2 ms), Climb Mile 75 to 76 (16.1 ms), Rolling Mile 76 to 77 (17.0 ms). GPS tracks 74 to 80 fps while sections load, with 3 to 7 single frames in 40 s between 17 and 24 ms. The limit for 60 fps is 16.7 ms, so this is as full as a track can be; the ground for any road shape costs about 1 ms more than the old rings. Trees close to the road are the main cost (about 4 of 12 ms, 6 ms where a crown fills the screen); shadows about 1 ms (2048 shadow map), clouds 0.4, fog 0.25, firs 0.25, rocks 0.1, and all other small details together about 0.5. So small details are nearly free, and more big crowns are not. Measure one track at a time with nothing else running, and repeat a surprising result.
+
+## Sound
+- `BikeSound` plays three layers. Tires: volume proportional to speed, full at 14 m/s. Wind: grows with the square of the speed, full at 20 m/s. Freewheel: only while power is zero, 24 clicks per wheel turn.
+- The freewheel has 7 loops, each with twice as many clicks per second as the one before, so the pitch of a loop never changes by more than about 1.4 times.
+- Pausing fades the sound out. `BikeSound` keeps running while the game is paused, to do this.
+- `GameSound` holds the audio buses (`default_bus_layout.tres`) and the volume choices. Every new effect must use the bus `GameSound.EFFECTS`. Music gets its own bus and its own setting.
+- `tools/make_bike_sounds.gd` makes the files in `sounds/bike/` from two BigSoundBank recordings (CC0) and generated noise. Loops need `edit/loop_mode=2` in their `.import` file.
+- At the "Loud" setting the bike alone peaks at about -5 dB at 22 m/s. Keep room for other sounds, or add a limiter.
+- Sound costs no measurable frame time.
+- Sounds that belong to a place (cows, birds) should be mono on an `AudioStreamPlayer3D`, so they move from ear to ear.
 
 ## Controls
 - Riding is keyboard only. Touch is for menus: selecting a track, starting and ending a ride. Ending a ride by touch still needs a design, since the ride has no buttons.

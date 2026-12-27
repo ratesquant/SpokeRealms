@@ -34,6 +34,7 @@ var _fade: ColorRect           # null on a loop
 @onready var _camera: FollowCamera = $Camera
 @onready var _power: PowerSource = $Power
 @onready var _hud := $Hud
+@onready var _sound: BikeSound = $Sound
 
 
 func _ready() -> void:
@@ -67,6 +68,8 @@ func _process(delta: float) -> void:
 	var s := lerpf(_previous_s, physics.s, Engine.get_physics_interpolation_fraction())
 	_bike.progress_ratio = fmod(s, track.length) / track.length
 	_rider_model.animate(physics.v, _power.get_power(), delta)
+	_sound.speed = physics.v
+	_sound.coasting = _power.get_power() < RideStats.ZERO_POWER_THRESHOLD
 	_camera.follow(_rider.global_transform)
 	_track_view.animate(_bike.progress_ratio, _rider.global_position, delta)
 	var fog := _track_view.fog.thickness(fmod(s, track.length))

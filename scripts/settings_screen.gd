@@ -4,7 +4,11 @@ extends MarginContainer
 
 signal back_pressed
 
+const SAMPLE_LENGTH := 0.8   # s of freewheel sound after choosing a volume
+
 var _settings: GameSettings
+var _sample: AudioStreamPlayer
+var _sample_end: Timer
 
 
 func _init(settings: GameSettings) -> void:
@@ -29,11 +33,24 @@ func _ready() -> void:
 	header.add_child(balance)
 
 	_add_option(page, "Units", "Used for display everywhere in the game.",
-			["Miles, mph", "Kilometers, km/h"], _settings.metric,
-			func(second: bool) -> void: _settings.metric = second)
+			["Miles, mph", "Kilometers, km/h"], int(_settings.metric),
+			func(choice: int) -> void: _settings.metric = choice == 1)
 	_add_option(page, "Average power", "Zero power is time spent coasting or stopped.",
-			["Include zero power", "Leave out zero power"], _settings.exclude_zero_power,
-			func(second: bool) -> void: _settings.exclude_zero_power = second)
+			["Include zero power", "Leave out zero power"], int(_settings.exclude_zero_power),
+			func(choice: int) -> void: _settings.exclude_zero_power = choice == 1)
+	_add_option(page, "Sound effects", "Tires, wind and freewheel. Choose one to hear it.",
+			GameSound.CHOICES, _settings.effects_volume, _set_effects_volume)
+
+	_sample = AudioStreamPlayer.new()
+	_sample.stream = load(BikeSound.FOLDER + "freewheel_4.wav")
+	_sample.bus = GameSound.EFFECTS
+	_sample.volume_db = linear_to_db(BikeSound.FREEWHEEL_VOLUME)
+	add_child(_sample)
+	_sample_end = Timer.new()
+	_sample_end.one_shot = true
+	_sample_end.wait_time = SAMPLE_LENGTH
+	_sample_end.timeout.connect(_sample.stop)
+	add_child(_sample_end)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -41,9 +58,16 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		back_pressed.emit()
 
 
-## A pair of buttons. `apply` receives true when the second one is chosen.
+func _set_effects_volume(choice: int) -> void:
+	_settings.effects_volume = choice
+	GameSound.apply(_settings)
+	_sample.play()
+	_sample_end.start()
+
+
+## A row of buttons. `apply` receives the number of the chosen one, from 0.
 func _add_option(page: Control, title: String, hint: String, choices: Array[String],
-		second_selected: bool, apply: Callable) -> void:
+		selected: int, apply: Callable) -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	page.add_child(column)
@@ -56,14 +80,14 @@ func _add_option(page: Control, title: String, hint: String, choices: Array[Stri
 	column.add_child(row)
 	var group := ButtonGroup.new()
 	for i in choices.size():
-		var button := HexTheme.make_button(choices[i], HexTheme.CHOICE, _choose.bind(apply, i == 1))
+		var button := HexTheme.make_button(choices[i], HexTheme.CHOICE, _choose.bind(apply, i))
 		button.toggle_mode = true
 		button.button_group = group
-		button.custom_minimum_size.x = 260
-		button.set_pressed_no_signal((i == 1) == second_selected)
+		button.custom_minimum_size.x = 260 if choices.size() == 2 else 160
+		button.set_pressed_no_signal(i == selected)
 		row.add_child(button)
 
 
-func _choose(apply: Callable, second: bool) -> void:
-	apply.call(second)
+func _choose(apply: Callable, choice: int) -> void:
+	apply.call(choice)
 	_settings.save()

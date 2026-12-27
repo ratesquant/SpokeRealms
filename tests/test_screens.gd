@@ -43,6 +43,13 @@ func _run() -> void:
 	_click("Leave out zero power")
 	var saved := GameSettings.new(FOLDER.path_join("settings.json"))
 	_check(saved.metric and saved.exclude_zero_power, "choices are saved")
+	var bus := AudioServer.get_bus_index(GameSound.EFFECTS)
+	_click("Off")
+	_check(AudioServer.is_bus_mute(bus), "Off silences the sound effects")
+	_click("Low")
+	saved = GameSettings.new(FOLDER.path_join("settings.json"))
+	_check(not AudioServer.is_bus_mute(bus) and AudioServer.get_bus_volume_db(bus) < -6.0
+			and saved.effects_volume == 1, "Low is quieter, and saved")
 	_click("Back")
 	await _wait()
 	_check(_has_text("1.61 km"), "tile shows kilometers")
