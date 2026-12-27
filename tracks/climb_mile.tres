@@ -14,3 +14,4 @@ tree_count = 340
 pine_share = 0.9
 rock_count = 130
 house_count = 3
+road_texture = "asphalt_020l"

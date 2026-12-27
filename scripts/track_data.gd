@@ -15,6 +15,7 @@ const SAMPLES := 2000
 @export var length := 1609.344
 
 @export_group("Scenery")
+@export_enum("asphalt_020l", "asphalt_031", "asphalt_pit_lane") var road_texture := "asphalt_031"
 @export var tree_count := 260
 @export_range(0.0, 1.0) var pine_share := 0.5  # the rest are leafy trees
 @export var rock_count := 60

@@ -30,6 +30,11 @@ func _test_track(track: TrackData) -> void:
 	_check(absf(track.height(0.0) - track.height(track.length - 1e-6)) < 0.001
 			and absf(track.sin_slope(0.0) - track.sin_slope(track.length - 1e-6)) < 0.001,
 			"height and slope join up at the start line")
+	var maps_found := RoadSurface.TEXTURES.has(track.road_texture)
+	for map: String in ["color", "normal", "roughness"]:
+		maps_found = maps_found and ResourceLoader.exists(
+				"%s/%s/%s.jpg" % [RoadSurface.FOLDER, track.road_texture, map])
+	_check(maps_found, "road texture %s is complete" % track.road_texture)
 	var slope_error := 0.0
 	var steepest_s := 0.0
 	for i in 2000:

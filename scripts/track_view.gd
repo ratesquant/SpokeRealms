@@ -4,16 +4,15 @@ extends Path3D
 ## Purely visual; physics only ever uses distance along the rail.
 
 const SAMPLES := 512         # points around the loop
-const ROAD_HALF_WIDTH := 3.0 # m
+const ROAD_HALF_WIDTH := 3.0 # m, asphalt
+const ROAD_EDGE := 0.6       # m beyond the asphalt, where gravel fades into grass
 const GROUND_DROP := 0.06    # m, ground sits just below the road
 const FLAT_NEAR_ROAD := 10.0 # m from the centre line before the ground blends
 const OUTER_BLEND := 450.0   # m outside the road where the ground is level
 const DASH_EVERY := 2        # samples
 const POST_EVERY := 16       # samples
 
-const ROAD_COLOR := Color("2b2f33")
 const GROUND_COLOR := Color("5f9e6e")
-const LINE_COLOR := Color("e6e8ea")
 const POST_COLOR := Color("f07d2e")
 
 var radius := 0.0
@@ -27,15 +26,14 @@ var _ground_offsets: Array[float] = []
 func build(track: TrackData) -> void:
 	_sample(track)
 	_build_curve(track.length / SAMPLES)
-	_add_mesh(_ring_mesh([-ROAD_HALF_WIDTH, ROAD_HALF_WIDTH],
-			func(i: int, _offset: float) -> float: return _heights[i]), ROAD_COLOR)
+	_add_road(track)
+	# Rings under the road edges give the ground the same shading as the road there.
+	var edge := ROAD_HALF_WIDTH + ROAD_EDGE
 	_ground_offsets = [-radius, -0.85 * radius, -0.7 * radius, -0.55 * radius,
-			-0.4 * radius, -0.25 * radius, -0.12 * radius, -FLAT_NEAR_ROAD, FLAT_NEAR_ROAD,
+			-0.4 * radius, -0.25 * radius, -0.12 * radius, -FLAT_NEAR_ROAD, -edge, edge, FLAT_NEAR_ROAD,
 			30.0, 60.0, 110.0, 170.0, 240.0, 310.0, 380.0, OUTER_BLEND, 6000.0]
-	_add_mesh(_ring_mesh(_ground_offsets, _ground_height), GROUND_COLOR)
-	_add_dashes()
+	_add_mesh(_ring_mesh(_ground_offsets, _ground_height), _material(GROUND_COLOR))
 	_add_posts()
-	_add_start_line()
 	_add_start_gate()
 	var scenery := Scenery.new()
 	add_child(scenery)
@@ -104,12 +102,15 @@ func _build_curve(ds: float) -> void:
 
 
 ## Closed strip around the loop, with one ring of vertices per offset.
-func _ring_mesh(offsets: Array[float], height_at: Callable) -> ArrayMesh:
+## With a lap length it also gets UVs in metres, for the road texture.
+func _ring_mesh(offsets: Array[float], height_at: Callable, lap_length := 0.0) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rings := offsets.size()
 	for i in SAMPLES + 1:
 		for offset in offsets:
+			if lap_length > 0.0:
+				st.set_uv(Vector2(offset, lap_length * i / SAMPLES))
 			st.add_vertex(_point(i, offset, height_at.call(i, offset)))
 	for i in SAMPLES:
 		for k in rings - 1:
@@ -118,6 +119,8 @@ func _ring_mesh(offsets: Array[float], height_at: Callable) -> ArrayMesh:
 			for index: int in [a, b, b + 1, a, b + 1, a + 1]:
 				st.add_index(index)
 	st.generate_normals()
+	if lap_length > 0.0:
+		st.generate_tangents()
 	return st.commit()
 
 
@@ -128,10 +131,10 @@ func _material(color: Color) -> StandardMaterial3D:
 	return material
 
 
-func _add_mesh(mesh: Mesh, color: Color) -> MeshInstance3D:
+func _add_mesh(mesh: Mesh, material: Material) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
-	instance.material_override = _material(color)
+	instance.material_override = material
 	add_child(instance)
 	return instance
 
@@ -151,28 +154,26 @@ func _add_multimesh(size: Vector3, color: Color, poses: Array[Transform3D]) -> v
 	add_child(instance)
 
 
-func _add_dashes() -> void:
-	var poses: Array[Transform3D] = []
-	for i in range(DASH_EVERY, SAMPLES, DASH_EVERY):
-		poses.append(_pose(i, 0.0, 0.0))
-	_add_multimesh(Vector3(0.12, 0.03, 2.0), LINE_COLOR, poses)
+## The lines are part of the road material.
+func _add_road(track: TrackData) -> void:
+	var lap_length := track.length
+	var edge := ROAD_HALF_WIDTH + ROAD_EDGE
+	var mesh := _ring_mesh([-edge, edge],
+			func(i: int, _offset: float) -> float: return _heights[i], lap_length)
+	var road_material := RoadSurface.create(track.road_texture, lap_length,
+			lap_length * DASH_EVERY / SAMPLES, ROAD_HALF_WIDTH, GROUND_COLOR)
+	_add_mesh(mesh, road_material).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _add_posts() -> void:
 	var poses: Array[Transform3D] = []
 	for i in range(POST_EVERY, SAMPLES, POST_EVERY):  # the gate is at 0
 		for side: float in [-1.0, 1.0]:
-			var pose := _pose(i, side * (ROAD_HALF_WIDTH + 0.5), 0.5)
+			var pose := _pose(i, side * (ROAD_HALF_WIDTH + 0.9), 0.5)
 			# Truly vertical, not square to the road: this helps show the grade.
 			pose.basis = Basis(Vector3.UP, _angles[i])
 			poses.append(pose)
 	_add_multimesh(Vector3(0.12, 1.0, 0.12), POST_COLOR, poses)
-
-
-func _add_start_line() -> void:
-	var box := BoxMesh.new()
-	box.size = Vector3(2.0 * ROAD_HALF_WIDTH, 0.03, 0.6)
-	_add_mesh(box, LINE_COLOR).transform = _pose(0, 0.0, 0.0)
 
 
 ## Arch over the start line, so the end of a lap is easy to see coming.
