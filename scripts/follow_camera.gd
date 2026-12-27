@@ -12,7 +12,7 @@ const VIEWS: Dictionary[View, Dictionary] = {
 	View.FIRST_PERSON: {"behind": -0.3, "above": 1.6, "look_down": 4.0},
 }
 
-const LEVEL_UP_TO := 0.06    # grade (sin of slope) where the camera is fully level
+const LEVEL_UP_TO := 0.06    # grade where the camera is fully level
 const STEEP_FOLLOW := 0.5    # share of the slope beyond that which it follows
 
 var view := View.CHASE
@@ -33,5 +33,5 @@ func follow(rider: Transform3D) -> void:
 
 ## Camera tilt in radians, positive when looking up a climb.
 static func tilt_for_slope(sin_slope: float) -> float:
-	var excess := maxf(0.0, asin(absf(sin_slope)) - asin(LEVEL_UP_TO))
+	var excess := maxf(0.0, asin(absf(sin_slope)) - atan(LEVEL_UP_TO))
 	return signf(sin_slope) * STEEP_FOLLOW * excess

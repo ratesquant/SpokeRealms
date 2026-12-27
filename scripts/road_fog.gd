@@ -28,7 +28,7 @@ func build(track: TrackData, view: TrackView, color: Color) -> void:
 	for bank in banks:
 		var s := bank.x - 0.75 * bank.y
 		while s < bank.x + 0.75 * bank.y:
-			var sample := s / track.length * TrackView.SAMPLES
+			var sample := s / track.length * view.samples
 			places.append(Transform3D(view.facing(sample),
 					view.surface_at(sample, random.randf_range(-5.0, 5.0)) - Vector3(0, 0.9, 0)))
 			s += SHEET_STEP

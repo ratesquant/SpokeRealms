@@ -4,18 +4,29 @@ extends RefCounted
 ## Tracks steeper than TrackData.MAX_GRADE are refused.
 
 const FOLDER := "res://tracks"
+## Tracks made from GPS files. Git ignores this folder, because such files often may not be
+## passed on. Move a track to FOLDER to include it in the game.
+const LOCAL_FOLDER := "res://tracks/local"
 const CATEGORIES: Array[String] = ["Flat", "Rolling", "Climbs"]
 
 
-static func load_all() -> Array[TrackData]:
+static func load_all(with_local := true) -> Array[TrackData]:
 	var tracks: Array[TrackData] = []
-	for file in ResourceLoader.list_directory(FOLDER):
-		if file.ends_with(".tres"):
-			var track := load(FOLDER.path_join(file)) as TrackData
-			if track == null:
-				continue
-			if track.max_grade() > TrackData.MAX_GRADE + 1e-6:
-				push_error("%s is steeper than the limit, skipping it" % file)
-				continue
-			tracks.append(track)
+	for path in _files(FOLDER) + (_files(LOCAL_FOLDER) if with_local else PackedStringArray()):
+		var track := load(path) as TrackData
+		if track == null:
+			continue
+		if track.max_grade() > TrackData.MAX_GRADE + 1e-6:
+			push_error("%s is steeper than the limit, skipping it" % path)
+			continue
+		tracks.append(track)
 	return tracks
+
+
+static func _files(folder: String) -> PackedStringArray:
+	var paths := PackedStringArray()
+	if DirAccess.dir_exists_absolute(folder):
+		for file in ResourceLoader.list_directory(folder):
+			if file.ends_with(".tres"):
+				paths.append(folder.path_join(file))
+	return paths

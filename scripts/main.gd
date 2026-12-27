@@ -52,6 +52,22 @@ func start_ride(track: TrackData) -> void:
 	_switch_to(ride)
 
 
+## A long track takes a few seconds to build, and nothing can be drawn during that time.
+func _show_loading() -> void:
+	var label := Label.new()
+	label.text = "Loading"
+	label.add_theme_font_size_override("font_size", 40)
+	label.add_theme_color_override("font_color", HexTheme.LIGHT_GRAY)
+	label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_background.visible = true
+	add_child(label)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	label.queue_free()
+
+
 ## Waits until the current event is handled, because it came from the old screen.
 func _switch_to(screen: Node) -> void:
 	_replace_screen.call_deferred(screen)
@@ -61,6 +77,8 @@ func _replace_screen(screen: Node) -> void:
 	if _screen != null:
 		_screen.free()
 	_screen = screen
+	if screen is not Control:
+		await _show_loading()
 	_background.visible = screen is Control  # it would hide the 3D view
 	if screen is Control:
 		screen.set_anchors_preset(Control.PRESET_FULL_RECT)

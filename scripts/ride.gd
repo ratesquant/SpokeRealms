@@ -4,6 +4,8 @@ extends Node3D
 signal ride_ended
 
 const BRAKE_FORCE := 200.0   # N
+const FADE_BEFORE := 0.35    # s, on a track that is not a loop
+const FADE_AFTER := 0.6      # s
 const VIEW_KEYS: Dictionary[Key, FollowCamera.View] = {
 	KEY_1: FollowCamera.View.CHASE, KEY_KP_1: FollowCamera.View.CHASE,
 	KEY_2: FollowCamera.View.CLOSE, KEY_KP_2: FollowCamera.View.CLOSE,
@@ -23,6 +25,7 @@ var _previous_s := 0.0
 var _best_lap := INF           # s, from earlier rides
 var _saved := false
 var _daylight: Daylight
+var _fade: ColorRect           # null on a loop
 
 @onready var _track_view: TrackView = $Track
 @onready var _bike: PathFollow3D = $Track/Bike
@@ -43,6 +46,8 @@ func _ready() -> void:
 	$Clouds.setup(track.cloud_amount, $Sun.global_basis.z)
 	if track.evening:
 		$Clouds.set_evening()
+	if not track.is_loop:
+		_add_fade()
 	_hud.setup(settings, track, power_history)
 	$LeaveDialog.leave_confirmed.connect(end_ride)
 
@@ -67,8 +72,32 @@ func _process(delta: float) -> void:
 	var fog := _track_view.fog.thickness(fmod(s, track.length))
 	_daylight.set_fog(fog)
 	$Clouds.set_visibility(1.0 - 0.7 * fog)
+	if _fade != null:
+		_fade.color.a = fade_at(s, physics.v, track.length)
 	_hud.show_motion(_power.get_power(), physics.v, track.sin_slope(s), s)
 	_hud.show_stats(stats, minf(_best_lap, RideStats.best_lap(stats.lap_times)))
+
+
+## The rider goes back to the start of an open track at the same speed. A short fade to
+## black hides the jump. Returns 0 (clear) to 1 (black).
+static func fade_at(s: float, v: float, length: float) -> float:
+	var in_lap := fmod(s, length)
+	var speed := maxf(v, 1.0)
+	var fade := 1.0 - (length - in_lap) / speed / FADE_BEFORE
+	if s >= length:
+		fade = maxf(fade, 1.0 - in_lap / speed / FADE_AFTER)
+	return clampf(fade, 0.0, 1.0)
+
+
+func _add_fade() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 0  # below the HUD
+	add_child(layer)
+	_fade = ColorRect.new()
+	_fade.color = Color(0, 0, 0, 0)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(_fade)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

@@ -1,3 +1,7 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# GPS files and the tracks made from them: often not ours to pass on
+gps_tracks/
+tracks/local/

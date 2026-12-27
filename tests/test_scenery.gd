@@ -10,7 +10,7 @@ var _failures := 0
 
 
 func _initialize() -> void:
-	for track in TrackLibrary.load_all():
+	for track in TrackLibrary.load_all(false):
 		_test_scenery(track)
 	_test_houses()
 	_test_bike()
@@ -37,7 +37,7 @@ func _test_scenery(track: TrackData) -> void:
 	var nearest := INF
 	for kind in REACH:
 		for at: Transform3D in placed[kind]:
-			var from_road := absf(Vector2(at.origin.x, at.origin.z).length() - view.radius)
+			var from_road := view.road_distance(at.origin)
 			nearest = minf(nearest, from_road - REACH[kind] * at.basis.get_scale().x - ROAD_EDGE)
 	_check(scenery.house_shapes.size() == placed["house"].size(), "every house has a shape")
 	var nearest_wall := INF
@@ -49,7 +49,7 @@ func _test_scenery(track: TrackData) -> void:
 		for x: float in [-half.x, 0.0, half.x]:
 			for z: float in [-half.y, half.y]:
 				var corner := house * Vector3(x, 0, z)
-				wall = minf(wall, absf(Vector2(corner.x, corner.z).length() - view.radius))
+				wall = minf(wall, view.road_distance(corner))
 		nearest_wall = minf(nearest_wall, wall)
 		if wall < 10.0:
 			close += 1
@@ -64,7 +64,7 @@ func _test_scenery(track: TrackData) -> void:
 	_check(nearest > 1.0, "nearest object is %.1f m from the road edge" % nearest)
 
 	var again := Scenery.new()
-	again.build(track, view)
+	again.build(track, view, view.sections()[0])
 	_check(again.placed == placed, "same placement every time")
 	again.free()
 	view.free()

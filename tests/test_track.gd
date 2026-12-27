@@ -6,7 +6,7 @@ var _failures := 0
 
 
 func _initialize() -> void:
-	var tracks := TrackLibrary.load_all()
+	var tracks := TrackLibrary.load_all(false)
 	_check(tracks.size() == 3, "3 tracks load")
 	for track in tracks:
 		_test_track(track)
@@ -102,7 +102,6 @@ func _test_rail(track: TrackData) -> void:
 	# The drawn rail is up to 0.1 m short per lap, which shifts heights on slopes.
 	_check(height_error < 0.005 + 0.1 * TrackData.sin_from_grade(track.max_grade()), "largest height error %.4f m" % height_error)
 	_check(slope_error < 0.001, "largest rail slope error %.5f" % slope_error)
-	print("        radius %.2f m" % view.radius)
 	view.free()
 
 

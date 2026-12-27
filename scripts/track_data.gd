@@ -1,6 +1,7 @@
 class_name TrackData
 extends Resource
-## Base of all tracks: a closed loop, `length` metres along the rail.
+## Base of all tracks, `length` metres along the rail. Unless a script says otherwise the
+## track is a circle seen from above.
 ## `s` is distance along the rail in metres. All values are SI.
 ## Each track is a .tres file in res://tracks/, using a script that extends this.
 
@@ -13,6 +14,8 @@ const SAMPLES := 2000
 @export var display_name := ""
 @export_enum("Flat", "Rolling", "Climbs") var category := "Rolling"
 @export var length := 1609.344
+## If false the rider goes back to the start at the finish.
+@export var is_loop := true
 
 @export_group("Scenery")
 @export_enum("asphalt_020l", "asphalt_031", "asphalt_pit_lane") var road_texture := "asphalt_031"
@@ -40,6 +43,33 @@ const SAMPLES := 2000
 @export var bird_flocks := 0  # circling over the fields
 
 
+## Number of points of the road, evenly spaced along the rail.
+func samples() -> int:
+	return 512
+
+
+## East (x) and south (y) of samples() + 1 points, from the start to the end of the lap.
+## The circle is ridden anticlockwise seen from above.
+func plan() -> PackedVector2Array:
+	var ds := length / samples()
+	# Horizontal distances, so it is a true circle while the distance along the rail stays
+	# exact on slopes.
+	var horizontal := PackedFloat64Array([0.0])
+	for i in samples():
+		var sin_mid := sin_slope((i + 0.5) * ds)
+		horizontal.append(horizontal[i] + ds * sqrt(1.0 - sin_mid * sin_mid))
+	var radius := horizontal[-1] / TAU
+	var points := PackedVector2Array()
+	for i in samples() + 1:
+		points.append(Vector2.from_angle(-(horizontal[i % samples()]) / radius) * radius)
+	return points
+
+
+## Height of the land far away from the road, m.
+func level() -> float:
+	return 0.0
+
+
 ## dz/ds at rail distance s, the sine of the slope angle.
 ## Must accept total distance and repeat every lap.
 func sin_slope(_s: float) -> float:
@@ -54,16 +84,18 @@ func height(_s: float) -> float:
 ## Steepest grade of the lap, up or down, as rise / horizontal distance.
 func max_grade() -> float:
 	var steepest := 0.0
-	for i in SAMPLES:
-		steepest = maxf(steepest, absf(sin_slope(length * i / SAMPLES)))
+	var steps := maxi(SAMPLES, samples())
+	for i in steps:
+		steepest = maxf(steepest, absf(sin_slope(length * i / steps)))
 	return grade_from_sin(steepest)
 
 
 ## Metres climbed in one lap.
 func total_climb() -> float:
 	var climb := 0.0
-	for i in SAMPLES:
-		climb += maxf(0.0, height(length * (i + 1) / SAMPLES) - height(length * i / SAMPLES))
+	var steps := maxi(SAMPLES, samples())
+	for i in steps:
+		climb += maxf(0.0, height(length * (i + 1) / steps) - height(length * i / steps))
 	return climb
 
 

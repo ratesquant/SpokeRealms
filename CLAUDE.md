@@ -9,13 +9,14 @@ A free, single-player, offline cycling game. The rider's power moves a bike alon
 - Later (not now): Bluetooth power meter (service 0x1818, characteristic 0x2A63) and heart rate strap (0x180D, 0x2A37).
 
 ## Scope of this first test version
-Three circular one-mile tracks, keyboard power, track selection, track details and settings screens, and saved ride history.
+Three circular one-mile tracks, keyboard power, track selection, track details and settings screens, and saved ride history. Added since: tracks of any shape made from GPS files.
 
 ## Status
-All five steps of the first test version are built.
+All five steps of the first test version are built, and the GPS converter. Next, in the order the user gave: connect power and heart rate sensors; then power curve statistics on the end-of-ride screen and a "Ride Stats" screen on the main screen.
 
 ## Running and testing
 - `play.bat` starts the game in a window, `play_fullscreen.bat` in full screen at the resolution of the monitor. It expects the Godot folder next to this one; the path is at the top of the file.
+- `convert_gpx.bat <file.gpx> "<track name>" [--mood summer|autumn|evening] [--loop yes|no] [--smooth <m>] [--smooth-height <m>]` makes a track from a GPS file. Dropping a GPX file on it asks for the name.
 - Run each test with `Godot_v4.8-stable_win64_console.exe --headless --path <project> --script res://tests/<name>.gd`. Exit code 0 means pass.
   - `test_physics`: lap times, no rolling back, braking
   - `test_track`: every track (20% limit, slope matches height, starting on the steepest point, visible rail), keyboard power
@@ -27,6 +28,7 @@ All five steps of the first test version are built.
   - `test_trees`: realistic trees stand beside the road, branches stay at least 3.3 m above it, triangle counts
   - `test_ground`: hills leave the road alone, bridge clears the camera, tufts and fences stay off the road
   - `test_scenery`: scenery stays off the road and never moves between rides, bike size, leg movement
+  - `test_gpx`: GPS converter with made-up noisy data (loop closing, one way, hairpins, no heights, too steep, no names kept), fade at the jump to the start
   - `test_details`: lamps, power line, hay, sheep, flowers, stones and leaves are in their places, no fog at the start line, birds fly up and come back
 - After adding a script with `class_name`, run Godot once with `--headless --import` so the class is found. Commit the `.uid` files.
 - Tests must never touch real ride history: give `RideStorage` and `GameSettings` a temporary path.
@@ -81,7 +83,7 @@ All five steps of the first test version are built.
 - Use only CC0 or similarly free assets, and put a `SOURCE.txt` or license file next to each.
 - Textures import as VRAM compressed with mipmaps. For the iPad export, also turn on ETC2/ASTC import in the project settings.
 - An arch marks the start line.
-- Performance on the GT 1030 at 2560x1440 with the cap off, over a whole lap, all details included, all three views: Flat Mile 83 to 85 fps (worst frame 15.0 ms), Climb Mile 80 to 83 (15.1 ms), Rolling Mile 81 to 84 (16.0 ms). The limit for 60 fps is 16.7 ms, so this is about as full as a track can be. Trees close to the road are the main cost (about 4 of 12 ms, 6 ms where a crown fills the screen); shadows about 1 ms (2048 shadow map), clouds 0.4, fog 0.25, firs 0.25, rocks 0.1, and all other small details together about 0.5. So small details are nearly free, and more big crowns are not. Measure one track at a time with nothing else running, and repeat a surprising result.
+- Performance on the GT 1030 at 2560x1440 with the cap off, over a whole lap, all three views: Flat Mile 77 to 78 fps (worst frame 16.2 ms), Climb Mile 75 to 76 (16.1 ms), Rolling Mile 76 to 77 (17.0 ms). GPS tracks 74 to 80 fps while sections load, with 3 to 7 single frames in 40 s between 17 and 24 ms. The limit for 60 fps is 16.7 ms, so this is as full as a track can be; the ground for any road shape costs about 1 ms more than the old rings. Trees close to the road are the main cost (about 4 of 12 ms, 6 ms where a crown fills the screen); shadows about 1 ms (2048 shadow map), clouds 0.4, fog 0.25, firs 0.25, rocks 0.1, and all other small details together about 0.5. So small details are nearly free, and more big crowns are not. Measure one track at a time with nothing else running, and repeat a surprising result.
 
 ## Controls
 - Riding is keyboard only. Touch is for menus: selecting a track, starting and ending a ride. Ending a ride by touch still needs a design, since the ride has no buttons.
@@ -101,14 +103,27 @@ All five steps of the first test version are built.
 - Miles, mph, feet, km and km/h exist only for display. Convert only through `Units` (`scripts/units.gd`), at the moment of showing a value.
 
 ## Tracks
-- Every track is a closed circle in plan view, radius about 256 m, rail length L = 1609.344 m (1 mile).
+- The three test tracks are closed circles in plan view, radius about 256 m, rail length L = 1609.344 m (1 mile). Tracks from GPS files have any shape and length.
+- A track with `is_loop = false` is one way: at the finish the rider goes back to the start at the same speed, behind a short fade to black (`Ride.fade_at`). Each run counts as a lap.
 - `s` = distance along the rail within the lap, `sin_slope = dz/ds`.
 - Physics uses `s` only, never positions measured from the mesh. Place the bike with `progress_ratio = s / L`.
-- **Grade** means rise / horizontal distance (20% = 20 m up per 100 m horizontal). Always show grades this way. It is not `sin_slope`: 20% is `sin_slope` 0.196. Convert with `TrackData.grade_from_sin` and `sin_from_grade`.
+- **Grade** means rise / horizontal distance (20% = 20 m up per 100 m horizontal). Always show grades this way. It is the tangent, not `sin_slope`: 20% is `sin_slope` 0.196, and 7% is 4.0 degrees. Zwift does not publish its formula, but its numbers fit the same definition. Convert with `TrackData.grade_from_sin` and `sin_from_grade`.
 - **No track may exceed a 20% grade** (`TrackData.MAX_GRADE`). `TrackLibrary` refuses steeper tracks. This is a comfort limit: with F_max = 300 N the bike can start from rest on up to about 41%, but at 20% and 200 W it climbs at only 1.3 m/s.
 - Shapes are scripts that extend `TrackData`; a track is a `.tres` file using one of them, so more tracks of the same shape need no new code.
   - `SineTrack`: `sin_slope(s) = A * cos(2*PI*s/L)`, `height(s) = (A*L/(2*PI)) * sin(2*PI*s/L)`. Rolling Mile has A = 0.05 (about +/-12.8 m, 25.6 m climb per lap); Flat Mile has A = 0.
   - `GaussianTrack`: `height(s) = H * exp(-(s - L/2)^2 / (2*w^2))`, steepest at distance w from the top. Climb Mile has a 20% steepest grade and w = 180 m, so H = 58.2 m.
+
+### Tracks from GPS files
+- `GpxConverter` (`tools/gpx_converter.gd`) makes a `RouteTrack`: points about 2 m apart, and heights as a cubic B-spline, so height and slope are exactly smooth. Names, times and the place on Earth in the file are never used.
+- Files without heights are refused, and so are routes that stay steeper than 20% after smoothing heights over up to 400 m.
+- Finish and start within 300 m are joined with a spline into a loop; otherwise the track is one way.
+- Positions: strong smoothing (24 m) where the road runs evenly, light (8 m) at real bends, then the line is followed by a "bike" that cannot turn tighter than 9 m. Without the strong smoothing, GPS noise leaves false bends of 10 m radius.
+- Tracks are saved in `tracks/local/`. Git ignores that folder and `gps_tracks/`, because GPS files from the web often may not be passed on: cyclingdestination.cc, for example, states no license (checked December 2026). Move a track to `tracks/` only if we may publish it. Tests load only `tracks/`.
+- `RoadLine`: the road as evenly spaced samples, with a fast search for the nearest road. Use it (or `TrackView.along_road`, `road_distance`, `is_free`) for all placing; never assume a circle.
+- `Terrain`: the ground for any road, in square tiles that get finer near the road, plus a strip that joins the asphalt. Between two roads the ground is a mix of their heights.
+- Tracks longer than 2 km are built in sections of about 500 m (`TrackSection`) by another processor core, shortly before the rider arrives (`SectionLoader`). While it runs, nothing else may change the terrain data. New scenery must stay inside its own section and use `part.key` in its random seed.
+- Loading: about 3 s, and 7 s for a 47 km route, with "Loading" on the screen.
+- Known limit: on very steep hairpin roads the banks between the roads are nearly cliffs.
 
 ## Physics
 Point mass on a rail. State: total distance `s` and speed `v`.

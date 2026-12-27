@@ -18,21 +18,24 @@ var _sitting: Array[MultiMeshInstance3D] = []
 var _flown := PackedFloat32Array()
 
 
-func build(track: TrackData, view: TrackView, trees: Trees, scenery: Scenery) -> void:
+func build(track: TrackData, view: TrackView, trees: Trees, scenery: Scenery,
+		part: TrackSection) -> void:
 	var random := RandomNumberGenerator.new()
-	random.seed = hash(track.id + " birds")
-	for i in track.bird_groups:
+	random.seed = hash(track.id + " birds" + part.key)
+	var amount := part.share(track.bird_groups)
+	for i in amount:
 		for attempt in 20:
-			var sample := (i + random.randf_range(0.15, 0.85)) * TrackView.SAMPLES / track.bird_groups
+			var sample := part.from_sample \
+					+ (i + random.randf_range(0.15, 0.85)) * (part.to_sample - part.from_sample) / amount
 			var side := 1.0 if random.randf() < 0.5 else -1.0
 			var at := view.surface_at(sample, side * random.randf_range(4.6, 6.5))
-			if view.distance_to_bridge(sample) < 12.0 or scenery.is_at_house(at, false) \
+			if view.road_distance(at) < 4.4 or view.distance_to_bridge(sample) < 12.0 or scenery.is_at_house(at, false) \
 					or (trees != null and trees.nearest_trunk(at) < 2.8):
 				continue
 			_add_group(view, sample, side, at, random)
 			break
-	for i in track.bird_flocks:
-		_add_flock(view, random)
+	for i in part.share(track.bird_flocks):
+		_add_flock(view, random, part)
 
 
 func follow(rider: Vector3, delta: float) -> void:
@@ -79,7 +82,7 @@ func _add_group(view: TrackView, sample: float, side: float, at: Vector3,
 	_flown.append(0.0)
 
 
-func _add_flock(view: TrackView, random: RandomNumberGenerator) -> void:
+func _add_flock(view: TrackView, random: RandomNumberGenerator, part: TrackSection) -> void:
 	var places: Array[Transform3D] = []
 	for i in PER_FLOCK:
 		places.append(Transform3D.IDENTITY)
@@ -90,7 +93,7 @@ func _add_flock(view: TrackView, random: RandomNumberGenerator) -> void:
 	material.set_shader_parameter("radius", radius)
 	material.set_shader_parameter("laps_per_hour", roundf(3600.0 * 10.0 / (TAU * radius)))
 	flock.material_override = material
-	flock.position = view.surface_at(random.randf() * TrackView.SAMPLES,
+	flock.position = view.surface_at(part.from_sample + random.randf() * (part.to_sample - part.from_sample),
 			random.randf_range(-60.0, 60.0)) + Vector3(0, random.randf_range(20.0, 32.0), 0)
 	flock.custom_aabb = AABB(Vector3(-1.3 * radius, -6, -1.3 * radius),
 			Vector3(2.6 * radius, 24, 2.6 * radius))

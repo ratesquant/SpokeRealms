@@ -40,7 +40,7 @@ func _ready() -> void:
 	facts.add_theme_constant_override("separation", 10)
 	page.add_child(facts)
 	var metric := _settings.metric
-	_add_fact(facts, "Length", Units.distance_text(_track.length, metric))
+	_add_fact(facts, "Length" if _track.is_loop else "Length, one way", Units.distance_text(_track.length, metric))
 	_add_fact(facts, "Max grade", "%.1f %%" % (_track.max_grade() * 100.0))
 	_add_fact(facts, "Climb per lap", Units.elevation_text(_track.total_climb(), metric))
 	_add_fact(facts, "Best lap",

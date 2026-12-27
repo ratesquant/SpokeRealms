@@ -9,7 +9,7 @@ var _failures := 0
 
 
 func _initialize() -> void:
-	for track in TrackLibrary.load_all():
+	for track in TrackLibrary.load_all(false):
 		_test_track(track)
 	print("PASS" if _failures == 0 else "FAIL: %d check(s)" % _failures)
 	quit(0 if _failures == 0 else 1)
@@ -25,27 +25,27 @@ func _test_track(track: TrackData) -> void:
 	print(track.display_name)
 	var view := TrackView.new()
 	view.build(track)
-	var ds := track.length / TrackView.SAMPLES
+	var ds := track.length / view.samples
 	var worst := 0.0
 	var steepest := 0.0
 	var highest := 0.0
-	for i in TrackView.SAMPLES:
+	for i in view.samples:
 		var road := track.height(i * ds)
 		for offset: float in [-6.0, -3.6, 3.6, 6.0]:
-			var ground := view.ground_point(i, offset).y
+			var ground := view.ground_at(i, offset).y
 			worst = maxf(worst, absf(ground - (road - TrackView.GROUND_DROP)))
 		for offset in range(10, 220, 5):
 			for side: float in [-1.0, 1.0]:
-				var hill := view.ground_point(i, side * offset).y - road
+				var hill := view.ground_at(i, side * offset).y - road
 				highest = maxf(highest, hill)
 				if view.distance_to_bridge(i) > 30.0 and offset < 100:
-					steepest = maxf(steepest, absf(view.ground_point(i, side * (offset + 5)).y
-							- view.ground_point(i, side * offset).y) / 5.0)
+					steepest = maxf(steepest, absf(view.ground_at(i, side * (offset + 5)).y
+							- view.ground_at(i, side * offset).y) / 5.0)
 	_check(worst < 0.01, "hills leave the ground by the road alone (%.4f m)" % worst)
 	_check(highest > 8.0, "hills rise up to %.0f m above the road" % highest)
 	_check(steepest < 0.9, "steepest hillside %.0f%%" % (100.0 * steepest))
 
-	var bridge_sample := roundi(track.bridge_at * TrackView.SAMPLES)
+	var bridge_sample := roundi(track.bridge_at * view.samples)
 	var slope := absf(track.sin_slope(bridge_sample * ds))
 	var free := Bridge.clearance(LANE) - slope * Bridge.HALF_DEPTH - CAMERA_HEIGHT
 	_check(free > 1.0, "bridge clears the highest camera by %.1f m, at the edge of the road" % free)
@@ -54,14 +54,14 @@ func _test_track(track: TrackData) -> void:
 	var deck := track.height(bridge_sample * ds) + Bridge.DECK
 	var gap := 0.0
 	for side: float in [-1.0, 1.0]:
-		gap = maxf(gap, absf(view.ground_point(bridge_sample, side * Bridge.HALF_LENGTH).y - deck))
-	_check(gap < 0.5 or view.ground_point(bridge_sample, Bridge.HALF_LENGTH).y > deck,
+		gap = maxf(gap, absf(view.ground_at(bridge_sample, side * Bridge.HALF_LENGTH).y - deck))
+	_check(gap < 0.5 or view.ground_at(bridge_sample, Bridge.HALF_LENGTH).y > deck,
 			"ground meets the deck of the bridge (%.2f m)" % gap)
 
 	var roadside: Roadside = view.find_children("*", "Roadside", true, false)[0]
 	var nearest := INF
 	for place in roadside.fence + roadside.tufts:
-		nearest = minf(nearest, absf(Vector2(place.origin.x, place.origin.z).length() - view.radius))
+		nearest = minf(nearest, view.road_distance(place.origin))
 	_check(roadside.tufts.size() > 6000, "%d tufts" % roadside.tufts.size())
 	_check(nearest > TrackView.ROAD_HALF_WIDTH + 0.8 and nearest < 5.0, "nearest tuft or fence %.2f m from the centre line"
 			% nearest)
@@ -74,7 +74,7 @@ func _test_track(track: TrackData) -> void:
 				big.append(at)
 	for trees: Trees in view.find_children("*", "Trees", true, false):
 		big.append_array(trees.placed)
-	var bridge := view.ground_point(bridge_sample, 0.0)
+	var bridge := view.ground_at(bridge_sample, 0.0)
 	for at in big:
 		if Vector2(at.origin.x - bridge.x, at.origin.z - bridge.z).length() < 12.0:
 			too_close += 1

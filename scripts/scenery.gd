@@ -6,6 +6,7 @@ extends Node3D
 const ROAD_CLEARANCE := 9.0  # m from the road's centre line to the nearest object
 const OUTER_REACH := 230.0   # m outside the road
 const HOUSE_SPACE := 11.0    # m around a house without trees or rocks
+const WALL_CLEARANCE := 5.6  # m from the centre line of any road to every wall
 const HOUSE_VISIBLE := 420.0 # m
 const ROADSIDE_FRONT := Vector2(6.6, 9.0)  # m from the centre line to the front wall
 
@@ -20,26 +21,29 @@ var placed: Dictionary[String, Array] = {"pine": [], "leafy": [], "rock": [], "h
 var house_shapes: Array[int] = []  # HouseMesh shape of each house
 var trees: Trees             # null without realistic trees
 
+var _houses := PlaceGrid.new()
+var _part: TrackSection
 var _random := RandomNumberGenerator.new()
 
 
-func build(track: TrackData, view: TrackView) -> void:
-	_random.seed = hash(track.id)
+func build(track: TrackData, view: TrackView, part: TrackSection) -> void:
+	_part = part
+	_random.seed = hash(track.id + part.key)
 	_place_roadside_houses(track, view)
-	while placed["house"].size() < track.house_count:
+	while placed["house"].size() < part.share(track.house_count):
 		var before: int = placed["house"].size()
 		_place_distant_house(track, view)
 		if placed["house"].size() == before:
 			break
-	for i in track.tree_count:
+	for i in part.share(track.tree_count):
 		var kind := "pine" if _random.randf() < track.pine_share else "leafy"
 		_place(view, kind, _random.randf_range(0.8, 1.5))
-	for i in track.rock_count:
+	for i in part.share(track.rock_count):
 		_place(view, "rock", _random.randf_range(0.5, 1.6))
 	if track.roadside_tree_spacing > 0.0:
 		trees = Trees.new()
 		add_child(trees)
-		trees.build(track, view, placed["leafy"], placed["pine"] if track.realistic_pines else [], self)
+		trees.build(track, view, placed["leafy"], placed["pine"] if track.realistic_pines else [], self, part)
 	else:
 		_show("leafy", _leafy_mesh())
 	if trees == null or not track.realistic_pines:
@@ -48,7 +52,7 @@ func build(track: TrackData, view: TrackView) -> void:
 	_show_houses(track.evening)
 	var roadside := Roadside.new()
 	add_child(roadside)
-	roadside.build(track, view, trees, self)
+	roadside.build(track, view, trees, self, part)
 
 
 func _place(view: TrackView, kind: String, size: float) -> void:
@@ -57,10 +61,10 @@ func _place(view: TrackView, kind: String, size: float) -> void:
 		var spread := _random.randf() ** 2
 		var offset := lerpf(ROAD_CLEARANCE, OUTER_REACH, spread)
 		if _random.randf() < 0.5:
-			offset = -lerpf(ROAD_CLEARANCE, 0.9 * view.radius, spread)
-		var i := _random.randi_range(0, TrackView.SAMPLES - 1)
-		var point := view.ground_point(i, offset)
-		if is_near_house(point) or view.distance_to_bridge(i) < TrackView.BRIDGE_SPACE:
+			offset = -offset
+		var i := _random.randi_range(_part.from_sample, _part.to_sample - 1)
+		var point := view.ground_at(i, offset)
+		if view.road_distance(point) < ROAD_CLEARANCE - 0.1 or not _part.owns(view, point) or is_near_house(point) or view.distance_to_bridge(i) < TrackView.BRIDGE_SPACE:
 			continue
 		var turn := Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * size)
 		placed[kind].append(Transform3D(turn, point))
@@ -70,25 +74,25 @@ func _place(view: TrackView, kind: String, size: float) -> void:
 ## Houses in small groups close to the road, where passing them shows speed.
 func _place_roadside_houses(track: TrackData, view: TrackView) -> void:
 	var random := RandomNumberGenerator.new()
-	random.seed = hash(track.id + " houses")
-	var left := track.roadside_house_count
+	random.seed = hash(track.id + " houses" + _part.key)
+	var left := _part.share(track.roadside_house_count)
 	for attempt in 400:
 		if left <= 0:
 			return
-		var s := random.randf() * track.length
+		var s := _part.from_s + random.randf() * _part.length()
 		var side := 1.0 if random.randf() < 0.5 else -1.0
 		for i in mini(left, random.randi_range(2, 3)):
 			var front := random.randf_range(ROADSIDE_FRONT.x, ROADSIDE_FRONT.y)
 			if _try_house(track, view, s, side * front, random.randi() % HouseMesh.SHAPES, 0.9):
 				left -= 1
-			s = fposmod(s + random.randf_range(13.0, 18.0), track.length)
+			s = _part.from_s + fposmod(s - _part.from_s + random.randf_range(13.0, 18.0), _part.length())
 			side = -side if random.randf() < 0.7 else side
 
 
 func _place_distant_house(track: TrackData, view: TrackView) -> void:
 	for attempt in 60:
 		var side := 1.0 if _random.randf() < 0.5 else -1.0
-		if _try_house(track, view, _random.randf() * track.length,
+		if _try_house(track, view, _part.from_s + _random.randf() * _part.length(),
 				side * _random.randf_range(20.0, 45.0), _random.randi() % HouseMesh.SHAPES, 2.0):
 			return
 
@@ -98,9 +102,9 @@ func _place_distant_house(track: TrackData, view: TrackView) -> void:
 func _try_house(track: TrackData, view: TrackView, s: float, front: float, shape: int,
 		uneven: float) -> bool:
 	var size := HouseMesh.SIZES[shape]
-	if s < HOUSE_SPACE + 8.0 or s > track.length - HOUSE_SPACE - 8.0:
-		return false  # the start arch needs space
-	var per_metre := TrackView.SAMPLES / track.length
+	if s < _part.from_s + HOUSE_SPACE + 8.0 or s > _part.to_s - HOUSE_SPACE - 8.0:
+		return false  # the start arch and the next section need space
+	var per_metre := view.samples / track.length
 	var sample := s * per_metre
 	if view.distance_to_bridge(sample) < 1.5 * TrackView.BRIDGE_SPACE:
 		return false
@@ -112,35 +116,44 @@ func _try_house(track: TrackData, view: TrackView, s: float, front: float, shape
 		low = minf(low, ground)
 		high = maxf(high, ground)
 	var point := view.ground_at(sample, middle)
-	if high - low > uneven or absf(point.y - high) > 1.8:
+	if not _part.owns(view, point) or high - low > uneven or absf(point.y - high) > 1.8:
 		return false
-	for house: Transform3D in placed["house"]:
-		if house.origin.distance_to(point) < HOUSE_SPACE + 3.5:
+	for i in _houses.near(point):
+		if placed["house"][i].origin.distance_to(point) < HOUSE_SPACE + 3.5:
 			return false
 	point.y = high + 0.1
 	# The front of the house is on its -Z side; turn it to the road.
 	var to_road := view.ground_at(sample, 0.0) - point
 	to_road.y = 0.0
-	placed["house"].append(Transform3D(Basis.looking_at(to_road), point))
+	var place := Transform3D(Basis.looking_at(to_road), point)
+	for x: float in [-0.5, 0.0, 0.5]:
+		for z: float in [-0.5, 0.5]:
+			if view.road_distance(place * Vector3(x * size.x, 0, z * size.y)) < WALL_CLEARANCE:
+				return false
+	_houses.add(point, placed["house"].size())
+	placed["house"].append(place)
 	house_shapes.append(shape)
 	return true
 
 
 func is_near_house(point: Vector3) -> bool:
-	for house: Transform3D in placed["house"]:
+	for i in _houses.near(point):
+		var house: Transform3D = placed["house"][i]
 		if Vector2(house.origin.x - point.x, house.origin.z - point.z).length() < HOUSE_SPACE:
 			return true
 	return false
 
 
 func house_within(point: Vector3, distance: float) -> bool:
-	return placed["house"].any(func(house: Transform3D) -> bool:
-		return house.origin.distance_to(point) < distance)
+	for i in _houses.near(point):
+		if placed["house"][i].origin.distance_to(point) < distance:
+			return true
+	return false
 
 
 ## True inside a house, and in front of its door if `with_path`.
 func is_at_house(point: Vector3, with_path: bool) -> bool:
-	for i in house_shapes.size():
+	for i in _houses.near(point):
 		var house: Transform3D = placed["house"][i]
 		if house.origin.distance_squared_to(point) > 400.0:
 			continue

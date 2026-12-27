@@ -10,7 +10,7 @@ var _failures := 0
 
 func _initialize() -> void:
 	_test_meshes()
-	for track in TrackLibrary.load_all():
+	for track in TrackLibrary.load_all(false):
 		if track.roadside_tree_spacing > 0.0:
 			_test_track(track)
 	print("PASS" if _failures == 0 else "FAIL: %d check(s)" % _failures)
@@ -44,21 +44,24 @@ func _test_track(track: TrackData) -> void:
 	var crowns: Dictionary[String, PackedVector3Array] = {}
 	for species in Trees.SPECIES:
 		for shape: int in Trees.SPECIES[species]["shapes"]:
-			crowns["%s %d" % [species, shape]] = Trees.solid_points(
-					Trees.tree_mesh(species, shape, "near"))
+			crowns["%s %d" % [species, shape]] = _lowest_points(Trees.solid_points(
+					Trees.tree_mesh(species, shape, "near")))
 	var nearest_trunk := INF
 	var lowest := INF
 	var overhanging := 0
 	for i in trees.placed.size():
 		var at := trees.placed[i]
-		var from_centre := absf(Vector2(at.origin.x, at.origin.z).length() - view.radius)
+		var from_centre := view.road_distance(at.origin)
 		nearest_trunk = minf(nearest_trunk, from_centre)
 		if from_centre > 12.0:
 			continue
 		var reaches := false
 		for vertex in crowns["%s %d" % [trees.species[i], trees.shapes[i]]]:
 			var point := at * vertex
-			if absf(Vector2(point.x, point.z).length() - view.radius) < LANE:
+			# Most leaves cannot reach the road; measuring only the others saves minutes.
+			if from_centre - Vector2(point.x - at.origin.x, point.z - at.origin.z).length() >= LANE:
+				continue
+			if view.road_distance(point) < LANE:
 				reaches = true
 				lowest = minf(lowest, point.y - _road_height(view, point))
 		if reaches:
@@ -69,7 +72,7 @@ func _test_track(track: TrackData) -> void:
 		_check(overhanging > 20, "%d trees reach over the road" % overhanging)
 	var beside := 0
 	for at in trees.placed:
-		if absf(Vector2(at.origin.x, at.origin.z).length() - view.radius) < 10.0:
+		if view.road_distance(at.origin) < 10.0:
 			beside += 1
 	_check(beside > 60, "%d trees within 10 m of the centre line" % beside)
 	_check(lowest > CLEAR_HEIGHT, "lowest branch is %.2f m above the road" % lowest)
@@ -77,15 +80,22 @@ func _test_track(track: TrackData) -> void:
 	var again := Trees.new()
 	var scenery: Scenery = view.find_children("*", "Scenery", true, false)[0]
 	again.build(track, view, scenery.placed["leafy"],
-			scenery.placed["pine"] if track.realistic_pines else [], scenery)
+			scenery.placed["pine"] if track.realistic_pines else [], scenery, view.sections()[0])
 	_check(again.placed == trees.placed and again.shapes == trees.shapes, "same trees every time")
 	again.free()
 	view.free()
 
 
-## Road height at the place on the loop that is nearest to the point.
+## The lowest point in every square of 0.1 m, because only those can be in the way.
+func _lowest_points(points: PackedVector3Array) -> PackedVector3Array:
+	var lowest: Dictionary[Vector2i, Vector3] = {}
+	for point in points:
+		var square := Vector2i(floori(point.x * 10.0), floori(point.z * 10.0))
+		if square not in lowest or point.y < lowest[square].y:
+			lowest[square] = point
+	return PackedVector3Array(lowest.values())
+
+
+## Road height at the place on the road that is nearest to the point.
 func _road_height(view: TrackView, point: Vector3) -> float:
-	var angle := fposmod(atan2(-point.z, point.x), TAU)
-	var i := clampi(view._angles.bsearch(angle), 1, TrackView.SAMPLES)
-	var share := inverse_lerp(view._angles[i - 1], view._angles[i], angle)
-	return lerpf(view._heights[i - 1], view._heights[i], share)
+	return view.road.height_at(view.along_road(point).x)

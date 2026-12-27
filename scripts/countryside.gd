@@ -15,15 +15,18 @@ const VISIBLE := 330.0       # m
 ## Everything placed, by kind, for the tests.
 var placed: Dictionary[String, Array] = {"pole": [], "bale": [], "sheep": []}
 
+var _part: TrackSection
 var _random := RandomNumberGenerator.new()
 
 
-func build(track: TrackData, view: TrackView, trees: Trees, scenery: Scenery) -> void:
-	_random.seed = hash(track.id + " countryside")
+func build(track: TrackData, view: TrackView, trees: Trees, scenery: Scenery,
+		part: TrackSection) -> void:
+	_random.seed = hash(track.id + " countryside" + part.key)
+	_part = part
 	if track.power_line:
 		_add_power_line(track, view, trees, scenery)
-	_place_groups("bale", track.hay_bale_count, view, trees, scenery)
-	_place_groups("sheep", track.sheep_count, view, trees, scenery)
+	_place_groups("bale", part.share(track.hay_bale_count), view, trees, scenery)
+	_place_groups("sheep", part.share(track.sheep_count), view, trees, scenery)
 	var bale := PropMesh.new(1.3).post(Vector3(-0.62, 0.68, 0), Vector3(0.62, 0.68, 0), 0.74, 0.74, 18) \
 			.commit("hay", HAY)
 	_show("bale", bale)
@@ -44,19 +47,19 @@ func _place_groups(kind: String, count: int, view: TrackView, trees: Trees, scen
 	for attempt in 60:
 		if placed[kind].size() >= count:
 			return
-		var sample := _random.randf() * TrackView.SAMPLES
+		var sample := _part.from_sample + _random.randf() * (_part.to_sample - _part.from_sample)
 		var middle := (1.0 if _random.randf() < 0.5 else -1.0) * _random.randf_range(13.0, 38.0)
 		for i in _random.randi_range(3, 6):
 			var offset := middle + _random.randf_range(-5.0, 5.0)
-			var beside := sample + _random.randf_range(-3.0, 3.0)
+			var beside := sample + _random.randf_range(-9.4, 9.4) / view.sample_length()
 			if absf(offset) < 9.5 or view.distance_to_bridge(beside) < 45.0:
 				continue
-			var at := view.surface_at(fposmod(beside, TrackView.SAMPLES), offset)
-			if scenery.is_near_house(at) or (trees != null and trees.nearest_trunk(at) < 2.5) \
+			var at := view.surface_at(view.wrap_sample(beside), offset)
+			if view.road_distance(at) < 9.0 or not _part.owns(view, at) or scenery.is_near_house(at) or (trees != null and trees.nearest_trunk(at) < 2.5) \
 					or placed[kind].any(func(other: Transform3D) -> bool:
 						return other.origin.distance_to(at) < 2.0):
 				continue
-			var up := view.surface_normal(fposmod(beside, TrackView.SAMPLES), offset)
+			var up := view.surface_normal(view.wrap_sample(beside), offset)
 			if up.y < 0.93:
 				continue  # bales roll away
 			placed[kind].append(Transform3D(Basis(Quaternion(Vector3.UP, up))
@@ -67,21 +70,28 @@ func _add_power_line(track: TrackData, view: TrackView, trees: Trees, scenery: S
 	var wires := SurfaceTool.new()
 	wires.begin(Mesh.PRIMITIVE_LINES)
 	var previous: Variant = null
-	var s := 20.0
-	while s < track.length - 15.0:
-		var sample := s / track.length * TrackView.SAMPLES
-		s += POLE_STEP
+	var is_first := _part.number == 0
+	var is_last := _part.number == _part.count - 1
+	var s := 20.0 if is_first else _part.from_s
+	# The wires go on to the first pole of the next section.
+	var end := _part.to_s - 15.0 if is_last else _part.to_s + 0.01
+	while s < end:
+		var sample := s / track.length * view.samples
+		var is_border := not is_last and s >= _part.to_s - 0.01
+		s = _part.to_s if not is_last and not is_border and s + 1.4 * POLE_STEP > _part.to_s else s + POLE_STEP
 		var foot := view.surface_at(sample, POLE_OFFSET)
-		if scenery.is_near_house(foot) or (trees != null and trees.nearest_trunk(foot) < 2.0) \
+		if view.road_distance(foot) < 8.5 or scenery.is_near_house(foot) or (trees != null and trees.nearest_trunk(foot) < 2.0) \
 				or view.distance_to_bridge(sample) < 5.0:
-			s -= 0.75 * POLE_STEP  # try a little further on
+			s = minf(s, sample * track.length / view.samples + 0.25 * POLE_STEP)  # try a little further on
 			continue
 		var pole := Transform3D(view.facing(sample), foot)
-		placed["pole"].append(pole)
+		if not is_border:
+			placed["pole"].append(pole)
 		if previous != null and previous.origin.distance_to(foot) < LONGEST_SPAN:
 			var is_free := true  # wires must not cross a house
 			for share: float in [0.2, 0.4, 0.6, 0.8]:
-				is_free = is_free and not scenery.is_near_house(previous.origin.lerp(foot, share))
+				var under: Vector3 = previous.origin.lerp(foot, share)
+				is_free = is_free and not scenery.is_near_house(under) and view.road_distance(under) > 6.0
 			if is_free:
 				_hang_wires(wires, previous, pole)
 		previous = pole

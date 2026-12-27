@@ -49,6 +49,8 @@ static var _reaches: Dictionary[String, PackedFloat32Array] = {}
 
 var _view: TrackView
 var _scenery: Scenery
+var _part: TrackSection
+var _grid := PlaceGrid.new()
 var _steepest := 0.0
 var _autumn := 0.0
 
@@ -57,9 +59,10 @@ var _random := RandomNumberGenerator.new()
 
 ## `leafy` and `pines` are more places for trees, away from the road.
 func build(track: TrackData, view: TrackView, leafy: Array, pines: Array,
-		scenery: Scenery) -> void:
-	_random.seed = hash(track.id + " trees")
+		scenery: Scenery, part: TrackSection) -> void:
+	_random.seed = hash(track.id + " trees" + part.key)
 	_view = view
+	_part = part
 	_scenery = scenery
 	_steepest = track.max_grade()
 	_autumn = track.autumn
@@ -71,17 +74,18 @@ func build(track: TrackData, view: TrackView, leafy: Array, pines: Array,
 		_plant("fir", at.origin, 0.75 * at.basis.get_scale().x)
 
 
-## Metres to the nearest trunk, seen from above.
+## Metres to the nearest trunk, seen from above. INF if there is none nearby.
 func nearest_trunk(at: Vector3) -> float:
 	var nearest := INF
-	for tree in placed:
+	for i in _grid.near(at):
+		var tree := placed[i]
 		nearest = minf(nearest, Vector2(tree.origin.x - at.x, tree.origin.z - at.z).length())
 	return nearest
 
 
 ## True if a fence can stand here.
 func has_room_for_fence(at: Vector3) -> bool:
-	for i in placed.size():
+	for i in _grid.near(at):
 		if placed[i].origin.distance_to(at) < SPECIES[species[i]]["fence_gap"]:
 			return false
 	return true
@@ -93,11 +97,12 @@ func _plant_row(track: TrackData, view: TrackView, side: float) -> void:
 	var gaps := FastNoiseLite.new()
 	gaps.seed = _random.randi()
 	gaps.frequency = 0.012
-	var s := START_CLEARANCE + _random.randf() * track.roadside_tree_spacing
-	while s < track.length - START_CLEARANCE:
+	var s := _part.from_s + START_CLEARANCE + _random.randf() * track.roadside_tree_spacing
+	while s < _part.to_s - START_CLEARANCE:
 		var offset := TrackView.ROAD_HALF_WIDTH + FROM_ROAD + _random.randf() * DEPTH
-		var sample := s / track.length * TrackView.SAMPLES
+		var sample := s / track.length * view.samples
 		if gaps.get_noise_1d(s) > -0.12 \
+				and view.is_free(sample, side * offset) \
 				and view.distance_to_bridge(sample) > TrackView.BRIDGE_SPACE:
 			_plant(track.roadside_tree, view.ground_at(sample, side * offset),
 					_random.randf_range(sizes.x, sizes.y))
@@ -106,33 +111,40 @@ func _plant_row(track: TrackData, view: TrackView, side: float) -> void:
 
 func _plant(kind: String, at: Vector3, size: float) -> void:
 	var shape := _random.randi_range(0, SPECIES[kind]["shapes"] - 1)
-	var from_centre := Vector2(at.x, at.z)
-	var outward := signf(from_centre.length() - _view.radius)
+	var spot := _view.along_road(at)
+	var right := _view.road.right(spot.x)
+	var place := Vector2(at.x, at.z)
+	if _view.road.is_narrow(spot.x) and absf(spot.y) < LANE + _low_reach(kind, shape, size):
+		return  # the check below only knows one part of the road
 	for attempt in 60:
 		# Turn the tree until its branches clear the road; if that fails, step back.
 		if attempt % 12 == 11:
-			from_centre += from_centre.normalized() * outward * 0.7
+			place += right * signf(spot.y) * 0.7
+			spot.y += signf(spot.y) * 0.7
 		var turn := _random.randf() * TAU
-		if _is_clear(kind, shape, size, turn, from_centre):
-			at = Vector3(from_centre.x, at.y, from_centre.y)
+		if _is_clear(kind, shape, size, turn, spot.y, right.angle(), _view.road.curvature_at(spot.x)):
+			if attempt >= 11:
+				at = _view.on_ground(Vector3(place.x, 0.0, place.y))
 			if _scenery.is_near_house(at):
 				return
 			_add_tree(kind, shape, Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size), at))
 			return
 
 
-## True if no branch hangs low over the road.
-func _is_clear(kind: String, shape: int, size: float, turn: float, at: Vector2) -> bool:
+## True if no branch hangs low over the road. `distance` is the offset from the centre
+## line, `outward` the angle of the direction to the right of the road, and `curvature` is
+## positive in a left bend.
+func _is_clear(kind: String, shape: int, size: float, turn: float, distance: float,
+		outward: float, curvature: float) -> bool:
 	var reach := _reach(kind, shape)
-	var distance := at.length() - _view.radius
-	var outward := at.angle()
 	# Nothing nearer to the trunk than this can be over the road.
 	var first_step := int((absf(distance) - LANE) / 1.1 / (REACH_STEP * size))
 	if first_step >= REACH_STEPS:
 		return true
+	var is_bend := absf(curvature) > 0.01
 	for sector in SECTORS:
 		var angle := TAU * (sector + 0.5) / SECTORS - turn - outward
-		if distance * cos(angle) > 0.0:
+		if distance * cos(angle) > 0.0 and not is_bend:
 			continue  # points away from the road
 		for step in range(maxi(0, first_step), REACH_STEPS):
 			var lowest := reach[sector * REACH_STEPS + step]
@@ -140,11 +152,22 @@ func _is_clear(kind: String, shape: int, size: float, turn: float, at: Vector2) 
 				continue
 			var away := (step + 0.5) * REACH_STEP * size
 			var along := absf(away * sin(angle)) + 0.5
+			var across := distance + away * cos(angle) + 0.5 * curvature * along * along
 			# The second part covers the width of the sector.
-			if absf(distance + away * cos(angle)) < LANE + away * absf(sin(angle)) * PI / SECTORS \
+			if absf(across) < LANE + away * absf(sin(angle)) * PI / SECTORS \
 					and lowest * size < CLEAR_HEIGHT + _steepest * along:
 				return false
 	return true
+
+
+## Metres from the trunk to the furthest branch that is too low to ride under.
+func _low_reach(kind: String, shape: int, size: float) -> float:
+	var reach := _reach(kind, shape)
+	for step in range(REACH_STEPS - 1, -1, -1):
+		for sector in SECTORS:
+			if reach[sector * REACH_STEPS + step] * size < CLEAR_HEIGHT + _steepest * 8.0:
+				return (step + 1) * REACH_STEP * size
+	return 0.0
 
 
 ## Height of the lowest part of a tree, for each direction and distance from the trunk.
@@ -179,6 +202,7 @@ static func solid_points(mesh: ArrayMesh) -> PackedVector3Array:
 
 
 func _add_tree(kind: String, shape: int, place: Transform3D) -> void:
+	_grid.add(place.origin, placed.size())
 	placed.append(place)
 	shapes.append(shape)
 	species.append(kind)

@@ -13,7 +13,6 @@ const HEIGHT := 4.4          # m
 const START_CLEARANCE := 12.0
 const VISIBLE := 320.0       # m
 const RIDER_LAYER := 2       # render layer of the bike and rider
-const POOL_ROWS := 3         # samples before and after the lamp
 const POOL_OFFSETS: Array[float] = [-3.6, -1.8, 0.0, 1.8, 3.6, 5.2, 7.0, 9.0, 11.0]
 const POOL_RADIUS := 7.5     # m
 
@@ -23,25 +22,28 @@ const LIT_COLOR := Color(1.0, 0.66, 0.30)
 ## Every lamp, for the tests. The arm points to -X.
 var placed: Array[Transform3D] = []
 
+var _grid := PlaceGrid.new()
 var _rider_light: OmniLight3D
 
 
-func build(track: TrackData, view: TrackView, trees: Trees, scenery: Scenery) -> void:
+func build(track: TrackData, view: TrackView, trees: Trees, scenery: Scenery,
+		part: TrackSection) -> void:
 	var samples: Array[Vector2] = []  # sample and side
 	var side := 1.0
-	var s := START_CLEARANCE
-	while s < track.length - START_CLEARANCE:
-		var sample := s / track.length * TrackView.SAMPLES
+	var s := part.from_s + START_CLEARANCE
+	while s < part.to_s - START_CLEARANCE:
+		var sample := s / track.length * view.samples
 		s += STEP
 		side = -side
 		for try_side: float in [side, -side]:
 			var foot := view.surface_at(sample, try_side * OFFSET)
-			if view.distance_to_bridge(sample) < Bridge.HALF_DEPTH + 2.0 \
+			if not view.is_free(sample, try_side * OFFSET) or view.distance_to_bridge(sample) < Bridge.HALF_DEPTH + 2.0 \
 					or scenery.is_at_house(foot, true) \
 					or not (track.evening or scenery.house_within(foot, NEAR_HOUSE)) \
 					or (trees != null and trees.nearest_trunk(foot) < 1.5):
 				continue
 			var turn := view.facing(sample) * Basis(Vector3.UP, 0.0 if try_side > 0.0 else PI)
+			_grid.add(foot, placed.size())
 			placed.append(Transform3D(turn, foot))
 			samples.append(Vector2(sample, try_side))
 			break
@@ -61,10 +63,13 @@ func follow(rider: Vector3) -> void:
 	if _rider_light == null:
 		return
 	var nearest := INF
-	for lamp in placed:
+	_rider_light.visible = false
+	for i in _grid.near(rider):
+		var lamp := placed[i]
 		var away := lamp.origin.distance_squared_to(rider)
 		if away < nearest:
 			nearest = away
+			_rider_light.visible = true
 			_rider_light.position = lamp * Vector3(-ARM, HEIGHT, 0)
 
 
@@ -100,20 +105,21 @@ func _add_pools(view: TrackView, samples: Array[Vector2]) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var columns := POOL_OFFSETS.size()
 	var first := 0
+	var rows := ceili(9.0 / view.sample_length())  # samples before and after the lamp
 	for lamp in samples:
 		var middle := roundi(lamp.x)
-		for row in range(-POOL_ROWS, POOL_ROWS + 1):
+		for row in range(-rows, rows + 1):
 			for offset in POOL_OFFSETS:
 				var at := Vector2(row * view.sample_length(), offset - (OFFSET - ARM)) / POOL_RADIUS
 				st.set_uv(at * 0.5 + Vector2(0.5, 0.5))
-				st.add_vertex(view.surface_at(fposmod(middle + row, TrackView.SAMPLES), lamp.y * offset)
+				st.add_vertex(view.surface_at(view.wrap_sample(middle + row), lamp.y * offset)
 						+ Vector3(0, 0.025, 0))
-		for row in 2 * POOL_ROWS:
+		for row in 2 * rows:
 			for k in columns - 1:
 				var a := first + row * columns + k
 				for index: int in [a, a + columns, a + columns + 1, a, a + columns + 1, a + 1]:
 					st.add_index(index)
-		first += (2 * POOL_ROWS + 1) * columns
+		first += (2 * rows + 1) * columns
 	st.set_material(_glow_material(0.30, false))
 	var pools := MeshInstance3D.new()
 	pools.mesh = st.commit()

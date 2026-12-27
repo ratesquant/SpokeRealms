@@ -4,11 +4,11 @@ extends Node3D
 ## and wooden fences.
 ## Placed at random, but always the same for a track.
 
-const TUFTS := 14000
+const TUFTS := 14000         # per mile
 const TUFT_NEAR := 3.95      # m from the centre line
 const TUFT_FAR := 11.0
 const TUFT_VISIBLE := 60.0   # m
-const CHUNKS := 32           # parts of the lap that are drawn separately
+const CHUNK := 50.0          # m of the lap drawn as one piece
 
 const FENCE_OFFSET := 4.6    # m from the centre line
 const FENCE_STEP := 2.4      # m from post to post
@@ -27,14 +27,20 @@ var flowers: Array[Transform3D] = []
 var stones: Array[Transform3D] = []
 
 var _scenery: Scenery
+var _view: TrackView
+var _part: TrackSection
+var _chunks := 0
 var _random := RandomNumberGenerator.new()
 
 
 ## Fences keep away from `trees`, which can be null.
 func build(track: TrackData, view: TrackView, trees: Trees,
-		scenery: Scenery) -> void:
+		scenery: Scenery, part: TrackSection) -> void:
 	_scenery = scenery
-	_random.seed = hash(track.id + " roadside")
+	_view = view
+	_part = part
+	_chunks = maxi(1, roundi(part.length() / CHUNK))
+	_random.seed = hash(track.id + " roadside" + part.key)
 	_add_tufts(track, view)
 	_add_fences(track, view, trees)
 	_add_flowers(track, view)
@@ -50,15 +56,15 @@ func _add_tufts(track: TrackData, view: TrackView) -> void:
 	material.set_shader_parameter("autumn_grass", track.autumn)
 	var mesh := _tuft_mesh()
 	mesh.surface_set_material(0, material)
-	var per_chunk := TrackView.SAMPLES / float(CHUNKS)
-	for chunk in CHUNKS:
+	var per_chunk := (_part.to_sample - _part.from_sample) / float(_chunks)
+	for chunk in _chunks:
 		var places: Array[Transform3D] = []
-		for i in TUFTS / CHUNKS:
+		for i in int(TUFTS * _part.length() / Units.METERS_PER_MILE / _chunks):
 			var side := 1.0 if _random.randf() < 0.5 else -1.0
 			# Most stand right at the edge of the road.
 			var offset := side * lerpf(TUFT_NEAR, TUFT_FAR, _random.randf() ** 2.2)
-			var sample := (chunk + _random.randf()) * per_chunk
-			if view.is_under_bridge(sample):
+			var sample := _part.from_sample + (chunk + _random.randf()) * per_chunk
+			if view.is_under_bridge(sample) or not view.is_free(sample, offset):
 				continue
 			var size := _random.randf_range(0.28, 0.6)
 			var turn := _random.randf() * TAU
@@ -82,48 +88,53 @@ func _add_flowers(track: TrackData, view: TrackView) -> void:
 	material.set_shader_parameter("pictures", 4)
 	var mesh := _tuft_mesh()
 	mesh.surface_set_material(0, material)
+	var wanted := _part.share(track.flower_count)
 	var patches := FastNoiseLite.new()
 	patches.seed = _random.randi() & 0xffff
 	patches.frequency = 0.03
 	var chunks := _empty_chunks()
-	for attempt in 12 * track.flower_count:
-		if flowers.size() >= track.flower_count:
+	for attempt in 12 * wanted:
+		if flowers.size() >= wanted:
 			break
-		var sample := _random.randf() * TrackView.SAMPLES
+		var sample := _part.from_sample + _random.randf() * (_part.to_sample - _part.from_sample)
 		var offset := (1.0 if _random.randf() < 0.5 else -1.0) * lerpf(4.1, 13.0, _random.randf() ** 1.6)
 		var at := view.ground_at(sample, offset)
 		if patches.get_noise_2d(at.x, at.z) < 0.08 or view.is_under_bridge(sample) \
-				or _scenery.is_at_house(at, true):
+				or not view.is_free(sample, offset) or _scenery.is_at_house(at, true):
 			continue
 		var size := _random.randf_range(0.35, 0.6)
 		var place := Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * size), at)
 		flowers.append(place)
-		chunks[int(sample * CHUNKS / TrackView.SAMPLES) % CHUNKS].append(place)
+		chunks[_chunk(sample)].append(place)
 	for places: Array[Transform3D] in chunks:
 		TrackView.add_group(self, mesh, places, FLOWER_VISIBLE + 30.0, false)
 
 
 func _add_stones(track: TrackData, view: TrackView) -> void:
 	var chunks := _empty_chunks()
-	for i in track.roadside_stone_count:
-		var sample := _random.randf() * TrackView.SAMPLES
+	for i in _part.share(track.roadside_stone_count):
+		var sample := _part.from_sample + _random.randf() * (_part.to_sample - _part.from_sample)
 		var offset := (1.0 if _random.randf() < 0.5 else -1.0) * lerpf(4.0, 9.0, _random.randf() ** 1.8)
 		var at := view.ground_at(sample, offset)
-		if view.is_under_bridge(sample) or _scenery.is_at_house(at, true):
+		if view.is_under_bridge(sample) or not view.is_free(sample, offset) or _scenery.is_at_house(at, true):
 			continue
 		# Small ones at the edge of the road, larger ones further away.
 		var size := _random.randf_range(0.06, 0.16) * remap(absf(offset), 4.0, 9.0, 1.0, 3.2)
 		var place := Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * size), at)
 		stones.append(place)
-		chunks[int(sample * CHUNKS / TrackView.SAMPLES) % CHUNKS].append(place)
+		chunks[_chunk(sample)].append(place)
 	for i in chunks.size():
 		TrackView.add_group(self, RockMesh.create(i % RockMesh.SHAPES, 1), chunks[i],
 				STONE_VISIBLE + 25.0, false)
 
 
+func _chunk(sample: float) -> int:
+	return clampi(int((sample - _part.from_sample) * _chunks / (_part.to_sample - _part.from_sample)), 0, _chunks - 1)
+
+
 func _empty_chunks() -> Array:
 	var chunks: Array = []
-	for chunk in CHUNKS:
+	for chunk in _chunks:
 		chunks.append([] as Array[Transform3D])
 	return chunks
 
@@ -150,14 +161,15 @@ func _add_fences(track: TrackData, view: TrackView, trees: Trees) -> void:
 	stretches.frequency = 0.011
 	var chunks := _empty_chunks()
 	for side: float in [-1.0, 1.0]:
-		var s := START_CLEARANCE
+		var s := _part.from_s + START_CLEARANCE
 		var stretch: Array[Transform3D] = []
-		while s < track.length - START_CLEARANCE - FENCE_STEP:
-			var sample := s / track.length * TrackView.SAMPLES
+		while s < _part.to_s - START_CLEARANCE - FENCE_STEP:
+			var sample := s / track.length * view.samples
 			s += FENCE_STEP
 			var from := view.ground_at(sample, side * FENCE_OFFSET)
-			var to := view.ground_at(s / track.length * TrackView.SAMPLES, side * FENCE_OFFSET)
+			var to := view.ground_at(s / track.length * view.samples, side * FENCE_OFFSET)
 			if stretches.get_noise_2d(s, side * 500.0) > 0.1 and not view.is_under_bridge(sample) \
+					and view.is_free(sample, side * FENCE_OFFSET) \
 					and not _scenery.is_at_house((from + to) / 2.0, true) \
 					and (trees == null or trees.has_room_for_fence((from + to) / 2.0)):
 				# Skewed instead of turned, so the posts stay vertical on slopes.
@@ -182,5 +194,4 @@ func _keep_stretch(stretch: Array[Transform3D], chunks: Array) -> void:
 		return
 	for place in stretch:
 		fence.append(place)
-		var turn := fposmod(atan2(-place.origin.z, place.origin.x), TAU) / TAU
-		chunks[int(turn * CHUNKS) % CHUNKS].append(place)
+		chunks[_chunk(_view.along_road(place.origin).x)].append(place)
