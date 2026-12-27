@@ -41,11 +41,11 @@ func _test_track(track: TrackData) -> void:
 	var view := TrackView.new()
 	view.build(track)
 	var trees: Trees = view.find_children("*", "Trees", true, false)[0]
-	var crowns: Array[PackedVector3Array] = []
-	for shape: int in Trees.SPECIES[track.roadside_tree]["shapes"]:
-		var mesh: ArrayMesh = Trees.tree_mesh(track.roadside_tree, shape, "near")
-		crowns.append(mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-				+ mesh.surface_get_arrays(1)[Mesh.ARRAY_VERTEX])
+	var crowns: Dictionary[String, PackedVector3Array] = {}
+	for species in Trees.SPECIES:
+		for shape: int in Trees.SPECIES[species]["shapes"]:
+			crowns["%s %d" % [species, shape]] = Trees.solid_points(
+					Trees.tree_mesh(species, shape, "near"))
 	var nearest_trunk := INF
 	var lowest := INF
 	var overhanging := 0
@@ -56,7 +56,7 @@ func _test_track(track: TrackData) -> void:
 		if from_centre > 12.0:
 			continue
 		var reaches := false
-		for vertex in crowns[trees.shapes[i]]:
+		for vertex in crowns["%s %d" % [trees.species[i], trees.shapes[i]]]:
 			var point := at * vertex
 			if absf(Vector2(point.x, point.z).length() - view.radius) < LANE:
 				reaches = true
@@ -65,12 +65,19 @@ func _test_track(track: TrackData) -> void:
 			overhanging += 1
 	_check(nearest_trunk > TrackView.ROAD_HALF_WIDTH + 1.5,
 			"%d trees, nearest trunk %.1f m from the centre line" % [trees.placed.size(), nearest_trunk])
-	_check(overhanging > 20, "%d trees reach over the road" % overhanging)
+	if Trees.SPECIES[track.roadside_tree]["overhangs"]:
+		_check(overhanging > 20, "%d trees reach over the road" % overhanging)
+	var beside := 0
+	for at in trees.placed:
+		if absf(Vector2(at.origin.x, at.origin.z).length() - view.radius) < 10.0:
+			beside += 1
+	_check(beside > 60, "%d trees within 10 m of the centre line" % beside)
 	_check(lowest > CLEAR_HEIGHT, "lowest branch is %.2f m above the road" % lowest)
 
 	var again := Trees.new()
 	var scenery: Scenery = view.find_children("*", "Scenery", true, false)[0]
-	again.build(track, view, scenery.placed["leafy"])
+	again.build(track, view, scenery.placed["leafy"],
+			scenery.placed["pine"] if track.realistic_pines else [])
 	_check(again.placed == trees.placed and again.shapes == trees.shapes, "same trees every time")
 	again.free()
 	view.free()

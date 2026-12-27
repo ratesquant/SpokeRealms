@@ -1,18 +1,25 @@
 class_name Trees
 extends Node3D
-## Realistic leafy trees (trial, see roadside_tree_spacing in TrackData): rows along the road,
+## Realistic trees (see roadside_tree_spacing in TrackData): rows along the road,
 ## plus trees in the places that Scenery chose. Each has a detailed mesh when close,
 ## and simpler ones further away. The meshes are made by the scripts in tools/.
 
-## leafy: grown by make_trees.gd. island: a Poly Haven tree made light by
-## convert_island_tree.gd. sizes: smallest and largest, compared with the mesh.
+## leafy: grown by make_trees.gd. The others: Poly Haven trees made light by
+## convert_poly_haven_trees.gd. sizes: smallest and largest, compared with the mesh.
+## overhangs: branches reach over the road. fence_gap: m from the trunk without fences.
 const SPECIES: Dictionary[String, Dictionary] = {
 	"leafy": {"shapes": 4, "sizes": Vector2(1.0, 1.25), "twigs": "leafy_twig.png",
 			"brightness": 1.05,
-			"bark": "bark"},
+			"bark": "bark", "overhangs": true, "fence_gap": 2.4},
 	"island": {"shapes": 2, "sizes": Vector2(0.9, 1.2), "twigs": "island_twigs.png",
 			"brightness": 1.5,
-			"bark": "island_bark"},
+			"bark": "island_bark", "overhangs": true, "fence_gap": 2.4},
+	"broad": {"shapes": 2, "sizes": Vector2(0.85, 1.15), "twigs": "island_twigs.png",
+			"brightness": 1.5,
+			"bark": "broad_bark", "overhangs": true, "fence_gap": 2.6},
+	"fir": {"shapes": 3, "sizes": Vector2(0.8, 1.25), "twigs": "fir_twigs.png",
+			"brightness": 1.5,
+			"bark": "fir_bark", "overhangs": false, "fence_gap": 4.5},
 }
 const FOLDER := "res://models/trees"
 
@@ -26,39 +33,49 @@ const START_CLEARANCE := 14.0 # m around the start line, for the arch
 
 const CLEAR_HEIGHT := 3.4    # m above the road without branches; the camera is at 2.6 m
 const LANE := TrackView.ROAD_HALF_WIDTH + 0.1
-const SECTORS := 24          # directions around the trunk in the reach table
+const SECTORS := 48          # directions around the trunk in the reach table
 const REACH_STEP := 0.25     # m
 const REACH_STEPS := 32
 
 ## Every tree, for the tests.
 var placed: Array[Transform3D] = []
 var shapes: Array[int] = []
+var species: Array[String] = []
 
 static var _meshes: Dictionary[String, Mesh] = {}
 static var _materials: Dictionary[String, ShaderMaterial] = {}
 static var _reaches: Dictionary[String, PackedFloat32Array] = {}
 
-var _species := ""
 var _view: TrackView
 var _steepest := 0.0
 
 var _random := RandomNumberGenerator.new()
 
 
-func build(track: TrackData, view: TrackView, more_places: Array) -> void:
+## `leafy` and `pines` are more places for trees, away from the road.
+func build(track: TrackData, view: TrackView, leafy: Array, pines: Array) -> void:
 	_random.seed = hash(track.id + " trees")
-	_species = track.roadside_tree
 	_view = view
 	_steepest = track.max_grade()
 	for side: float in [-1.0, 1.0]:
 		_plant_row(track, view, side)
-	for at: Transform3D in more_places:
-		_plant(at.origin, 0.75 * at.basis.get_scale().x)
+	for at: Transform3D in leafy:
+		_plant(track.roadside_tree, at.origin, 0.75 * at.basis.get_scale().x)
+	for at: Transform3D in pines:
+		_plant("fir", at.origin, 0.75 * at.basis.get_scale().x)
+
+
+## True if a fence can stand here.
+func has_room_for_fence(at: Vector3) -> bool:
+	for i in placed.size():
+		if placed[i].origin.distance_to(at) < SPECIES[species[i]]["fence_gap"]:
+			return false
+	return true
 
 
 func _plant_row(track: TrackData, view: TrackView, side: float) -> void:
 	# Groups of trees with open stretches between them keep the view changing.
-	var sizes: Vector2 = SPECIES[_species]["sizes"]
+	var sizes: Vector2 = SPECIES[track.roadside_tree]["sizes"]
 	var gaps := FastNoiseLite.new()
 	gaps.seed = _random.randi()
 	gaps.frequency = 0.012
@@ -68,13 +85,13 @@ func _plant_row(track: TrackData, view: TrackView, side: float) -> void:
 		var sample := s / track.length * TrackView.SAMPLES
 		if gaps.get_noise_1d(s) > -0.12 \
 				and view.distance_to_bridge(sample) > TrackView.BRIDGE_SPACE:
-			_plant(view.ground_at(sample, side * offset),
+			_plant(track.roadside_tree, view.ground_at(sample, side * offset),
 					_random.randf_range(sizes.x, sizes.y))
 		s += track.roadside_tree_spacing * _random.randf_range(0.6, 1.4)
 
 
-func _plant(at: Vector3, size: float) -> void:
-	var shape := _random.randi_range(0, SPECIES[_species]["shapes"] - 1)
+func _plant(kind: String, at: Vector3, size: float) -> void:
+	var shape := _random.randi_range(0, SPECIES[kind]["shapes"] - 1)
 	var from_centre := Vector2(at.x, at.z)
 	var outward := signf(from_centre.length() - _view.radius)
 	for attempt in 60:
@@ -82,57 +99,77 @@ func _plant(at: Vector3, size: float) -> void:
 		if attempt % 12 == 11:
 			from_centre += from_centre.normalized() * outward * 0.7
 		var turn := _random.randf() * TAU
-		if _is_clear(shape, size, turn, from_centre):
+		if _is_clear(kind, shape, size, turn, from_centre):
 			at = Vector3(from_centre.x, at.y, from_centre.y)
-			_add_tree(shape, Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size), at))
+			_add_tree(kind, shape, Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size), at))
 			return
 
 
 ## True if no branch hangs low over the road.
-func _is_clear(shape: int, size: float, turn: float, at: Vector2) -> bool:
-	var reach := _reach(_species, shape)
+func _is_clear(kind: String, shape: int, size: float, turn: float, at: Vector2) -> bool:
+	var reach := _reach(kind, shape)
 	var distance := at.length() - _view.radius
 	var outward := at.angle()
+	# Nothing nearer to the trunk than this can be over the road.
+	var first_step := int((absf(distance) - LANE) / 1.1 / (REACH_STEP * size))
+	if first_step >= REACH_STEPS:
+		return true
 	for sector in SECTORS:
 		var angle := TAU * (sector + 0.5) / SECTORS - turn - outward
-		for step in REACH_STEPS:
+		if distance * cos(angle) > 0.0:
+			continue  # points away from the road
+		for step in range(maxi(0, first_step), REACH_STEPS):
 			var lowest := reach[sector * REACH_STEPS + step]
 			if lowest == INF:
 				continue
 			var away := (step + 0.5) * REACH_STEP * size
 			var along := absf(away * sin(angle)) + 0.5
-			if absf(distance + away * cos(angle)) < LANE \
+			# The second part covers the width of the sector.
+			if absf(distance + away * cos(angle)) < LANE + away * absf(sin(angle)) * PI / SECTORS \
 					and lowest * size < CLEAR_HEIGHT + _steepest * along:
 				return false
 	return true
 
 
 ## Height of the lowest part of a tree, for each direction and distance from the trunk.
-static func _reach(species: String, shape: int) -> PackedFloat32Array:
-	var key := "%s_%d" % [species, shape]
+static func _reach(kind: String, shape: int) -> PackedFloat32Array:
+	var key := "%s_%d" % [kind, shape]
 	if key not in _reaches:
 		var reach := PackedFloat32Array()
 		reach.resize(SECTORS * REACH_STEPS)
 		reach.fill(INF)
-		var mesh := tree_mesh(species, shape, "near")
-		for surface in mesh.get_surface_count():
-			for vertex: Vector3 in mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
-				var flat := Vector2(vertex.x, vertex.z)
-				var sector := int(fposmod(flat.angle(), TAU) / TAU * SECTORS) % SECTORS
-				var step := mini(int(flat.length() / REACH_STEP), REACH_STEPS - 1)
-				var i := sector * REACH_STEPS + step
-				reach[i] = minf(reach[i], vertex.y)
+		var mesh := tree_mesh(kind, shape, "near")
+		for point in solid_points(mesh):
+			var flat := Vector2(point.x, point.z)
+			var sector := int(fposmod(flat.angle(), TAU) / TAU * SECTORS) % SECTORS
+			var step := mini(int(flat.length() / REACH_STEP), REACH_STEPS - 1)
+			var i := sector * REACH_STEPS + step
+			reach[i] = minf(reach[i], point.y)
 		_reaches[key] = reach
 	return _reaches[key]
 
 
-func _add_tree(shape: int, place: Transform3D) -> void:
+## Corners of the trunk, and points spread over every card with leaves.
+static func solid_points(mesh: ArrayMesh) -> PackedVector3Array:
+	var points: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var cards: PackedVector3Array = mesh.surface_get_arrays(1)[Mesh.ARRAY_VERTEX]
+	for card in range(0, cards.size(), 4):
+		for i in 5:
+			var from := cards[card].lerp(cards[card + 1], i / 4.0)
+			var to := cards[card + 3].lerp(cards[card + 2], i / 4.0)
+			for k in 5:
+				points.append(from.lerp(to, k / 4.0))
+	return points
+
+
+func _add_tree(kind: String, shape: int, place: Transform3D) -> void:
 	placed.append(place)
 	shapes.append(shape)
+	species.append(kind)
 	var details := DETAILS.keys()
 	for i in details.size():
 		var instance := MeshInstance3D.new()
-		instance.mesh = tree_mesh(_species, shape, details[i])
+		instance.mesh = tree_mesh(kind, shape, details[i])
 		instance.transform = place
 		instance.visibility_range_begin = DETAILS[details[i]]
 		instance.visibility_range_begin_margin = SWITCH_MARGIN if i > 0 else 0.0
@@ -144,26 +181,26 @@ func _add_tree(shape: int, place: Transform3D) -> void:
 		add_child(instance)
 
 
-static func tree_mesh(species: String, shape: int, detail: String) -> Mesh:
-	var key := "%s_%d_%s" % [species, shape, detail]
+static func tree_mesh(kind: String, shape: int, detail: String) -> Mesh:
+	var key := "%s_%d_%s" % [kind, shape, detail]
 	if key not in _meshes:
 		var mesh: ArrayMesh = load("%s/%s.res" % [FOLDER, key])
-		var bark: String = SPECIES[species]["bark"]
-		mesh.surface_set_material(0, _material("bark", species,
+		var bark: String = SPECIES[kind]["bark"]
+		mesh.surface_set_material(0, _material("bark", kind,
 				{"color_map": bark + "_color.jpg", "normal_map": bark + "_normal.jpg"}))
-		mesh.surface_set_material(1, _material("leaves", species,
-				{"twig_map": SPECIES[species]["twigs"]}))
+		mesh.surface_set_material(1, _material("leaves", kind,
+				{"twig_map": SPECIES[kind]["twigs"]}))
 		_meshes[key] = mesh
 	return _meshes[key]
 
 
-static func _material(shader: String, species: String, maps: Dictionary) -> ShaderMaterial:
-	var key := shader + " " + species
+static func _material(shader: String, kind: String, maps: Dictionary) -> ShaderMaterial:
+	var key := shader + " " + kind
 	if key not in _materials:
 		var material := ShaderMaterial.new()
 		material.shader = load("res://shaders/%s.gdshader" % shader)
 		if shader == "leaves":
-			material.set_shader_parameter("brightness", SPECIES[species]["brightness"])
+			material.set_shader_parameter("brightness", SPECIES[kind]["brightness"])
 		for map: String in maps:
 			material.set_shader_parameter(map, load("res://textures/trees/" + maps[map]))
 		_materials[key] = material

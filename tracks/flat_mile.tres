@@ -17,3 +17,6 @@ road_texture = "asphalt_pit_lane"
 cloud_amount = 0.25
 hill_height = 14.0
 bridge_at = 0.4
+roadside_tree_spacing = 16.0
+roadside_tree = "broad"
+realistic_pines = true

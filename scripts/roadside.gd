@@ -11,6 +11,7 @@ const CHUNKS := 32           # parts of the lap that are drawn separately
 
 const FENCE_OFFSET := 4.6    # m from the centre line
 const FENCE_STEP := 2.4      # m from post to post
+const SHORTEST_FENCE := 4    # pieces
 const FENCE_VISIBLE := 220.0 # m
 const START_CLEARANCE := 12.0 # m around the start line, for the arch
 const WOOD := Color("7d7061")
@@ -22,8 +23,8 @@ var tufts: Array[Transform3D] = []
 var _random := RandomNumberGenerator.new()
 
 
-## `trees` are places to keep the fence away from.
-func build(track: TrackData, view: TrackView, trees: Array[Transform3D]) -> void:
+## Fences keep away from `trees`, which can be null.
+func build(track: TrackData, view: TrackView, trees: Trees) -> void:
 	_random.seed = hash(track.id + " roadside")
 	_add_tufts(view)
 	_add_fences(track, view, trees)
@@ -70,7 +71,7 @@ func _tuft_mesh() -> ArrayMesh:
 	return st.commit()
 
 
-func _add_fences(track: TrackData, view: TrackView, trees: Array[Transform3D]) -> void:
+func _add_fences(track: TrackData, view: TrackView, trees: Trees) -> void:
 	var stretches := FastNoiseLite.new()
 	stretches.seed = _random.randi() & 0xffff
 	stretches.frequency = 0.011
@@ -79,24 +80,21 @@ func _add_fences(track: TrackData, view: TrackView, trees: Array[Transform3D]) -
 		chunks.append([] as Array[Transform3D])
 	for side: float in [-1.0, 1.0]:
 		var s := START_CLEARANCE
+		var stretch: Array[Transform3D] = []
 		while s < track.length - START_CLEARANCE - FENCE_STEP:
 			var sample := s / track.length * TrackView.SAMPLES
 			s += FENCE_STEP
-			if stretches.get_noise_2d(s, side * 500.0) < 0.1 or view.is_under_bridge(sample):
-				continue
 			var from := view.ground_at(sample, side * FENCE_OFFSET)
 			var to := view.ground_at(s / track.length * TrackView.SAMPLES, side * FENCE_OFFSET)
-			var is_free := true
-			for tree in trees:
-				if tree.origin.distance_squared_to((from + to) / 2.0) < 6.0:
-					is_free = false
-					break
-			if is_free:
+			if stretches.get_noise_2d(s, side * 500.0) > 0.1 and not view.is_under_bridge(sample) \
+					and (trees == null or trees.has_room_for_fence((from + to) / 2.0)):
 				# Skewed instead of turned, so the posts stay vertical on slopes.
-				var place := Transform3D(Basis(Vector3.UP.cross(from - to).normalized(), Vector3.UP,
-						(from - to) / FENCE_STEP), from)
-				fence.append(place)
-				chunks[int(sample * CHUNKS / TrackView.SAMPLES)].append(place)
+				stretch.append(Transform3D(Basis(Vector3.UP.cross(from - to).normalized(), Vector3.UP,
+						(from - to) / FENCE_STEP), from))
+				continue
+			_keep_stretch(stretch, chunks)
+			stretch.clear()
+		_keep_stretch(stretch, chunks)
 	var piece := LowPoly.new() \
 			.add_box(Vector3(0.11, 1.5, 0.11), Vector3(0, 0.35, 0), WOOD.darkened(0.15)) \
 			.add_box(Vector3(0.05, 0.13, FENCE_STEP), Vector3(0, 0.9, -FENCE_STEP / 2.0), WOOD) \
@@ -104,6 +102,15 @@ func _add_fences(track: TrackData, view: TrackView, trees: Array[Transform3D]) -
 			.commit()
 	for places: Array[Transform3D] in chunks:
 		_add_group(piece, places, FENCE_VISIBLE, true)
+
+
+func _keep_stretch(stretch: Array[Transform3D], chunks: Array) -> void:
+	if stretch.size() < SHORTEST_FENCE:
+		return
+	for place in stretch:
+		fence.append(place)
+		var turn := fposmod(atan2(-place.origin.z, place.origin.x), TAU) / TAU
+		chunks[int(turn * CHUNKS) % CHUNKS].append(place)
 
 
 func _add_group(mesh: Mesh, places: Array[Transform3D], visible_to: float, shadows: bool) -> void:

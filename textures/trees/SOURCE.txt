@@ -3,7 +3,11 @@ leafy_twig.png: made by tools/make_leaf_twig.gd from the leaves of LeafSet024 fr
 ambientCG, 1K JPG, https://ambientcg.com/view?id=LeafSet024
 License of both: CC0 1.0 (free for any use, no credit needed)
 
-island_bark_*.jpg, island_twigs.png and the meshes models/trees/island_*.res: made by
-tools/convert_island_tree.gd from "Island Tree 02" from Poly Haven, 1K glTF,
+Made by tools/convert_poly_haven_trees.gd from trees from Poly Haven, 1K glTF:
+island_bark_*.jpg, island_twigs.png, models/trees/island_*.res: "Island Tree 02",
 https://polyhaven.com/a/island_tree_02
-License: CC0 1.0 (free for any use, no credit needed)
+broad_bark_*.jpg, models/trees/broad_*.res: "Island Tree 01",
+https://polyhaven.com/a/island_tree_01
+fir_bark_*.jpg, fir_twigs.png, models/trees/fir_*.res: "Fir Sapling Medium",
+https://polyhaven.com/a/fir_sapling_medium
+License of all: CC0 1.0 (free for any use, no credit needed)

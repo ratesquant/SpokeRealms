@@ -31,20 +31,20 @@ func build(track: TrackData, view: TrackView) -> void:
 		_place(view, kind, _random.randf_range(0.8, 1.5))
 	for i in track.rock_count:
 		_place(view, "rock", _random.randf_range(0.5, 1.6))
-	_show("pine", _pine_mesh())
-	var by_the_road: Array[Transform3D] = []
+	var trees: Trees
 	if track.roadside_tree_spacing > 0.0:
-		var trees := Trees.new()
+		trees = Trees.new()
 		add_child(trees)
-		trees.build(track, view, placed["leafy"])
-		by_the_road = trees.placed
+		trees.build(track, view, placed["leafy"], placed["pine"] if track.realistic_pines else [])
 	else:
 		_show("leafy", _leafy_mesh())
+	if trees == null or not track.realistic_pines:
+		_show("pine", _pine_mesh())
 	_show("rock", _rock_mesh())
 	_show("house", _house_mesh())
 	var roadside := Roadside.new()
 	add_child(roadside)
-	roadside.build(track, view, by_the_road)
+	roadside.build(track, view, trees)
 
 
 func _place(view: TrackView, kind: String, size: float) -> void:
