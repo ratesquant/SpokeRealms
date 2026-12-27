@@ -23,6 +23,7 @@ falling_leaves = 1.0
 flower_count = 1500
 hay_bale_count = 26
 sheep_count = 8
+cow_count = 12
 bird_groups = 9
 bird_flocks = 2
 fog_banks = 2

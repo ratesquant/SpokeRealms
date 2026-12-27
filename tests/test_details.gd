@@ -54,6 +54,7 @@ func _test_track(track: TrackData) -> void:
 				"%d x %s in the fields, not at a house" % [places.size(), kind])
 	_check(fields.placed["bale"].size() >= track.hay_bale_count
 			and fields.placed["sheep"].size() >= track.sheep_count
+			and fields.placed["cow"].size() >= track.cow_count
 			and (not track.power_line or fields.placed["pole"].size() > 25), "the fields are full")
 	_check(_nearest(view, roadside.flowers + roadside.stones) > ROAD_EDGE + 0.9
 			and roadside.flowers.size() > 0.9 * track.flower_count,

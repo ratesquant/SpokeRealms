@@ -74,6 +74,14 @@ func build(track: TrackData, view: TrackView, leafy: Array, pines: Array,
 		_plant("fir", at.origin, 0.75 * at.basis.get_scale().x)
 
 
+## Trunks within PlaceGrid.CELL metres, and some a little further away.
+func near(at: Vector3) -> Array[Vector3]:
+	var trunks: Array[Vector3] = []
+	for i in _grid.near(at):
+		trunks.append(placed[i].origin)
+	return trunks
+
+
 ## Metres to the nearest trunk, seen from above. INF if there is none nearby.
 func nearest_trunk(at: Vector3) -> float:
 	var nearest := INF

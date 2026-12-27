@@ -27,5 +27,6 @@ fog_banks = 2
 flower_count = 1600
 roadside_stone_count = 1100
 sheep_count = 14
+cow_count = 8
 bird_groups = 7
 bird_flocks = 1

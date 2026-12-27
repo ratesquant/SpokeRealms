@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/leave_dialog.gd" id="leave_dialog"]
 [ext_resource type="Script" path="res://scripts/clouds.gd" id="clouds"]
 [ext_resource type="Script" path="res://scripts/bike_sound.gd" id="bike_sound"]
+[ext_resource type="Script" path="res://scripts/nature_sound.gd" id="nature_sound"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_material"]
 sky_top_color = Color(0.25, 0.55, 0.75, 1)
@@ -66,6 +67,9 @@ script = ExtResource("power")
 
 [node name="Sound" type="Node" parent="."]
 script = ExtResource("bike_sound")
+
+[node name="Nature" type="Node3D" parent="."]
+script = ExtResource("nature_sound")
 
 [node name="Hud" type="CanvasLayer" parent="."]
 script = ExtResource("hud")

@@ -4,6 +4,8 @@ extends Path3D
 ## Long tracks are built in sections while riding, unless `everywhere` is true.
 ## Purely visual; physics only ever uses distance along the rail.
 
+signal birds_flew(at: Vector3)
+
 const ROAD_HALF_WIDTH := 3.0 # m, asphalt
 const ROAD_EDGE := 0.6       # m beyond the asphalt, where gravel fades into grass
 const GROUND_DROP := Terrain.DROP
@@ -60,7 +62,8 @@ func animate(share: float, rider: Vector3, delta: float) -> void:
 	for section in sections():
 		if section == here or section.count == 1:
 			section.lamps.follow(rider)
-		section.birds.follow(rider, delta)
+		for at in section.birds.follow(rider, delta):
+			birds_flew.emit(at)
 	_loader.follow(rider, delta)
 
 

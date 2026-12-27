@@ -35,6 +35,7 @@ var _fade: ColorRect           # null on a loop
 @onready var _power: PowerSource = $Power
 @onready var _hud := $Hud
 @onready var _sound: BikeSound = $Sound
+@onready var _nature: NatureSound = $Nature
 
 
 func _ready() -> void:
@@ -44,6 +45,7 @@ func _ready() -> void:
 	_best_lap = RideStorage.best_lap(storage.load_rides(track.id))
 	_daylight = Daylight.new(track, $Environment, $Sun)
 	_track_view.build(track, _daylight.fog_color)
+	_nature.setup(_track_view, track.evening)
 	$Clouds.setup(track.cloud_amount, $Sun.global_basis.z)
 	if track.evening:
 		$Clouds.set_evening()
@@ -72,6 +74,7 @@ func _process(delta: float) -> void:
 	_sound.coasting = _power.get_power() < RideStats.ZERO_POWER_THRESHOLD
 	_camera.follow(_rider.global_transform)
 	_track_view.animate(_bike.progress_ratio, _rider.global_position, delta)
+	_nature.follow(_rider.global_transform, _bike.progress_ratio * _track_view.samples, physics.v, delta)
 	var fog := _track_view.fog.thickness(fmod(s, track.length))
 	_daylight.set_fog(fog)
 	$Clouds.set_visibility(1.0 - 0.7 * fog)

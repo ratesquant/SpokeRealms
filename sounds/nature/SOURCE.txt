@@ -1,0 +1,8 @@
+All made by tools/make_sounds.gd. Recordings from BigSoundBank, https://bigsoundbank.com:
+birdsong.wav: "Countryside", https://bigsoundbank.com/countryside-s0097.html
+grass.wav: "Wind in Tall Grass", https://bigsoundbank.com/wind-in-tall-grass-s0908.html
+bells.wav: "Flock of Sheep and Cows", https://bigsoundbank.com/flock-sheep-and-cows-s3220.html
+cow_*.wav: "Cow Moos #1", https://bigsoundbank.com/cow-moos-s0546.html
+sheep.wav: "Sheep #1", https://bigsoundbank.com/sheep-1-s2343.html
+wings.wav, whoosh.wav: generated noise, no other source.
+License of all recordings: CC0 1.0 (free for any use, no credit needed)

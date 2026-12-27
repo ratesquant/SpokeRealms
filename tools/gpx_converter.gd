@@ -20,7 +20,7 @@ const LOOK_AHEAD := 8.0               # m
 const PER_MILE: Dictionary[String, float] = {
 	"tree_count": 150.0, "rock_count": 25.0, "house_count": 7.0, "roadside_house_count": 4.5,
 	"flower_count": 2500.0, "roadside_stone_count": 500.0, "hay_bale_count": 12.0,
-	"sheep_count": 9.0, "bird_groups": 6.0, "bird_flocks": 0.8, "fog_banks": 0.4,
+	"sheep_count": 9.0, "cow_count": 8.0, "bird_groups": 6.0, "bird_flocks": 0.8, "fog_banks": 0.4,
 }
 const MOODS: Dictionary[String, Dictionary] = {
 	"summer": {"roadside_tree": "broad", "road_texture": "asphalt_031", "cloud_amount": 0.35,

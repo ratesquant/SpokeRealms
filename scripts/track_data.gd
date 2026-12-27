@@ -39,6 +39,7 @@ const SAMPLES := 2000
 @export var power_line := false
 @export var hay_bale_count := 0
 @export var sheep_count := 0
+@export var cow_count := 0
 @export var bird_groups := 0  # beside the road, flying up as the rider comes near
 @export var bird_flocks := 0  # circling over the fields
 

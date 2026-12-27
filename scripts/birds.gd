@@ -38,12 +38,15 @@ func build(track: TrackData, view: TrackView, trees: Trees, scenery: Scenery,
 		_add_flock(view, random, part)
 
 
-func follow(rider: Vector3, delta: float) -> void:
+## Returns the places where birds fly up in this frame.
+func follow(rider: Vector3, delta: float) -> Array[Vector3]:
+	var flying_up: Array[Vector3] = []
 	for i in groups.size():
 		var away := groups[i].distance_to(rider)
 		if _flown[i] == 0.0:
 			if away > STARTLE:
 				continue
+			flying_up.append(groups[i])
 		elif away > BACK and _flown[i] > GONE:
 			_flown[i] = 0.0
 			_sitting[i].visible = true
@@ -54,6 +57,7 @@ func follow(rider: Vector3, delta: float) -> void:
 			_sitting[i].visible = false
 		else:
 			_sitting[i].set_instance_shader_parameter("flown", _flown[i])
+	return flying_up
 
 
 func has_flown(group: int) -> bool:

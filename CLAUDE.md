@@ -12,7 +12,7 @@ A free, single-player, offline cycling game. The rider's power moves a bike alon
 Three circular one-mile tracks, keyboard power, track selection, track details and settings screens, and saved ride history. Added since: tracks of any shape made from GPS files.
 
 ## Status
-All five steps of the first test version are built, and the GPS converter. Sound is being added in three steps: bike sounds and volume (done), countryside with cows and other passing sounds, then quiet music. After that, in the order the user gave: connect power and heart rate sensors; then power curve statistics on the end-of-ride screen and a "Ride Stats" screen on the main screen.
+All five steps of the first test version are built, and the GPS converter. Sound is being added in three steps: bike sounds and volume (done), countryside with cows and other passing sounds (done), then music. After that, in the order the user gave: connect power and heart rate sensors; then power curve statistics on the end-of-ride screen and a "Ride Stats" screen on the main screen.
 
 ## Running and testing
 - `play.bat` starts the game in a window, `play_fullscreen.bat` in full screen at the resolution of the monitor. It expects the Godot folder next to this one; the path is at the top of the file.
@@ -30,6 +30,7 @@ All five steps of the first test version are built, and the GPS converter. Sound
   - `test_scenery`: scenery stays off the road and never moves between rides, bike size, leg movement
   - `test_gpx`: GPS converter with made-up noisy data (loop closing, one way, hairpins, no heights, too steep, no names kept), fade at the jump to the start
   - `test_sound`: bike sound files, volume and pitch by speed, freewheel, silence while paused
+  - `test_nature_sound`: rides a lap and checks which animals, bells, birds, trees and bridge are heard, and from where
   - `test_details`: lamps, power line, hay, sheep, flowers, stones and leaves are in their places, no fog at the start line, birds fly up and come back
 - After adding a script with `class_name`, run Godot once with `--headless --import` so the class is found. Commit the `.uid` files.
 - Tests must never touch real ride history: give `RideStorage` and `GameSettings` a temporary path.
@@ -74,7 +75,7 @@ All five steps of the first test version are built, and the GPS converter. Sound
 - Light and fog (`Daylight`, `RoadFog`): a thin haze everywhere, plus `fog_banks` that the rider passes through, never at the start line. The Mobile renderer has no volumetric fog, so a bank is ordinary fog that gets thicker plus a few drifting mist sheets.
 - Street lamps (`StreetLamps`): every 26 m in the evening, only near houses by day. The Mobile renderer allows few lights per object and the road is one mesh, so the light on the road is a drawn glow; one real light follows the rider and lights only the rider.
 - Birds (`Birds`): `bird_groups` sit by the road and fly up across it when the rider comes within 13 m, and are back for the next lap; `bird_flocks` circle in the sky.
-- Fields (`Countryside`): `power_line`, `hay_bale_count`, `sheep_count`. The wires stop near houses.
+- Fields (`Countryside`): `power_line`, `hay_bale_count`, `sheep_count`, `cow_count`. Cows stand 12 to 24 m from the centre line, about 2,200 triangles each: grazing cream Charolais and standing red and white Montbéliardes. The wires stop near houses.
 - The ground and road are drawn last (`TrackView.DRAW_LAST`), so hidden parts cost nothing: saves about 0.4 ms.
 - Anything moving in a shader must repeat a whole number of times per hour, because shader `TIME` restarts every hour. Flat pictures seen at a shallow angle (fallen leaves) need a mipmap bias and stronger alpha, or they vanish.
 - In headless tests a MultiMesh does not give back its transforms. Keep the places in an array (`placed`, `fence`, `tufts`) for tests to read.
@@ -90,11 +91,15 @@ All five steps of the first test version are built, and the GPS converter. Sound
 - `BikeSound` plays three layers. Tires: volume proportional to speed, full at 14 m/s. Wind: grows with the square of the speed, full at 20 m/s. Freewheel: only while power is zero, 24 clicks per wheel turn.
 - The freewheel has 7 loops, each with twice as many clicks per second as the one before, so the pitch of a loop never changes by more than about 1.4 times.
 - Pausing fades the sound out. `BikeSound` keeps running while the game is paused, to do this.
-- `GameSound` holds the audio buses (`default_bus_layout.tres`) and the volume choices. Every new effect must use the bus `GameSound.EFFECTS`. Music gets its own bus and its own setting.
-- `tools/make_bike_sounds.gd` makes the files in `sounds/bike/` from two BigSoundBank recordings (CC0) and generated noise. Loops need `edit/loop_mode=2` in their `.import` file.
-- At the "Loud" setting the bike alone peaks at about -5 dB at 22 m/s. Keep room for other sounds, or add a limiter.
-- Sound costs no measurable frame time.
-- Sounds that belong to a place (cows, birds) should be mono on an `AudioStreamPlayer3D`, so they move from ear to ear.
+- `GameSound` holds the audio buses (`default_bus_layout.tres`) and the volume choices. Every new effect must use the bus `GameSound.EFFECTS`. A limiter on the Master bus prevents distortion.
+- Music (not built yet; the user's choice): Sunset Plains in the menus, Pure Raceway as the default while riding, Midnight Cruiser on some other tracks, all from OpenGameArt. The user saves the files in `sounds/music/` and checks that they are CC0. Music gets its own bus and its own volume setting, starts with the clock and fades out when paused.
+- `NatureSound`: birdsong (softer in the evening) and wind in the grass everywhere. From their own places: mooing and bleating (one animal within 65 m every 2.5 to 7 s), herd bells at the nearest herd, wings when a group of birds flies up, and a whoosh at trees near the road and at both walls of the bridge.
+- The whoosh starts 0.3 s before the rider is beside the object, so it is loudest there. Above 5 m/s only, and at most one tree every 0.35 s.
+- No Doppler effect: at riding speed it is only about 3%, and the jump to the start of a one-way track would make a false note.
+- `tools/make_sounds.gd` makes the files in `sounds/bike/` and `sounds/nature/` from BigSoundBank recordings (CC0) and generated noise. Loops need `edit/loop_mode=2` in their `.import` file.
+- Sound costs no measurable frame time, and 12 cows about 0.05 ms.
+- Frame rates of the same scene can differ by about 7 fps between runs, so compare two versions within one run. Mountain Road gave 66 to 71 fps, with short stretches just above 16.7 ms, also without cows.
+- Sounds that belong to a place must be mono, on an `AudioStreamPlayer3D`, so they move from ear to ear.
 
 ## Controls
 - Riding is keyboard only. Touch is for menus: selecting a track, starting and ending a ride. Ending a ride by touch still needs a design, since the ride has no buttons.

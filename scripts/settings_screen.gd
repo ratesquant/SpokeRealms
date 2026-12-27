@@ -38,7 +38,7 @@ func _ready() -> void:
 	_add_option(page, "Average power", "Zero power is time spent coasting or stopped.",
 			["Include zero power", "Leave out zero power"], int(_settings.exclude_zero_power),
 			func(choice: int) -> void: _settings.exclude_zero_power = choice == 1)
-	_add_option(page, "Sound effects", "Tires, wind and freewheel. Choose one to hear it.",
+	_add_option(page, "Sound effects", "The bike, animals and nature. Choose one to hear it.",
 			GameSound.CHOICES, _settings.effects_volume, _set_effects_volume)
 
 	_sample = AudioStreamPlayer.new()

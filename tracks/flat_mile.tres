@@ -26,6 +26,7 @@ flower_count = 3500
 power_line = true
 hay_bale_count = 22
 sheep_count = 18
+cow_count = 14
 bird_groups = 10
 bird_flocks = 2
 fog_banks = 1
