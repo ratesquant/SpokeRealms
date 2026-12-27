@@ -20,7 +20,6 @@ var settings := GameSettings.new()
 
 var _previous_s := 0.0
 var _best_lap := INF           # s, from earlier rides
-var _best_standing_lap := INF  # s, from earlier rides
 var _saved := false
 
 @onready var _track_view: TrackView = $Track
@@ -35,11 +34,9 @@ var _saved := false
 func _ready() -> void:
 	physics = BikePhysics.new(track)
 	stats = RideStats.new(track.length)
-	var history := storage.load_rides(track.id)
-	_best_lap = RideStorage.best_lap(history)
-	_best_standing_lap = RideStorage.best_standing_lap(history)
+	_best_lap = RideStorage.best_lap(storage.load_rides(track.id))
 	_track_view.build(track)
-	_hud.setup(settings)
+	_hud.setup(settings, track)
 	$LeaveDialog.leave_confirmed.connect(end_ride)
 
 
@@ -58,9 +55,7 @@ func _process(delta: float) -> void:
 	_rider_model.animate(physics.v, _power.get_power(), delta)
 	_camera.follow(_rider.global_transform)
 	_hud.show_motion(_power.get_power(), physics.v, track.sin_slope(s), s)
-	_hud.show_stats(stats,
-			minf(_best_lap, RideStats.best_lap(stats.lap_times)),
-			minf(_best_standing_lap, RideStats.best_standing_lap(stats.lap_times)))
+	_hud.show_stats(stats, minf(_best_lap, RideStats.best_lap(stats.lap_times)))
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

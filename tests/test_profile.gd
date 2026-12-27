@@ -1,0 +1,76 @@
+extends SceneTree
+## Headless test of the road profile hexagon on the HUD.
+## godot --headless --path <project> --script res://tests/test_profile.gd
+
+var _failures := 0
+
+
+func _initialize() -> void:
+	_test_scaling()
+	_test_progress()
+	print("PASS" if _failures == 0 else "FAIL: %d check(s)" % _failures)
+	quit(0 if _failures == 0 else 1)
+
+
+func _check(ok: bool, text: String) -> void:
+	print(("  ok    " if ok else "  FAIL  ") + text)
+	if not ok:
+		_failures += 1
+
+
+func _hill_height(track: TrackData) -> float:
+	var top := INF
+	var bottom := -INF
+	for point in ProfileCell.make_outline(track):
+		top = minf(top, point.y)
+		bottom = maxf(bottom, point.y)
+	return bottom - top
+
+
+func _track(grade: float, length := 1609.344) -> SineTrack:
+	var track := SineTrack.new()
+	track.max_sin_slope = TrackData.sin_from_grade(grade)
+	track.length = length
+	return track
+
+
+func _test_scaling() -> void:
+	print("Scaling")
+	_check(_hill_height(_track(0.0)) == 0.0, "flat road is flat")
+	var last := 0.0
+	for grade: float in [0.02, 0.05, 0.10, 0.20]:
+		var height := _hill_height(_track(grade))
+		_check(height > last + 4.0, "%.0f%% hill is %.1f px high" % [grade * 100.0, height])
+		last = height
+	_check(absf(_hill_height(_track(0.05)) - _hill_height(_track(0.05, 16093.44))) < 0.01,
+			"same grade looks the same on a longer track")
+	for track in TrackLibrary.load_all():
+		var fits := true
+		for point in ProfileCell.make_outline(track):
+			# Inside the hexagon, measured from its center, with room for the dot.
+			var at := (point - ProfileCell.AREA / 2.0).abs()
+			var half_width := HudCell.SIZE.x / 2.0 - at.y / sqrt(3.0)
+			fits = fits and at.y + 6.0 < HudCell.SIZE.y / 2.0 and at.x + 6.0 < half_width
+		_check(fits, "%s fits in the hexagon" % track.display_name)
+
+
+func _test_progress() -> void:
+	print("Progress")
+	var track: TrackData = load("res://tracks/climb_mile.tres")
+	var hud: Node = load("res://scripts/hud.gd").new()
+	hud.setup(GameSettings.new("user://no_such_settings.json"), track)
+	var cell: ProfileCell = hud._profile
+	var width := ProfileCell.AREA.x
+	for share: float in [0.0, 0.25, 0.5, 0.99]:
+		hud.show_motion(0.0, 0.0, 0.0, share * track.length)
+		_check(absf(cell._done_clip.size.x - share * width) < 0.01
+				and absf(cell._dot.position.x - share * width) < 0.01,
+				"%.0f%% of the lap is teal, point at its end" % (share * 100.0))
+	hud.show_motion(0.0, 0.0, 0.0, 0.5 * track.length)
+	var top := INF
+	for point in cell._outline:
+		top = minf(top, point.y)
+	_check(absf(cell._dot.position.y - top) < 0.01, "point is on the summit at half a lap")
+	hud.show_motion(0.0, 0.0, 0.0, 1.01 * track.length)
+	_check(absf(cell._done_clip.size.x - 0.01 * width) < 0.01, "gray again after a full lap")
+	hud.free()
