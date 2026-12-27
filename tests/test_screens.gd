@@ -68,7 +68,7 @@ func _run() -> void:
 	await create_timer(1.5).timeout
 	_check(ride.physics.s > 1.0, "bike moves (%.1f m)" % ride.physics.s)
 	_check(ride._camera.view == FollowCamera.View.CHASE, "ride starts in view 1")
-	var model: GeometryInstance3D = ride._rider_model
+	var model: GeometryInstance3D = ride._rider_model.get_child(0)
 	_key(KEY_3)
 	await _wait()
 	_check(ride._camera.view == FollowCamera.View.FIRST_PERSON

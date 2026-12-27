@@ -1,0 +1,77 @@
+extends SceneTree
+## Headless test: scenery stays off the road, and the rider's legs fit the bike.
+## godot --headless --path <project> --script res://tests/test_scenery.gd
+
+## Largest distance in m from an object's origin to its edge, at size 1.
+const REACH: Dictionary[String, float] = {"pine": 1.5, "leafy": 1.8, "rock": 1.4, "house": 5.8}
+const ROAD_EDGE := 3.0       # m from the centre line
+
+var _failures := 0
+
+
+func _initialize() -> void:
+	for track in TrackLibrary.load_all():
+		_test_scenery(track)
+	_test_bike()
+	print("PASS" if _failures == 0 else "FAIL: %d check(s)" % _failures)
+	quit(0 if _failures == 0 else 1)
+
+
+func _check(ok: bool, text: String) -> void:
+	print(("  ok    " if ok else "  FAIL  ") + text)
+	if not ok:
+		_failures += 1
+
+
+func _test_scenery(track: TrackData) -> void:
+	print(track.display_name)
+	var view := TrackView.new()
+	view.build(track)
+	var scenery: Scenery = view.find_children("*", "Scenery", true, false)[0]
+	var placed := scenery.placed
+	_check(placed["pine"].size() + placed["leafy"].size() > 0.95 * track.tree_count
+			and placed["house"].size() == track.house_count,
+			"%d pines, %d leafy trees, %d rocks, %d houses" % [placed["pine"].size(),
+			placed["leafy"].size(), placed["rock"].size(), placed["house"].size()])
+	var nearest := INF
+	for kind in placed:
+		for at: Transform3D in placed[kind]:
+			var from_road := absf(Vector2(at.origin.x, at.origin.z).length() - view.radius)
+			nearest = minf(nearest, from_road - REACH[kind] * at.basis.get_scale().x - ROAD_EDGE)
+	_check(nearest > 1.0, "nearest object is %.1f m from the road edge" % nearest)
+
+	var again := Scenery.new()
+	again.build(track, view)
+	_check(again.placed == placed, "same placement every time")
+	again.free()
+	view.free()
+
+
+func _test_bike() -> void:
+	print("Bike and rider")
+	var bike := BikeModel.new()
+	bike._ready()
+	var box := AABB()
+	for part: MeshInstance3D in bike.get_children():
+		box = box.merge(part.transform * part.get_aabb())
+	_check(box.end.y <= 1.56 and box.position.z >= -0.86 and box.end.z <= 0.86,
+			"fits the size used by the camera test (%.2f m high, %.2f m long)" % [
+			box.end.y, box.size.z])
+	_check(absf(box.position.y) < 0.02, "wheels touch the road")
+	var worst := 0.0
+	var knees_forward := true
+	for i in 200:
+		bike.animate(8.0, 200.0, 0.01)
+		for side in 2:
+			var foot := bike.pedal_position(side)
+			var knee := bike.knee_position(side)
+			var hip := Vector3(foot.x, BikeModel.HIP.y, BikeModel.HIP.z)
+			worst = maxf(worst, absf(hip.distance_to(knee) - BikeModel.THIGH))
+			worst = maxf(worst, absf(knee.distance_to(foot) - BikeModel.SHIN))
+			knees_forward = knees_forward and knee.z < (hip.z + foot.z) / 2.0
+	_check(worst < 0.001, "legs keep their length through the pedal turn")
+	_check(knees_forward, "knees bend forward")
+	var before := bike.pedal_position(0)
+	bike.animate(8.0, 0.0, 0.1)
+	_check(bike.pedal_position(0) == before, "pedals stop when coasting")
+	bike.free()

@@ -21,18 +21,42 @@ var radius := 0.0
 var _angles := PackedFloat64Array()
 var _heights := PackedFloat64Array()
 var _slopes := PackedFloat64Array()
+var _ground_offsets: Array[float] = []
 
 
 func build(track: TrackData) -> void:
 	_sample(track)
 	_build_curve(track.length / SAMPLES)
-	_add_mesh(_ring_mesh([-ROAD_HALF_WIDTH, ROAD_HALF_WIDTH], 0.0), ROAD_COLOR)
-	_add_mesh(_ring_mesh([-radius, -0.85 * radius, -0.7 * radius, -0.55 * radius,
+	_add_mesh(_ring_mesh([-ROAD_HALF_WIDTH, ROAD_HALF_WIDTH],
+			func(i: int, _offset: float) -> float: return _heights[i]), ROAD_COLOR)
+	_ground_offsets = [-radius, -0.85 * radius, -0.7 * radius, -0.55 * radius,
 			-0.4 * radius, -0.25 * radius, -0.12 * radius, -FLAT_NEAR_ROAD, FLAT_NEAR_ROAD,
-			30.0, 60.0, 110.0, 170.0, 240.0, 310.0, 380.0, OUTER_BLEND, 6000.0], -GROUND_DROP), GROUND_COLOR)
+			30.0, 60.0, 110.0, 170.0, 240.0, 310.0, 380.0, OUTER_BLEND, 6000.0]
+	_add_mesh(_ring_mesh(_ground_offsets, _ground_height), GROUND_COLOR)
 	_add_dashes()
 	_add_posts()
 	_add_start_line()
+	_add_start_gate()
+	var scenery := Scenery.new()
+	add_child(scenery)
+	scenery.build(track, self)
+
+
+## Point on the ground mesh beside sample i. Negative offsets are inside the loop.
+func ground_point(i: int, offset: float) -> Vector3:
+	var k := clampi(_ground_offsets.bsearch(offset), 1, _ground_offsets.size() - 1)
+	var from := _ground_offsets[k - 1]
+	var to := _ground_offsets[k]
+	# The mesh is straight between rings, so interpolate instead of using the curve.
+	var y := lerpf(_ground_height(i, from), _ground_height(i, to), (offset - from) / (to - from))
+	return _point(i, offset, y)
+
+
+## Heights fade to zero away from the road, so the hills blend into flat ground.
+func _ground_height(i: int, offset: float) -> float:
+	var blend_end := OUTER_BLEND if offset > 0.0 else radius
+	return _heights[i] * (1.0 - smoothstep(FLAT_NEAR_ROAD, blend_end, absf(offset))) \
+			- GROUND_DROP
 
 
 ## Walks the rail, adding up horizontal distance, so the plan view is a circle
@@ -80,16 +104,13 @@ func _build_curve(ds: float) -> void:
 
 
 ## Closed strip around the loop, with one ring of vertices per offset.
-## Heights fade to zero away from the road, so the hills blend into flat ground.
-func _ring_mesh(offsets: Array[float], lift: float) -> ArrayMesh:
+func _ring_mesh(offsets: Array[float], height_at: Callable) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rings := offsets.size()
 	for i in SAMPLES + 1:
 		for offset in offsets:
-			var blend_end := OUTER_BLEND if offset > 0.0 else radius
-			var fade := 1.0 - smoothstep(FLAT_NEAR_ROAD, blend_end, absf(offset))
-			st.add_vertex(_point(i, offset, _heights[i] * fade + lift))
+			st.add_vertex(_point(i, offset, height_at.call(i, offset)))
 	for i in SAMPLES:
 		for k in rings - 1:
 			var a := i * rings + k
@@ -139,7 +160,7 @@ func _add_dashes() -> void:
 
 func _add_posts() -> void:
 	var poses: Array[Transform3D] = []
-	for i in range(0, SAMPLES, POST_EVERY):
+	for i in range(POST_EVERY, SAMPLES, POST_EVERY):  # the gate is at 0
 		for side: float in [-1.0, 1.0]:
 			var pose := _pose(i, side * (ROAD_HALF_WIDTH + 0.5), 0.5)
 			# Truly vertical, not square to the road: this helps show the grade.
@@ -152,3 +173,17 @@ func _add_start_line() -> void:
 	var box := BoxMesh.new()
 	box.size = Vector3(2.0 * ROAD_HALF_WIDTH, 0.03, 0.6)
 	_add_mesh(box, LINE_COLOR).transform = _pose(0, 0.0, 0.0)
+
+
+## Arch over the start line, so the end of a lap is easy to see coming.
+func _add_start_gate() -> void:
+	var gate := LowPoly.new()
+	for side: float in [-1.0, 1.0]:
+		gate.add_box(Vector3(0.25, 5.0, 0.25),
+				Vector3(side * (ROAD_HALF_WIDTH + 0.8), 2.0, 0), HexTheme.DARK_GRAY)
+	gate.add_box(Vector3(2.0 * ROAD_HALF_WIDTH + 2.0, 0.9, 0.3), Vector3(0, 4.7, 0), HexTheme.TEAL)
+	gate.add_box(Vector3(2.0 * ROAD_HALF_WIDTH + 2.0, 0.15, 0.34), Vector3(0, 4.2, 0), HexTheme.YELLOW)
+	var instance := MeshInstance3D.new()
+	instance.mesh = gate.commit()
+	instance.position = _point(0, 0.0, _heights[0])
+	add_child(instance)

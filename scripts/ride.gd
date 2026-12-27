@@ -26,7 +26,7 @@ var _saved := false
 @onready var _track_view: TrackView = $Track
 @onready var _bike: PathFollow3D = $Track/Bike
 @onready var _rider: Node3D = $Track/Bike/Rider
-@onready var _rider_model: GeometryInstance3D = $Track/Bike/Rider/Box
+@onready var _rider_model: BikeModel = $Track/Bike/Rider/Model
 @onready var _camera: FollowCamera = $Camera
 @onready var _power: PowerSource = $Power
 @onready var _hud := $Hud
@@ -51,10 +51,11 @@ func _physics_process(delta: float) -> void:
 	stats.add_tick(_previous_s, physics.s, power, delta)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	# Draw between the last two physics ticks for smooth motion.
 	var s := lerpf(_previous_s, physics.s, Engine.get_physics_interpolation_fraction())
 	_bike.progress_ratio = fmod(s, track.length) / track.length
+	_rider_model.animate(physics.v, _power.get_power(), delta)
 	_camera.follow(_rider.global_transform)
 	_hud.show_motion(_power.get_power(), physics.v, track.sin_slope(s), s)
 	_hud.show_stats(stats,
@@ -72,9 +73,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _set_view(view: FollowCamera.View) -> void:
 	_camera.view = view
 	# In first person the camera is inside the rider, so only show the shadow.
-	_rider_model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY \
-			if view == FollowCamera.View.FIRST_PERSON \
-			else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_rider_model.set_shadow_only(view == FollowCamera.View.FIRST_PERSON)
 
 
 func _notification(what: int) -> void:

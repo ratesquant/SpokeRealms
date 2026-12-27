@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/follow_camera.gd" id="camera"]
 [ext_resource type="Script" path="res://scripts/keyboard_power_source.gd" id="power"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="hud"]
+[ext_resource type="Script" path="res://scripts/bike_model.gd" id="bike_model"]
 [ext_resource type="Script" path="res://scripts/leave_dialog.gd" id="leave_dialog"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_material"]
@@ -21,13 +22,6 @@ background_mode = 2
 sky = SubResource("sky")
 ambient_light_source = 3
 
-[sub_resource type="StandardMaterial3D" id="bike_material"]
-albedo_color = Color(0.95, 0.757, 0.306, 1)
-
-[sub_resource type="BoxMesh" id="bike_mesh"]
-material = SubResource("bike_material")
-size = Vector3(0.45, 1.5, 1.7)
-
 [node name="Ride" type="Node3D"]
 script = ExtResource("ride")
 
@@ -37,6 +31,8 @@ environment = SubResource("environment")
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-50, 40, 0)
 shadow_enabled = true
+shadow_bias = 0.03
+shadow_normal_bias = 0.5
 directional_shadow_mode = 0
 directional_shadow_max_distance = 40.0
 
@@ -49,9 +45,8 @@ rotation_mode = 2
 [node name="Rider" type="Node3D" parent="Track/Bike"]
 position = Vector3(1, 0, 0)
 
-[node name="Box" type="MeshInstance3D" parent="Track/Bike/Rider"]
-position = Vector3(0, 0.8, 0)
-mesh = SubResource("bike_mesh")
+[node name="Model" type="Node3D" parent="Track/Bike/Rider"]
+script = ExtResource("bike_model")
 
 [node name="Camera" type="Camera3D" parent="."]
 far = 8000.0

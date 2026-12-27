@@ -14,6 +14,12 @@ const SAMPLES := 2000
 @export_enum("Flat", "Rolling", "Climbs") var category := "Rolling"
 @export var length := 1609.344
 
+@export_group("Scenery")
+@export var tree_count := 260
+@export_range(0.0, 1.0) var pine_share := 0.5  # the rest are leafy trees
+@export var rock_count := 60
+@export var house_count := 6
+
 
 ## dz/ds at rail distance s, the sine of the slope angle.
 ## Must accept total distance and repeat every lap.

@@ -10,3 +10,7 @@ id = "climb_mile"
 display_name = "Climb Mile"
 category = "Climbs"
 length = 1609.344
+tree_count = 340
+pine_share = 0.9
+rock_count = 130
+house_count = 3

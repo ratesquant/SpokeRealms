@@ -9,3 +9,7 @@ id = "flat_mile"
 display_name = "Flat Mile"
 category = "Flat"
 length = 1609.344
+tree_count = 240
+pine_share = 0.15
+rock_count = 25
+house_count = 12

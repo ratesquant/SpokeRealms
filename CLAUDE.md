@@ -12,7 +12,7 @@ A free, single-player, offline cycling game. The rider's power moves a bike alon
 Three circular one-mile tracks, keyboard power, track selection, track details and settings screens, and saved ride history.
 
 ## Status
-Steps 1 to 4 are built, plus the camera views. Step 5 (simple scenery and polish) is next.
+All five steps of the first test version are built.
 
 ## Running and testing
 - `play.bat` starts the game. It expects the Godot folder next to this one; the path is at the top of the file.
@@ -22,6 +22,7 @@ Steps 1 to 4 are built, plus the camera views. Step 5 (simple scenery and polish
   - `test_ride_stats`: laps, averages, saved files, settings, units
   - `test_screens`: goes through every screen, including leaving a ride
   - `test_camera`: rider framing and level horizon
+  - `test_scenery`: scenery stays off the road and never moves between rides, bike size, leg movement
 - After adding a script with `class_name`, run Godot once with `--headless --import` so the class is found. Commit the `.uid` files.
 - Tests must never touch real ride history: give `RideStorage` and `GameSettings` a temporary path.
 
@@ -42,7 +43,11 @@ Steps 1 to 4 are built, plus the camera views. Step 5 (simple scenery and polish
   - Dark gray `#2B2F33` (text on light, road)
 - Ride HUD: semi-transparent dark gray regular hexagons on a hex grid with a gap, in both top corners so the road stays clear. Bold numbers with the unit in small text below (`HudCell`).
 - HUD font: DejaVu Sans Bold 2.37 in `fonts/`, a free look-alike of Verdana (which is not free to ship). Its digits all have the same width, so numbers do not jitter. `fonts/DejaVu-LICENSE.txt` must be included with every copy of the game.
-- Simple low-poly scenery. A box is fine for the bike at first. Use MultiMeshInstance3D for repeated objects.
+- Simple low-poly models, built in code with `LowPoly`: flat-shaded, vertex-colored, one mesh and one draw call per object type. Use MultiMeshInstance3D for repeated objects.
+- Scenery (`scenery.gd`): trees, rocks and houses, placed randomly but always the same for a track. Each track sets the amounts in its `.tres` file. Nothing stands closer than 9 m to the road's centre line.
+- `BikeModel`: bike and rider, at most 1.56 m high and 1.72 m long, because the camera framing depends on it. Legs follow the pedals and stop when power is zero.
+- An arch marks the start line.
+- Performance on the GT 1030 at 1152x648: about 500 fps with the cap off, about 65 draw calls and 125,000 primitives.
 
 ## Controls
 - Riding is keyboard only. Touch is for menus: selecting a track, starting and ending a ride. Ending a ride by touch still needs a design, since the ride has no buttons.
