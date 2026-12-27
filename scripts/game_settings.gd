@@ -6,6 +6,7 @@ var metric := false              # km and km/h instead of miles and mph
 var exclude_zero_power := false  # leave coasting out of the average power
 var power_history_s := 600.0     # length of the power graph; no menu for it yet
 var effects_volume := GameSound.NORMAL  # one of GameSound.CHOICES
+var music_volume := GameSound.NORMAL
 
 var _path: String
 
@@ -18,9 +19,8 @@ func _init(path: String = "user://settings.json") -> void:
 	var window: Variant = saved.get("power_history_s")
 	if window is float:  # all JSON numbers load as float
 		power_history_s = clampf(window, 60.0, 7200.0)
-	var volume: Variant = saved.get("effects_volume")
-	if volume is float:
-		effects_volume = clampi(int(volume), 0, GameSound.CHOICES.size() - 1)
+	effects_volume = _volume(saved.get("effects_volume"))
+	music_volume = _volume(saved.get("music_volume"))
 
 
 func save() -> void:
@@ -29,6 +29,11 @@ func save() -> void:
 		"exclude_zero_power": exclude_zero_power,
 		"power_history_s": power_history_s,
 		"effects_volume": effects_volume,
+		"music_volume": music_volume,
 	})
 	if error != OK:
 		push_error("Could not save settings: %s" % error_string(error))
+
+
+static func _volume(saved: Variant) -> int:
+	return clampi(int(saved), 0, GameSound.CHOICES.size() - 1) if saved is float else GameSound.NORMAL

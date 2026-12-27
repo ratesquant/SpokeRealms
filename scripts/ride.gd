@@ -2,6 +2,7 @@ extends Node3D
 ## Ride screen: connects power input, physics, statistics, the 3D view and the HUD.
 
 signal ride_ended
+signal clock_started
 
 const BRAKE_FORCE := 200.0   # N
 const FADE_BEFORE := 0.35    # s, on a track that is not a loop
@@ -60,7 +61,10 @@ func _physics_process(delta: float) -> void:
 	var power := _power.get_power()
 	var brake := BRAKE_FORCE if Input.is_key_pressed(KEY_SPACE) else 0.0
 	physics.step(power, brake, delta)
+	var was_started := stats.started
 	stats.add_tick(_previous_s, physics.s, power, delta)
+	if stats.started and not was_started:
+		clock_started.emit()
 	if stats.started:
 		power_history.add_tick(power, delta)
 

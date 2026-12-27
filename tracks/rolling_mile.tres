@@ -8,6 +8,7 @@ max_sin_slope = 0.05
 id = "rolling_mile"
 display_name = "Rolling Mile"
 category = "Rolling"
+music = "midnight_cruiser"
 length = 1609.344
 road_texture = "asphalt_031"
 cloud_amount = 0.4

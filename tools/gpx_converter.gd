@@ -26,7 +26,7 @@ const MOODS: Dictionary[String, Dictionary] = {
 	"summer": {"roadside_tree": "broad", "road_texture": "asphalt_031", "cloud_amount": 0.35,
 			"falling_leaves": 0.12, "power_line": true},
 	"autumn": {"roadside_tree": "island", "road_texture": "asphalt_020l", "cloud_amount": 0.45,
-			"falling_leaves": 0.8, "autumn": 0.85},
+			"falling_leaves": 0.8, "autumn": 0.85, "music": "midnight_cruiser"},
 	"evening": {"roadside_tree": "broad", "road_texture": "asphalt_020l", "cloud_amount": 0.5,
 			"evening": true},
 }

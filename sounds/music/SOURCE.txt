@@ -1,0 +1,5 @@
+pure_raceway_bpm160.ogg, pure_raceway_climax_bpm175.ogg: "Pure Raceway" by MintoDog,
+https://opengameart.org/content/pure-raceway
+midnight_cruiser.mp3: "Midnight Cruiser" by Zane Little Music,
+https://opengameart.org/content/midnight-cruiser
+License of both: CC0 1.0 (free for any use, no credit needed), checked on the pages on 2026-12-27.

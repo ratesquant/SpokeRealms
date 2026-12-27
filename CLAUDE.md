@@ -12,7 +12,7 @@ A free, single-player, offline cycling game. The rider's power moves a bike alon
 Three circular one-mile tracks, keyboard power, track selection, track details and settings screens, and saved ride history. Added since: tracks of any shape made from GPS files.
 
 ## Status
-All five steps of the first test version are built, and the GPS converter. Sound is being added in three steps: bike sounds and volume (done), countryside with cows and other passing sounds (done), then music. After that, in the order the user gave: connect power and heart rate sensors; then power curve statistics on the end-of-ride screen and a "Ride Stats" screen on the main screen.
+All five steps of the first test version are built, and the GPS converter. Sound is being added in three steps: bike sounds and volume (done), countryside with cows and other passing sounds (done), then music (done, except the menu music file). After that, in the order the user gave: connect power and heart rate sensors; then power curve statistics on the end-of-ride screen and a "Ride Stats" screen on the main screen.
 
 ## Running and testing
 - `play.bat` starts the game in a window, `play_fullscreen.bat` in full screen at the resolution of the monitor. It expects the Godot folder next to this one; the path is at the top of the file.
@@ -31,13 +31,14 @@ All five steps of the first test version are built, and the GPS converter. Sound
   - `test_gpx`: GPS converter with made-up noisy data (loop closing, one way, hairpins, no heights, too steep, no names kept), fade at the jump to the start
   - `test_sound`: bike sound files, volume and pitch by speed, freewheel, silence while paused
   - `test_nature_sound`: rides a lap and checks which animals, bells, birds, trees and bridge are heard, and from where
+  - `test_music`: files, no gap where Pure Raceway repeats, what plays on which screen, pause
   - `test_details`: lamps, power line, hay, sheep, flowers, stones and leaves are in their places, no fog at the start line, birds fly up and come back
 - After adding a script with `class_name`, run Godot once with `--headless --import` so the class is found. Commit the `.uid` files.
 - Tests must never touch real ride history: give `RideStorage` and `GameSettings` a temporary path.
 
 ## Screens
 1. **Track selection** (first screen): tabs across the top ("Flat", "Rolling", "Climbs"). Each tab shows a grid of hexagon track tiles. Tracks: "Flat Mile", "Rolling Mile" and "Climb Mile". A tab without tracks says "Coming soon". Back returns to the last tab. "Settings" and "Exit" buttons at the top right; Exit closes the game and is hidden on iPad.
-2. **Settings**: units (miles and mph, or km and km/h) and average power (include or leave out zero power), sound effects (off, low, normal, loud; choosing one plays a sample). Saved right away.
+2. **Settings**: units (miles and mph, or km and km/h) and average power (include or leave out zero power), sound effects (off, low, normal, loud; choosing one plays a sample), music (the same four). Saved right away.
 3. **Track details** (opens on clicking a tile): name, length, max grade, total climb, elevation profile, best lap, best standing-start lap, ride history, "Ride" and "Back" buttons.
 4. **Ride**: 3D view with a follow camera. HUD shows power (W), speed, grade (%), distance, average power, lap number, current lap time, last lap, best lap, road profile with distance to go in the lap, power history with current power, and FPS (for testing). The best first lap is only on the details screen. **No buttons during the ride.** Esc pauses and asks whether to leave. Leaving saves the ride and returns to details. Closing the window also saves.
 
@@ -92,7 +93,8 @@ All five steps of the first test version are built, and the GPS converter. Sound
 - The freewheel has 7 loops, each with twice as many clicks per second as the one before, so the pitch of a loop never changes by more than about 1.4 times.
 - Pausing fades the sound out. `BikeSound` keeps running while the game is paused, to do this.
 - `GameSound` holds the audio buses (`default_bus_layout.tres`) and the volume choices. Every new effect must use the bus `GameSound.EFFECTS`. A limiter on the Master bus prevents distortion.
-- Music (not built yet; the user's choice): Sunset Plains in the menus, Pure Raceway as the default while riding, Midnight Cruiser on some other tracks, all from OpenGameArt. The user saves the files in `sounds/music/` and checks that they are CC0. Music gets its own bus and its own volume setting, starts with the clock and fades out when paused.
+- `Music` belongs to `main.gd`, so it goes on between menu screens. Menus: Sunset Plains, which starts by itself once `sounds/music/sunset_plains.ogg` or `.mp3` exists. Riding: `music` in a track's `.tres` file, Pure Raceway by default (twice the 160 BPM part, once the 175 BPM part), Midnight Cruiser on Rolling Mile and on converted tracks with the autumn mood. It starts with the clock and fades out when paused. It has its own bus and volume setting, and is 7 to 12 dB quieter than the other sounds.
+- Music that repeats without a gap must be OGG or WAV, because MP3 adds a pause. Pieces are listed in `Music.RIDING`; sources are in `sounds/music/SOURCE.txt`.
 - `NatureSound`: birdsong (softer in the evening) and wind in the grass everywhere. From their own places: mooing and bleating (one animal within 65 m every 2.5 to 7 s), herd bells at the nearest herd, wings when a group of birds flies up, and a whoosh at trees near the road and at both walls of the bridge.
 - The whoosh starts 0.3 s before the rider is beside the object, so it is loudest there. Above 5 m/s only, and at most one tree every 0.35 s.
 - No Doppler effect: at riding speed it is only about 3%, and the jump to the start of a one-way track would make a false note.

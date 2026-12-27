@@ -8,6 +8,7 @@ const SCREEN_MARGIN := 24
 var storage := RideStorage.new()
 var settings := GameSettings.new()
 
+var _music := Music.new()
 var _tracks := TrackLibrary.load_all()
 var _screen: Node
 var _category := TrackLibrary.CATEGORIES[0]  # last tab, so Back returns to it
@@ -19,6 +20,7 @@ func _ready() -> void:
 	theme = HexTheme.create()
 	_background.color = HexTheme.TEAL
 	GameSound.apply(settings)
+	add_child(_music)
 	show_selection()
 
 
@@ -49,6 +51,7 @@ func start_ride(track: TrackData) -> void:
 	ride.track = track
 	ride.storage = storage
 	ride.settings = settings
+	ride.clock_started.connect(_music.play_riding.bind(track.music))
 	ride.ride_ended.connect(show_details.bind(track))
 	_switch_to(ride)
 
@@ -80,6 +83,10 @@ func _replace_screen(screen: Node) -> void:
 	_screen = screen
 	if screen is not Control:
 		await _show_loading()
+	if screen is Control:
+		_music.play_menu()
+	else:
+		_music.stop()  # the riding music starts with the clock
 	_background.visible = screen is Control  # it would hide the 3D view
 	if screen is Control:
 		screen.set_anchors_preset(Control.PRESET_FULL_RECT)

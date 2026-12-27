@@ -117,6 +117,7 @@ func _run() -> void:
 	_check(_has_text("300 W"), "ride is in the history")
 
 	_main.free()
+	await create_timer(0.2).timeout  # lets the audio thread let go of the sounds
 	_clean_up()
 	print("PASS" if _failures == 0 else "FAIL: %d check(s)" % _failures)
 	quit(0 if _failures == 0 else 1)

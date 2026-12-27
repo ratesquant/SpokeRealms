@@ -17,7 +17,7 @@ func _init(settings: GameSettings) -> void:
 
 func _ready() -> void:
 	var page := VBoxContainer.new()
-	page.add_theme_constant_override("separation", 28)
+	page.add_theme_constant_override("separation", 14)
 	add_child(page)
 
 	var header := HBoxContainer.new()
@@ -40,6 +40,8 @@ func _ready() -> void:
 			func(choice: int) -> void: _settings.exclude_zero_power = choice == 1)
 	_add_option(page, "Sound effects", "The bike, animals and nature. Choose one to hear it.",
 			GameSound.CHOICES, _settings.effects_volume, _set_effects_volume)
+	_add_option(page, "Music", "Calm in the menus, energetic while riding.",
+			GameSound.CHOICES, _settings.music_volume, _set_music_volume)
 
 	_sample = AudioStreamPlayer.new()
 	_sample.stream = load(BikeSound.FOLDER + "freewheel_4.wav")
@@ -65,11 +67,16 @@ func _set_effects_volume(choice: int) -> void:
 	_sample_end.start()
 
 
+func _set_music_volume(choice: int) -> void:
+	_settings.music_volume = choice
+	GameSound.apply(_settings)
+
+
 ## A row of buttons. `apply` receives the number of the chosen one, from 0.
 func _add_option(page: Control, title: String, hint: String, choices: Array[String],
 		selected: int, apply: Callable) -> void:
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 8)
+	column.add_theme_constant_override("separation", 4)
 	page.add_child(column)
 	for label: Label in [HexTheme.make_label(title, 24), HexTheme.make_label(hint, 16)]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

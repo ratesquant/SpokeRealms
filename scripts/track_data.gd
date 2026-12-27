@@ -17,6 +17,9 @@ const SAMPLES := 2000
 ## If false the rider goes back to the start at the finish.
 @export var is_loop := true
 
+## Played while riding, see Music.
+@export_enum("pure_raceway", "midnight_cruiser") var music := "pure_raceway"
+
 @export_group("Scenery")
 @export_enum("asphalt_020l", "asphalt_031", "asphalt_pit_lane") var road_texture := "asphalt_031"
 @export var hill_height := 14.0  # m, highest hills near the road
