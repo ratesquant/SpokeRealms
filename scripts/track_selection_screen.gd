@@ -4,6 +4,7 @@ extends MarginContainer
 
 signal track_selected(track: TrackData)
 signal settings_pressed
+signal exit_pressed
 signal category_shown(category: String)
 
 const TILE_SIZE := Vector2(254, 220)
@@ -31,6 +32,7 @@ func _ready() -> void:
 	add_child(page)
 
 	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 10)
 	page.add_child(header)
 	var titles := VBoxContainer.new()
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -41,6 +43,10 @@ func _ready() -> void:
 			"Settings", HexTheme.SECONDARY, settings_pressed.emit)
 	settings_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	header.add_child(settings_button)
+	if not OS.has_feature("mobile"):  # iPad apps are closed by the system
+		var exit_button := HexTheme.make_button("Exit", HexTheme.SECONDARY, exit_pressed.emit)
+		exit_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		header.add_child(exit_button)
 
 	var tab_row := HBoxContainer.new()
 	tab_row.alignment = BoxContainer.ALIGNMENT_CENTER

@@ -31,6 +31,10 @@ func _run() -> void:
 	_click("Rolling")
 	await _wait()
 
+	_check(_visible_buttons().any(func(b: Button) -> bool: return b.text == "Exit")
+			and _main._screen.exit_pressed.is_connected(_main.get_tree().quit),
+			"Exit button closes the game")
+
 	print("Settings")
 	_click("Settings")
 	await _wait()

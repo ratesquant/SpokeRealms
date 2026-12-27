@@ -26,6 +26,7 @@ func show_selection() -> void:
 	screen.track_selected.connect(show_details)
 	screen.category_shown.connect(func(category: String) -> void: _category = category)
 	screen.settings_pressed.connect(show_settings)
+	screen.exit_pressed.connect(get_tree().quit)
 	_switch_to(screen)
 
 
