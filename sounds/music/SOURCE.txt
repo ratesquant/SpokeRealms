@@ -2,4 +2,6 @@ pure_raceway_bpm160.ogg, pure_raceway_climax_bpm175.ogg: "Pure Raceway" by Minto
 https://opengameart.org/content/pure-raceway
 midnight_cruiser.mp3: "Midnight Cruiser" by Zane Little Music,
 https://opengameart.org/content/midnight-cruiser
-License of both: CC0 1.0 (free for any use, no credit needed), checked on the pages on 2026-12-27.
+sunset_plains.mp3: "Sunset Plains" by Yoiyami, converted from WAV to MP3 (192 kbit/s),
+https://opengameart.org/content/sunset-plains
+License of all three: CC0 1.0 (free for any use, no credit needed), checked on the pages on 2026-12-27.

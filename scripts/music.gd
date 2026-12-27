@@ -14,7 +14,7 @@ const RIDING: Dictionary[String, Array] = {
 }
 const TYPES: Array[String] = [".ogg", ".mp3", ".wav"]
 
-const MENU_DB := -13.0
+const MENU_DB := -7.0       # Sunset Plains is recorded more quietly than the others
 const RIDING_DB := -13.0     # quieter than the bike
 const FADE := 1.2            # s
 const PAUSE_FADE := 0.4      # s

@@ -12,7 +12,7 @@ A free, single-player, offline cycling game. The rider's power moves a bike alon
 Three circular one-mile tracks, keyboard power, track selection, track details and settings screens, and saved ride history. Added since: tracks of any shape made from GPS files.
 
 ## Status
-All five steps of the first test version are built, and the GPS converter. Sound is being added in three steps: bike sounds and volume (done), countryside with cows and other passing sounds (done), then music (done, except the menu music file). After that, in the order the user gave: connect power and heart rate sensors; then power curve statistics on the end-of-ride screen and a "Ride Stats" screen on the main screen.
+All five steps of the first test version are built, and the GPS converter. Sound is being added in three steps: bike sounds and volume (done), countryside with cows and other passing sounds (done), then music (done). After that, in the order the user gave: connect power and heart rate sensors; then power curve statistics on the end-of-ride screen and a "Ride Stats" screen on the main screen.
 
 ## Running and testing
 - `play.bat` starts the game in a window, `play_fullscreen.bat` in full screen at the resolution of the monitor. It expects the Godot folder next to this one; the path is at the top of the file.
@@ -93,8 +93,8 @@ All five steps of the first test version are built, and the GPS converter. Sound
 - The freewheel has 7 loops, each with twice as many clicks per second as the one before, so the pitch of a loop never changes by more than about 1.4 times.
 - Pausing fades the sound out. `BikeSound` keeps running while the game is paused, to do this.
 - `GameSound` holds the audio buses (`default_bus_layout.tres`) and the volume choices. Every new effect must use the bus `GameSound.EFFECTS`. A limiter on the Master bus prevents distortion.
-- `Music` belongs to `main.gd`, so it goes on between menu screens. Menus: Sunset Plains, which starts by itself once `sounds/music/sunset_plains.ogg` or `.mp3` exists. Riding: `music` in a track's `.tres` file, Pure Raceway by default (twice the 160 BPM part, once the 175 BPM part), Midnight Cruiser on Rolling Mile and on converted tracks with the autumn mood. It starts with the clock and fades out when paused. It has its own bus and volume setting, and is 7 to 12 dB quieter than the other sounds.
-- Music that repeats without a gap must be OGG or WAV, because MP3 adds a pause. Pieces are listed in `Music.RIDING`; sources are in `sounds/music/SOURCE.txt`.
+- `Music` belongs to `main.gd`, so it goes on between menu screens. Menus: Sunset Plains. Riding: `music` in a track's `.tres` file, Pure Raceway by default (twice the 160 BPM part, once the 175 BPM part), Midnight Cruiser on Rolling Mile and on converted tracks with the autumn mood. It starts with the clock and fades out when paused. It has its own bus and volume setting, and is 7 to 12 dB quieter than the other sounds.
+- Music that repeats without a gap must be OGG or WAV, because MP3 adds a pause. Pieces are listed in `Music.RIDING`. After adding a sound file, run Godot once with `--headless --import`, because `play.bat` does not import. Git ignores WAV files in `sounds/music/` because of their size; Windows can convert them to MP3 with its own `MediaTranscoder`; sources are in `sounds/music/SOURCE.txt`.
 - `NatureSound`: birdsong (softer in the evening) and wind in the grass everywhere. From their own places: mooing and bleating (one animal within 65 m every 2.5 to 7 s), herd bells at the nearest herd, wings when a group of birds flies up, and a whoosh at trees near the road and at both walls of the bridge.
 - The whoosh starts 0.3 s before the rider is beside the object, so it is loudest there. Above 5 m/s only, and at most one tree every 0.35 s.
 - No Doppler effect: at riding speed it is only about 3%, and the jump to the start of a one-way track would make a false note.

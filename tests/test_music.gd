@@ -39,7 +39,7 @@ func _test_pieces() -> void:
 	_check(Music.playlist(["no such file"]) == null, "a missing file is left out")
 	for track in TrackLibrary.load_all(false):
 		_check(track.music in Music.RIDING, "%s: %s" % [track.display_name, track.music])
-	print("  menu music: ", "there" if Music.playlist(Music.MENU) != null else "NOT THERE YET")
+	_check(Music.playlist(Music.MENU) != null, "menu music is there")
 
 
 ## Mixes the first two pieces and looks for a silence between them.
@@ -69,7 +69,7 @@ func _test_screens() -> void:
 	root.add_child(_main)
 	var music: Music = _main._music
 	await create_timer(FADED).timeout
-	_check(music.playing == "menu" and music._volume == 1.0, "calm music in the menus")
+	_check(music.playing == "menu" and music._player.playing and music._volume == 1.0, "calm music in the menus")
 	_main.start_ride(load("res://tracks/flat_mile.tres"))
 	await create_timer(3.0 + FADED).timeout
 	var ride: Node = _main._screen
