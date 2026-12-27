@@ -47,15 +47,18 @@ static var _materials: Dictionary[String, ShaderMaterial] = {}
 static var _reaches: Dictionary[String, PackedFloat32Array] = {}
 
 var _view: TrackView
+var _scenery: Scenery
 var _steepest := 0.0
 
 var _random := RandomNumberGenerator.new()
 
 
 ## `leafy` and `pines` are more places for trees, away from the road.
-func build(track: TrackData, view: TrackView, leafy: Array, pines: Array) -> void:
+func build(track: TrackData, view: TrackView, leafy: Array, pines: Array,
+		scenery: Scenery) -> void:
 	_random.seed = hash(track.id + " trees")
 	_view = view
+	_scenery = scenery
 	_steepest = track.max_grade()
 	for side: float in [-1.0, 1.0]:
 		_plant_row(track, view, side)
@@ -101,6 +104,8 @@ func _plant(kind: String, at: Vector3, size: float) -> void:
 		var turn := _random.randf() * TAU
 		if _is_clear(kind, shape, size, turn, from_centre):
 			at = Vector3(from_centre.x, at.y, from_centre.y)
+			if _scenery.is_near_house(at):
+				return
 			_add_tree(kind, shape, Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size), at))
 			return
 

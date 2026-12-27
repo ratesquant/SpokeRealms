@@ -77,7 +77,7 @@ func _test_track(track: TrackData) -> void:
 	var again := Trees.new()
 	var scenery: Scenery = view.find_children("*", "Scenery", true, false)[0]
 	again.build(track, view, scenery.placed["leafy"],
-			scenery.placed["pine"] if track.realistic_pines else [])
+			scenery.placed["pine"] if track.realistic_pines else [], scenery)
 	_check(again.placed == trees.placed and again.shapes == trees.shapes, "same trees every time")
 	again.free()
 	view.free()

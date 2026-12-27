@@ -1,0 +1,5 @@
+From Poly Haven, 1K JPG:
+plaster_*.jpg: White Plaster 02, https://polyhaven.com/a/white_plaster_02
+roof_clay_*.jpg: Clay Roof Tiles 02, https://polyhaven.com/a/clay_roof_tiles_02
+roof_mossy_*.jpg: Ceramic Roof 01, https://polyhaven.com/a/ceramic_roof_01
+License: CC0 1.0 (free for any use, no credit needed)

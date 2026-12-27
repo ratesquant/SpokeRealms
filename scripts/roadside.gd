@@ -20,11 +20,14 @@ const WOOD := Color("7d7061")
 var fence: Array[Transform3D] = []
 var tufts: Array[Transform3D] = []
 
+var _scenery: Scenery
 var _random := RandomNumberGenerator.new()
 
 
 ## Fences keep away from `trees`, which can be null.
-func build(track: TrackData, view: TrackView, trees: Trees) -> void:
+func build(track: TrackData, view: TrackView, trees: Trees,
+		scenery: Scenery) -> void:
+	_scenery = scenery
 	_random.seed = hash(track.id + " roadside")
 	_add_tufts(view)
 	_add_fences(track, view, trees)
@@ -49,9 +52,13 @@ func _add_tufts(view: TrackView) -> void:
 			if view.is_under_bridge(sample):
 				continue
 			var size := _random.randf_range(0.28, 0.6)
-			places.append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(
-					Vector3(size, size * _random.randf_range(0.7, 1.1), size)),
-					view.ground_at(sample, offset)))
+			var turn := _random.randf() * TAU
+			var height := size * _random.randf_range(0.7, 1.1)
+			var at := view.ground_at(sample, offset)
+			if _scenery.is_at_house(at, false):
+				continue
+			places.append(Transform3D(Basis(Vector3.UP, turn).scaled(
+					Vector3(size, height, size)), at))
 		tufts.append_array(places)
 		_add_group(mesh, places, TUFT_VISIBLE + 30.0, false)
 
@@ -87,6 +94,7 @@ func _add_fences(track: TrackData, view: TrackView, trees: Trees) -> void:
 			var from := view.ground_at(sample, side * FENCE_OFFSET)
 			var to := view.ground_at(s / track.length * TrackView.SAMPLES, side * FENCE_OFFSET)
 			if stretches.get_noise_2d(s, side * 500.0) > 0.1 and not view.is_under_bridge(sample) \
+					and not _scenery.is_at_house((from + to) / 2.0, true) \
 					and (trees == null or trees.has_room_for_fence((from + to) / 2.0)):
 				# Skewed instead of turned, so the posts stay vertical on slopes.
 				stretch.append(Transform3D(Basis(Vector3.UP.cross(from - to).normalized(), Vector3.UP,

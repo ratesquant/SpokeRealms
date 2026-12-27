@@ -3,7 +3,7 @@ extends SceneTree
 ## godot --headless --path <project> --script res://tests/test_scenery.gd
 
 ## Largest distance in m from an object's origin to its edge, at size 1.
-const REACH: Dictionary[String, float] = {"pine": 1.5, "leafy": 1.8, "rock": 1.4, "house": 5.8}
+const REACH: Dictionary[String, float] = {"pine": 1.5, "leafy": 1.8, "rock": 1.4}
 const ROAD_EDGE := 3.0       # m from the centre line
 
 var _failures := 0
@@ -12,6 +12,7 @@ var _failures := 0
 func _initialize() -> void:
 	for track in TrackLibrary.load_all():
 		_test_scenery(track)
+	_test_houses()
 	_test_bike()
 	print("PASS" if _failures == 0 else "FAIL: %d check(s)" % _failures)
 	quit(0 if _failures == 0 else 1)
@@ -34,10 +35,32 @@ func _test_scenery(track: TrackData) -> void:
 			"%d pines, %d leafy trees, %d rocks, %d houses" % [placed["pine"].size(),
 			placed["leafy"].size(), placed["rock"].size(), placed["house"].size()])
 	var nearest := INF
-	for kind in placed:
+	for kind in REACH:
 		for at: Transform3D in placed[kind]:
 			var from_road := absf(Vector2(at.origin.x, at.origin.z).length() - view.radius)
 			nearest = minf(nearest, from_road - REACH[kind] * at.basis.get_scale().x - ROAD_EDGE)
+	_check(scenery.house_shapes.size() == placed["house"].size(), "every house has a shape")
+	var nearest_wall := INF
+	var close := 0
+	for i in placed["house"].size():
+		var house: Transform3D = placed["house"][i]
+		var half := HouseMesh.SIZES[scenery.house_shapes[i]] / 2.0
+		var wall := INF
+		for x: float in [-half.x, 0.0, half.x]:
+			for z: float in [-half.y, half.y]:
+				var corner := house * Vector3(x, 0, z)
+				wall = minf(wall, absf(Vector2(corner.x, corner.z).length() - view.radius))
+		nearest_wall = minf(nearest_wall, wall)
+		if wall < 10.0:
+			close += 1
+	_check(nearest_wall > ROAD_EDGE + 2.5 and close == track.roadside_house_count,
+			"%d houses close to the road, nearest wall %.1f m from the centre line" % [close, nearest_wall])
+	var blocked := 0
+	for trees: Trees in view.find_children("*", "Trees", true, false):
+		for at in trees.placed:
+			if scenery.is_near_house(at.origin):
+				blocked += 1
+	_check(blocked == 0, "no trees against a house")
 	_check(nearest > 1.0, "nearest object is %.1f m from the road edge" % nearest)
 
 	var again := Scenery.new()
@@ -45,6 +68,19 @@ func _test_scenery(track: TrackData) -> void:
 	_check(again.placed == placed, "same placement every time")
 	again.free()
 	view.free()
+
+
+func _test_houses() -> void:
+	print("House shapes")
+	for shape in HouseMesh.SHAPES:
+		var mesh := HouseMesh.create(shape)
+		var triangles := 0
+		for surface in mesh.get_surface_count():
+			triangles += mesh.surface_get_array_index_len(surface) / 3
+		var box := mesh.get_aabb()
+		_check(triangles < 1000 and box.position.y <= -HouseMesh.BASE_DEPTH + 0.01
+				and box.size.x < HouseMesh.SIZES[shape].x + 1.5,
+				"shape %d: %d triangles, %.1f m wide, %.1f m high" % [shape, triangles, box.size.x, box.end.y])
 
 
 func _test_bike() -> void:

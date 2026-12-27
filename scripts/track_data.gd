@@ -26,6 +26,7 @@ const SAMPLES := 2000
 @export_range(0.0, 1.0) var pine_share := 0.5  # the rest are leafy trees
 @export var rock_count := 60
 @export var house_count := 6
+@export var roadside_house_count := 4  # how many of them stand close to the road
 
 
 ## dz/ds at rail distance s, the sine of the slope angle.
