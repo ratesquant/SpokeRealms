@@ -1,0 +1,9 @@
+bark_*.jpg: Bark001 from ambientCG, 1K JPG, https://ambientcg.com/view?id=Bark001
+leafy_twig.png: made by tools/make_leaf_twig.gd from the leaves of LeafSet024 from
+ambientCG, 1K JPG, https://ambientcg.com/view?id=LeafSet024
+License of both: CC0 1.0 (free for any use, no credit needed)
+
+island_bark_*.jpg, island_twigs.png and the meshes models/trees/island_*.res: made by
+tools/convert_island_tree.gd from "Island Tree 02" from Poly Haven, 1K glTF,
+https://polyhaven.com/a/island_tree_02
+License: CC0 1.0 (free for any use, no credit needed)

@@ -50,6 +50,12 @@ func ground_point(i: int, offset: float) -> Vector3:
 	return _point(i, offset, y)
 
 
+## Like ground_point, but for a place between two samples.
+func ground_at(sample: float, offset: float) -> Vector3:
+	var i := int(sample)
+	return ground_point(i, offset).lerp(ground_point(i + 1, offset), sample - i)
+
+
 ## Heights fade to zero away from the road, so the hills blend into flat ground.
 func _ground_height(i: int, offset: float) -> float:
 	var blend_end := OUTER_BLEND if offset > 0.0 else radius

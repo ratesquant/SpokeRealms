@@ -5,7 +5,7 @@ A free, single-player, offline cycling game. The rider's power moves a bike alon
 
 - Engine: Godot 4.8, Mobile renderer, GDScript.
 - Targets: Windows first, then macOS and iPad.
-- Frame cap: 60 fps. Reference PC: NVIDIA GT 1030, which holds 60 fps.
+- Frame cap: 60 fps. Reference PC (the slowest we support): Core i7 930, fanless NVIDIA GT 1030, 2560x1440 screen. It must hold 60 fps.
 - Later (not now): Bluetooth power meter (service 0x1818, characteristic 0x2A63) and heart rate strap (0x180D, 0x2A37).
 
 ## Scope of this first test version
@@ -24,6 +24,7 @@ All five steps of the first test version are built.
   - `test_camera`: rider framing and level horizon
   - `test_profile`: road profile scaling, progress and lap reset, power graph scale
   - `test_clouds`: cloud image has no seam and matches the cloud amount
+  - `test_trees`: realistic trees stand beside the road, branches stay at least 3.3 m above it, triangle counts
   - `test_scenery`: scenery stays off the road and never moves between rides, bike size, leg movement
 - After adding a script with `class_name`, run Godot once with `--headless --import` so the class is found. Commit the `.uid` files.
 - Tests must never touch real ride history: give `RideStorage` and `GameSettings` a temporary path.
@@ -49,14 +50,20 @@ All five steps of the first test version are built.
 - Power is always shown in watts.
 - HUD font: DejaVu Sans Bold 2.37 in `fonts/`, a free look-alike of Verdana (which is not free to ship). Its digits all have the same width, so numbers do not jitter. `fonts/DejaVu-LICENSE.txt` must be included with every copy of the game.
 - Simple low-poly models, built in code with `LowPoly`: flat-shaded, vertex-colored, one mesh and one draw call per object type. Use MultiMeshInstance3D for repeated objects.
-- Scenery (`scenery.gd`): trees, rocks and houses, placed randomly but always the same for a track. Each track sets the amounts in its `.tres` file. Nothing stands closer than 9 m to the road's centre line.
+- Scenery (`scenery.gd`): trees, rocks and houses, placed randomly but always the same for a track. Each track sets the amounts in its `.tres` file. Nothing except realistic trees stands closer than 9 m to the road's centre line.
+- Realistic trees (`Trees`, **trial on Rolling Mile only**): the goal is a realistic roadside, replacing the low-poly style step by step. In a track's `.tres` file, `roadside_tree_spacing` turns them on (0 = none) and `roadside_tree` picks the species. Trunks start 1.9 m from the asphalt and branches reach over the road; each tree turns or steps back until its branches are about 3.4 m or more above the road.
+  - `island` (used now): Poly Haven's `island_tree_02` (CC0) made light by `tools/convert_island_tree.gd`. Its crown consists of copies of three small branches. Each branch is photographed from two sides, and every copy becomes a card with that picture in exactly the same place; the trunk is simplified. One tree and its mirror image so far.
+  - `leafy`: 4 shapes grown by `tools/make_trees.gd` with space colonization (`tools/tree_grower.gd`); `tools/make_leaf_twig.gd` makes the twig picture. Lighter, but lumpier up close.
+  - Each tree has three meshes: near, mid from 38 m, far from 120 m. For `island` about 5,600, 1,350 and 310 triangles.
+  - Leaves cost the most, because they cover pixels several times over. Their light is calculated per corner, and shadows do not fall on them. Shared wind in `tree_sway.gdshaderinc`.
+  - Poly Haven trees cannot be used as downloaded: the glTF and FBX files hold only full detail (1 to 7 million triangles). 24 of `island_tree_02` ran at 20 fps.
 - `BikeModel`: bike and rider, at most 1.56 m high and 1.72 m long, because the camera framing depends on it. Legs follow the pedals and stop when power is zero.
 - Road (`RoadSurface`, `shaders/road.gdshader`): each track picks a texture with `road_texture` in its `.tres` file. Flat Mile uses `asphalt_pit_lane` (new, dark; Poly Haven), Rolling Mile uses `asphalt_031` (older, visible stones, the default; ambientCG), Climb Mile uses `asphalt_020l` (clean gray; ambientCG). To add one, put its maps in `textures/road/<name>/`, then list it in `RoadSurface.TEXTURES` and in the `road_texture` choices of `TrackData`. The shader mixes two turned copies so it does not visibly repeat, and draws the lines, wheel tracks, gravel edge and fade into the grass. Every pattern repeats a whole number of times per lap, so the start line has no seam. Keep it that way.
 - Clouds (`Clouds`, `shaders/clouds.gdshader`): low puffy and high thin layers drifting at different speeds, drawn from one Perlin noise image made in advance by `tools/make_cloud_noise.gd`. Each track sets `cloud_amount` (0 to 1, share of the sky covered) in its `.tres` file: Flat 0.25, Rolling 0.4, Climb 0.6. They are on a dome around the camera, not in the sky shader, because a moving sky makes Godot recalculate the ambient light every frame. Drift is a whole number of images per hour, because shader `TIME` restarts every hour. Clouds do not cast shadows on the ground.
 - Use only CC0 or similarly free assets, and put a `SOURCE.txt` or license file next to each.
 - Textures import as VRAM compressed with mipmaps. For the iPad export, also turn on ETC2/ASTC import in the project settings.
 - An arch marks the start line.
-- Performance on the GT 1030 at 1152x648: about 370 fps with the cap off, about 73 draw calls and 125,000 primitives.
+- Performance on the GT 1030 with the cap off: about 370 fps at 1152x648 without realistic trees. Rolling Mile with them, over a whole lap: 121 fps at 1920x1080, 81 at 2560x1440 (slowest 1% of frames 15.2 ms, the limit for 60 fps is 16.7 ms). Little is left at 2560x1440, so measure there before adding more.
 
 ## Controls
 - Riding is keyboard only. Touch is for menus: selecting a track, starting and ending a ride. Ending a ride by touch still needs a design, since the ride has no buttons.

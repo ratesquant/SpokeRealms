@@ -32,7 +32,12 @@ func build(track: TrackData, view: TrackView) -> void:
 	for i in track.rock_count:
 		_place(view, "rock", _random.randf_range(0.5, 1.6))
 	_show("pine", _pine_mesh())
-	_show("leafy", _leafy_mesh())
+	if track.roadside_tree_spacing > 0.0:
+		var trees := Trees.new()
+		add_child(trees)
+		trees.build(track, view, placed["leafy"])
+	else:
+		_show("leafy", _leafy_mesh())
 	_show("rock", _rock_mesh())
 	_show("house", _house_mesh())
 

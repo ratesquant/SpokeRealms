@@ -11,3 +11,5 @@ category = "Rolling"
 length = 1609.344
 road_texture = "asphalt_031"
 cloud_amount = 0.4
+roadside_tree_spacing = 12.0
+roadside_tree = "island"
