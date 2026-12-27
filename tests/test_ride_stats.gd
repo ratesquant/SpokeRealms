@@ -59,7 +59,7 @@ func _test_laps() -> void:
 	var stats := _ride_laps(3)
 	_check(stats.lap_times.size() == 3, "3 laps recorded")
 	for i in stats.lap_times.size():
-		_near(stats.lap_times[i], [200.83, 197.08, 197.08][i], 0.1, "lap %d (s)" % (i + 1))
+		_near(stats.lap_times[i], [194.55, 190.62, 190.62][i], 0.1, "lap %d (s)" % (i + 1))
 	_near(stats.duration - stats.current_lap_time(),
 			stats.lap_times[0] + stats.lap_times[1] + stats.lap_times[2], 1e-6, "laps add up (s)")
 	_near(stats.average_speed(), stats.distance / stats.duration, 1e-9, "average speed (m/s)")

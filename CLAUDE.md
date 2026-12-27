@@ -75,7 +75,7 @@ All five steps of the first test version are built.
 - `s` = distance along the rail within the lap, `sin_slope = dz/ds`.
 - Physics uses `s` only, never positions measured from the mesh. Place the bike with `progress_ratio = s / L`.
 - **Grade** means rise / horizontal distance (20% = 20 m up per 100 m horizontal). Always show grades this way. It is not `sin_slope`: 20% is `sin_slope` 0.196. Convert with `TrackData.grade_from_sin` and `sin_from_grade`.
-- **No track may exceed a 20% grade** (`TrackData.MAX_GRADE`). `TrackLibrary` refuses steeper tracks. This is a comfort limit: with F_max = 300 N the bike can start from rest on up to about 37%, but at 20% and 200 W it climbs at only 1.2 m/s.
+- **No track may exceed a 20% grade** (`TrackData.MAX_GRADE`). `TrackLibrary` refuses steeper tracks. This is a comfort limit: with F_max = 300 N the bike can start from rest on up to about 41%, but at 20% and 200 W it climbs at only 1.3 m/s.
 - Shapes are scripts that extend `TrackData`; a track is a `.tres` file using one of them, so more tracks of the same shape need no new code.
   - `SineTrack`: `sin_slope(s) = A * cos(2*PI*s/L)`, `height(s) = (A*L/(2*PI)) * sin(2*PI*s/L)`. Rolling Mile has A = 0.05 (about +/-12.8 m, 25.6 m climb per lap); Flat Mile has A = 0.
   - `GaussianTrack`: `height(s) = H * exp(-(s - L/2)^2 / (2*w^2))`, steepest at distance w from the top. Climb Mile has a 20% steepest grade and w = 180 m, so H = 58.2 m.
@@ -84,7 +84,7 @@ All five steps of the first test version are built.
 Point mass on a rail. State: total distance `s` and speed `v`.
 
 ```
-m = 87.61159   c_roll = 0.0025   c_drag = 0.3086613   # c_drag is CdA, m^2
+m = 80         c_roll = 0.0025   c_drag = 0.3         # c_drag is CdA (drag area), m^2
 rho = 1.225    g = 9.81          F_max = 300          # N
 
 sin_a = sin_slope(fmod(s, L))
@@ -94,6 +94,9 @@ dv/dt = (drive - 0.5*rho*c_drag*v^2 - brake) / m - g*(sin_a + c_roll*cos_a)
 ds/dt = v
 ```
 
+- The mass is rider and bike together, and it is the same for everyone on purpose: lap times must be reproducible and depend only on power. Do not add a weight setting. (Weight may matter again in multiplayer.)
+- These are rounded values. The originals, fitted to the author's GPS ride data, were m = 87.61159 and CdA = 0.3086613; `artifacts/bike_physics.hpp` still has them.
+- If a physics value changes, recalculate the acceptance times independently of the game code.
 - Fixed-step RK4 at 120 Hz (set physics ticks per second to 120).
 - Clamp `v >= 0`, including in the RK4 intermediate stages. The bike never rolls backwards.
 - Keep physics in its own script with no scene dependencies, using 64-bit floats (not Vector2/Vector3).
@@ -115,8 +118,8 @@ ds/dt = v
 
 ## Acceptance test
 Write a headless test of the physics. On Rolling Mile at a constant 200 W, no brake, from rest:
-- Lap 1: 200.83 s
-- Lap 2 and lap 3: 197.08 s each
+- Lap 1: 194.55 s
+- Lap 2 and lap 3: 190.62 s each
 
 Pass if within 0.1 s.
 

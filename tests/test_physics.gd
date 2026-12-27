@@ -7,7 +7,7 @@ const BikePhysicsScript := preload("res://scripts/bike_physics.gd")
 
 const DT := 1.0 / 120.0
 const TOLERANCE := 0.1       # s
-const EXPECTED_LAPS: Array[float] = [200.83, 197.08, 197.08]
+const EXPECTED_LAPS: Array[float] = [194.55, 190.62, 190.62]
 const MAX_TICKS := 120 * 1200
 
 var _failures := 0

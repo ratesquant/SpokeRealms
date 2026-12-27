@@ -5,9 +5,9 @@ extends RefCounted
 
 const TrackDataScript := preload("res://scripts/track_data.gd")
 
-const MASS := 87.61159       # kg
+const MASS := 80.0           # kg, rider and bike; the same for everyone, so rides compare
 const C_ROLL := 0.0025
-const CDA := 0.3086613       # m^2
+const CDA := 0.3             # m^2, drag area
 const RHO := 1.225           # kg/m^3
 const G := 9.81              # m/s^2
 const MAX_DRIVE := 300.0     # N, limits power / v near standstill
