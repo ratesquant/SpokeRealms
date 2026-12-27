@@ -10,6 +10,7 @@ var settings := GameSettings.new()
 
 var _tracks := TrackLibrary.load_all()
 var _screen: Node
+var _category := TrackLibrary.CATEGORIES[0]  # last tab, so Back returns to it
 
 @onready var _background: ColorRect = $Background
 
@@ -21,8 +22,9 @@ func _ready() -> void:
 
 
 func show_selection() -> void:
-	var screen := TrackSelectionScreen.new(_tracks, storage, settings)
+	var screen := TrackSelectionScreen.new(_tracks, storage, settings, _category)
 	screen.track_selected.connect(show_details)
+	screen.category_shown.connect(func(category: String) -> void: _category = category)
 	screen.settings_pressed.connect(show_settings)
 	_switch_to(screen)
 

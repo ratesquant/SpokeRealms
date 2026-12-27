@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="TrackData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="SineTrack" load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/track_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/sine_track.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
+max_sin_slope = 0.05
 id = "rolling_mile"
 display_name = "Rolling Mile"
 category = "Rolling"
 length = 1609.344
-max_sin_slope = 0.05

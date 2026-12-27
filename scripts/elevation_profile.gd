@@ -47,7 +47,8 @@ func _draw() -> void:
 	if show_labels:
 		var font := get_theme_default_font()
 		var bottom := area.end.y + 17.0
-		_label(font, Vector2(0, area.position.y + 5.0), Units.elevation_text(high, metric))
+		if high - low >= 1.0:  # a flat track needs only one label
+			_label(font, Vector2(0, area.position.y + 5.0), Units.elevation_text(high, metric))
 		_label(font, Vector2(0, area.end.y), Units.elevation_text(low, metric))
 		_label(font, Vector2(area.position.x, bottom), "0")
 		var end := Units.distance_text(track.length, metric)

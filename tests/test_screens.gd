@@ -23,11 +23,11 @@ func _run() -> void:
 
 	print("Track selection")
 	_check(_main._screen is TrackSelectionScreen, "game opens on track selection")
-	_check(_has_text("Rolling Mile") and _find_tile() != null, "Rolling tab shows the track")
+	_check(_has_text("Flat Mile") and _find_tile() != null, "opens on the first tab with its track")
 	for tab: String in ["Flat", "Climbs"]:
 		_click(tab)
 		await _wait()
-		_check(_has_text("Coming soon"), "%s tab says Coming soon" % tab)
+		_check(_has_text("%s Mile" % tab.trim_suffix("s")), "%s tab shows its track" % tab)
 	_click("Rolling")
 	await _wait()
 
@@ -42,6 +42,8 @@ func _run() -> void:
 	_click("Back")
 	await _wait()
 	_check(_has_text("1.61 km"), "tile shows kilometers")
+
+	_check(_has_text("Rolling Mile"), "Back returns to the same tab")
 
 	print("Details")
 	_find_tile().pressed.emit()

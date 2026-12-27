@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SineTrack" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/sine_track.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+max_sin_slope = 0.0
+id = "flat_mile"
+display_name = "Flat Mile"
+category = "Flat"
+length = 1609.344

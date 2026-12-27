@@ -54,7 +54,7 @@ position = Vector3(0, 0.8, 0)
 mesh = SubResource("bike_mesh")
 
 [node name="Camera" type="Camera3D" parent="."]
-far = 2500.0
+far = 8000.0
 script = ExtResource("camera")
 
 [node name="Power" type="Node" parent="."]

@@ -4,6 +4,7 @@ extends MarginContainer
 
 signal track_selected(track: TrackData)
 signal settings_pressed
+signal category_shown(category: String)
 
 const TILE_SIZE := Vector2(254, 220)
 const TILE_COLUMNS := 4
@@ -11,14 +12,17 @@ const TILE_COLUMNS := 4
 var _tracks: Array[TrackData]
 var _storage: RideStorage
 var _settings: GameSettings
+var _category: String        # tab to open first
 var _content: CenterContainer
 var _tabs: Dictionary[String, Button] = {}
 
 
-func _init(tracks: Array[TrackData], storage: RideStorage, settings: GameSettings) -> void:
+func _init(tracks: Array[TrackData], storage: RideStorage, settings: GameSettings,
+		category: String) -> void:
 	_tracks = tracks
 	_storage = storage
 	_settings = settings
+	_category = category
 
 
 func _ready() -> void:
@@ -60,19 +64,11 @@ func _ready() -> void:
 	_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_content)
 
-	_show_category(_first_category())
-
-
-## The first tab that has a track in it.
-func _first_category() -> String:
-	for category in TrackLibrary.CATEGORIES:
-		for track in _tracks:
-			if track.category == category:
-				return category
-	return TrackLibrary.CATEGORIES[0]
+	_show_category(_category)
 
 
 func _show_category(category: String) -> void:
+	category_shown.emit(category)
 	_tabs[category].set_pressed_no_signal(true)
 	for child in _content.get_children():
 		_content.remove_child(child)

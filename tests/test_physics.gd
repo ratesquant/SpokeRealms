@@ -2,7 +2,7 @@ extends SceneTree
 ## Headless physics test. Exit code 0 = pass, 1 = fail.
 ## godot --headless --path <project> --script res://tests/test_physics.gd
 
-const TrackDataScript := preload("res://scripts/track_data.gd")
+const TrackDataScript := preload("res://scripts/sine_track.gd")
 const BikePhysicsScript := preload("res://scripts/bike_physics.gd")
 
 const DT := 1.0 / 120.0

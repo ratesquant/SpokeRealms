@@ -7,8 +7,8 @@ enum View { CHASE, CLOSE, FIRST_PERSON }
 
 ## Distances in m from the rider's position on the road; look_down in degrees.
 const VIEWS: Dictionary[View, Dictionary] = {
-	View.CHASE: {"behind": 6.0, "above": 3.0, "look_down": 8.0},
-	View.CLOSE: {"behind": 4.5, "above": 2.6, "look_down": 8.5},
+	View.CHASE: {"behind": 4.5, "above": 2.6, "look_down": 8.5},
+	View.CLOSE: {"behind": 3.4, "above": 2.2, "look_down": 7.3},
 	View.FIRST_PERSON: {"behind": -0.3, "above": 1.6, "look_down": 4.0},
 }
 

@@ -41,7 +41,7 @@ func _ready() -> void:
 	page.add_child(facts)
 	var metric := _settings.metric
 	_add_fact(facts, "Length", Units.distance_text(_track.length, metric))
-	_add_fact(facts, "Max grade", "%.1f %%" % (_track.max_sin_slope * 100.0))
+	_add_fact(facts, "Max grade", "%.1f %%" % (_track.max_grade() * 100.0))
 	_add_fact(facts, "Climb per lap", Units.elevation_text(_track.total_climb(), metric))
 	_add_fact(facts, "Best lap",
 			Units.lap_time(RideStorage.best_lap(_rides)), HexTheme.YELLOW)

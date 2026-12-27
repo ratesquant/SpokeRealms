@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GaussianTrack" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/gaussian_track.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+steepest_grade = 0.2
+hill_width = 180.0
+id = "climb_mile"
+display_name = "Climb Mile"
+category = "Climbs"
+length = 1609.344

@@ -1,54 +1,72 @@
 extends CanvasLayer
-## Ride HUD. Receives SI values and converts them only for display.
+## Ride HUD: hexagons on a hex grid in both top corners, so the road stays clear.
+## Receives SI values and converts them only for display.
 
-const COLUMNS := 5
-const OPACITY := 0.85
+const GAP := 8.0             # px between neighboring hexagons
+const EDGE := 12.0           # px from the screen edges
+const COLUMNS := 3
+const TIME_SIZE := 20        # lap times are longer than the other numbers
 
 var _settings: GameSettings
-var _cells: Dictionary[String, StatCell] = {}
+var _cells: Dictionary[String, HudCell] = {}
 
 
 func setup(settings: GameSettings) -> void:
 	_settings = settings
-	var grid := GridContainer.new()
-	grid.columns = COLUMNS
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
-	grid.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	grid.offset_top = 8
-	grid.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	add_child(grid)
+	var left := _add_cluster(Control.PRESET_TOP_LEFT)
+	_add_cell(left, 0, 0, "power", HudCell.new("W"))
+	_add_cell(left, 1, 0, "speed", HudCell.new(Units.speed_name(settings.metric)))
+	_add_cell(left, 2, 0, "grade", HudCell.new("% grade"))
+	_add_cell(left, 0, 1, "average", HudCell.new("avg W"))
+	_add_cell(left, 1, 1, "distance", HudCell.new(Units.distance_name(settings.metric)))
+	_add_cell(left, 2, 1, "fps", HudCell.new("fps"))
 
-	var captions: Dictionary[String, String] = {
-		"power": "Power (W)",
-		"speed": "Speed (%s)" % Units.speed_name(settings.metric),
-		"grade": "Grade (%)",
-		"distance": "Distance (%s)" % Units.distance_name(settings.metric),
-		"average": "Avg power (W)",
-		"lap": "Lap",
-		"time": "Lap time",
-		"last": "Last lap",
-		"best": "Best lap",
-		"best_standing": "Best first lap",
-	}
-	for key in captions:
-		var color := HexTheme.YELLOW if key.begins_with("best") else HexTheme.LIGHT_GRAY
-		_cells[key] = StatCell.new(captions[key], color, OPACITY)
-		grid.add_child(_cells[key])
+	var right := _add_cluster(Control.PRESET_TOP_RIGHT)
+	_add_cell(right, 0, 0, "lap", HudCell.new("lap"))
+	_add_cell(right, 1, 0, "time", _time_cell("lap time"))
+	_add_cell(right, 2, 0, "last", _time_cell("last lap"))
+	_add_cell(right, 1, 1, "best", _time_cell("best lap", HexTheme.YELLOW))
+	_add_cell(right, 2, 1, "best_standing", _time_cell("best 1st", HexTheme.YELLOW))
 
 
 func show_motion(power: float, speed: float, sin_slope: float, distance: float) -> void:
-	_cells["power"].set_value("%.0f" % power)
-	_cells["speed"].set_value("%.1f" % Units.speed(speed, _settings.metric))
-	_cells["grade"].set_value("%+.1f" % (sin_slope * 100.0))
-	_cells["distance"].set_value("%.2f" % Units.distance(distance, _settings.metric))
+	_cells["power"].set_number("%.0f" % power)
+	_cells["speed"].set_number("%.1f" % Units.speed(speed, _settings.metric))
+	_cells["grade"].set_number(Units.grade_text(sin_slope))
+	_cells["distance"].set_number("%.2f" % Units.distance(distance, _settings.metric))
+	_cells["fps"].set_number("%.0f" % Engine.get_frames_per_second())
 
 
 ## Lap times are in seconds; INF means there is none yet.
 func show_stats(stats: RideStats, best_lap: float, best_standing_lap: float) -> void:
-	_cells["average"].set_value("%.0f" % stats.average_power(_settings.exclude_zero_power))
-	_cells["lap"].set_value(str(stats.lap_times.size() + 1))
-	_cells["time"].set_value(Units.lap_time(stats.current_lap_time()))
-	_cells["last"].set_value(Units.lap_time(stats.last_lap()))
-	_cells["best"].set_value(Units.lap_time(best_lap))
-	_cells["best_standing"].set_value(Units.lap_time(best_standing_lap))
+	_cells["average"].set_number("%.0f" % stats.average_power(_settings.exclude_zero_power))
+	_cells["lap"].set_number(str(stats.lap_times.size() + 1))
+	_cells["time"].set_number(Units.lap_time(stats.current_lap_time()))
+	_cells["last"].set_number(Units.lap_time(stats.last_lap()))
+	_cells["best"].set_number(Units.lap_time(best_lap))
+	_cells["best_standing"].set_number(Units.lap_time(best_standing_lap))
+
+
+func _time_cell(unit: String, color := HexTheme.LIGHT_GRAY) -> HudCell:
+	return HudCell.new(unit, color, TIME_SIZE)
+
+
+func _add_cluster(corner: Control.LayoutPreset) -> Control:
+	var cluster := Control.new()
+	cluster.custom_minimum_size.x = HudCell.SIZE.x + (COLUMNS - 1) * _column_step()
+	cluster.set_anchors_and_offsets_preset(corner, Control.PRESET_MODE_MINSIZE, int(EDGE))
+	add_child(cluster)
+	return cluster
+
+
+## Flat-topped hex grid: every second column is half a row lower.
+func _add_cell(cluster: Control, column: int, row: int, key: String, cell: HudCell) -> void:
+	var row_step := HudCell.SIZE.y + GAP
+	cell.position = Vector2(column * _column_step(), (row + 0.5 * (column % 2)) * row_step)
+	cluster.add_child(cell)
+	_cells[key] = cell
+
+
+## Columns interlock; this keeps GAP between the slanted sides too.
+func _column_step() -> float:
+	return 0.75 * HudCell.SIZE.x + GAP * sqrt(3.0) / 2.0

@@ -49,4 +49,10 @@ static func speed_text(meters_per_second: float, metric: bool) -> String:
 
 
 static func elevation_text(meters: float, metric: bool) -> String:
-	return "%.0f m" % meters if metric else "%.0f ft" % (meters / METERS_PER_FOOT)
+	var value := meters if metric else meters / METERS_PER_FOOT
+	return "%.0f %s" % [roundf(value) + 0.0, "m" if metric else "ft"]  # + 0.0 avoids "-0"
+
+
+## Grade in percent as rise / horizontal distance, like road signs.
+static func grade_text(sin_slope: float) -> String:
+	return "%+.1f" % (snappedf(TrackData.grade_from_sin(sin_slope) * 100.0, 0.1) + 0.0)

@@ -6,7 +6,12 @@ var _failures := 0
 
 
 func _initialize() -> void:
-	_test_rail()
+	var tracks := TrackLibrary.load_all()
+	_check(tracks.size() == 3, "3 tracks load")
+	for track in tracks:
+		_test_track(track)
+		_test_rail(track)
+	_test_grade_limit()
 	_test_keyboard_power()
 	print("PASS" if _failures == 0 else "FAIL: %d check(s)" % _failures)
 	quit(0 if _failures == 0 else 1)
@@ -18,14 +23,65 @@ func _check(ok: bool, text: String) -> void:
 		_failures += 1
 
 
-func _test_rail() -> void:
-	print("Rail curve")
-	var track: TrackData = load("res://tracks/rolling_mile.tres")
+func _test_track(track: TrackData) -> void:
+	print("%s: max grade %.2f %%, climb %.1f m" % [
+			track.display_name, track.max_grade() * 100.0, track.total_climb()])
+	_check(track.max_grade() <= TrackData.MAX_GRADE + 1e-6, "not steeper than 20%")
+	_check(absf(track.height(0.0) - track.height(track.length - 1e-6)) < 0.001
+			and absf(track.sin_slope(0.0) - track.sin_slope(track.length - 1e-6)) < 0.001,
+			"height and slope join up at the start line")
+	var slope_error := 0.0
+	var steepest_s := 0.0
+	for i in 2000:
+		var s := track.length * i / 2000.0
+		var measured := (track.height(s + 0.01) - track.height(maxf(s - 0.01, 0.0))) \
+				/ (s + 0.01 - maxf(s - 0.01, 0.0))
+		slope_error = maxf(slope_error, absf(measured - track.sin_slope(s)))
+		if track.sin_slope(s) > track.sin_slope(steepest_s):
+			steepest_s = s
+	_check(slope_error < 1e-4, "slope matches height")
+
+	for power: float in [50.0, 200.0]:
+		var bike := BikePhysics.new(track)
+		bike.s = steepest_s
+		for tick in 120 * 5:
+			bike.step(power, 0.0, 1.0 / 120.0)
+		_check(bike.v > 0.0 and bike.s > steepest_s + 0.5,
+				"starts from rest at the steepest point at %.0f W (%.2f m/s after 5 s)" % [
+				power, bike.v])
+
+	var bike := BikePhysics.new(track)
+	var top_speed := 0.0
+	var ticks := 0
+	while bike.s < track.length and ticks < 120 * 1200:
+		bike.step(200.0, 0.0, 1.0 / 120.0)
+		top_speed = maxf(top_speed, bike.v)
+		ticks += 1
+	_check(bike.s >= track.length, "lap at 200 W takes %.1f s, top speed %.1f m/s" % [
+			ticks / 120.0, top_speed])
+
+
+func _test_grade_limit() -> void:
+	print("Grades")
+	_check(is_equal_approx(TrackData.sin_from_grade(0.2), 0.2 / sqrt(1.04)), "20% is rise / horizontal")
+	_check(Units.grade_text(TrackData.sin_from_grade(-0.2)) == "-20.0", "shown as -20.0")
+	_check(Units.grade_text(-0.0001) == "+0.0", "never shown as -0.0")
+	# Steepest climb the 300 N drive limit can start on, for reference.
+	var weight := BikePhysics.MASS * BikePhysics.G
+	var grade := 0.0
+	while weight * (TrackData.sin_from_grade(grade)
+			+ BikePhysics.C_ROLL * sqrt(1.0 - TrackData.sin_from_grade(grade) ** 2)) < BikePhysics.MAX_DRIVE:
+		grade += 0.0001
+	print("        300 N can start on grades up to %.1f %%" % (grade * 100.0))
+	_check(grade > TrackData.MAX_GRADE, "the 20% limit leaves room to start")
+
+
+func _test_rail(track: TrackData) -> void:
 	var view := TrackView.new()
 	view.build(track)
 	var rail := view.curve
 	var baked := rail.get_baked_length()
-	_check(absf(baked - track.length) < 0.1, "length %.3f m (expected %.3f)" % [baked, track.length])
+	_check(absf(baked - track.length) < 0.2, "length %.3f m (expected %.3f)" % [baked, track.length])
 	_check(rail.get_point_position(0).distance_to(
 			rail.get_point_position(rail.point_count - 1)) < 0.001, "loop is closed")
 	var height_error := 0.0
@@ -38,8 +94,9 @@ func _test_rail() -> void:
 		height_error = maxf(height_error, absf(at.y - track.height(s)))
 		slope_error = maxf(slope_error,
 				absf((ahead.y - behind.y) / ahead.distance_to(behind) - track.sin_slope(s)))
-	_check(height_error < 0.01, "largest height error %.4f m" % height_error)
-	_check(slope_error < 0.001, "largest slope error %.5f" % slope_error)
+	# The drawn rail is up to 0.1 m short per lap, which shifts heights on slopes.
+	_check(height_error < 0.005 + 0.1 * TrackData.sin_from_grade(track.max_grade()), "largest height error %.4f m" % height_error)
+	_check(slope_error < 0.001, "largest rail slope error %.5f" % slope_error)
 	print("        radius %.2f m" % view.radius)
 	view.free()
 

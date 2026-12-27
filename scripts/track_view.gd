@@ -7,7 +7,7 @@ const SAMPLES := 512         # points around the loop
 const ROAD_HALF_WIDTH := 3.0 # m
 const GROUND_DROP := 0.06    # m, ground sits just below the road
 const FLAT_NEAR_ROAD := 10.0 # m from the centre line before the ground blends
-const BLEND_END := 160.0     # m from the centre line where the ground is level
+const OUTER_BLEND := 450.0   # m outside the road where the ground is level
 const DASH_EVERY := 2        # samples
 const POST_EVERY := 16       # samples
 
@@ -27,8 +27,9 @@ func build(track: TrackData) -> void:
 	_sample(track)
 	_build_curve(track.length / SAMPLES)
 	_add_mesh(_ring_mesh([-ROAD_HALF_WIDTH, ROAD_HALF_WIDTH], 0.0), ROAD_COLOR)
-	_add_mesh(_ring_mesh([-radius, -BLEND_END, -110.0, -70.0, -40.0, -20.0, -FLAT_NEAR_ROAD,
-			FLAT_NEAR_ROAD, 20.0, 40.0, 70.0, 110.0, BLEND_END, 1000.0], -GROUND_DROP), GROUND_COLOR)
+	_add_mesh(_ring_mesh([-radius, -0.85 * radius, -0.7 * radius, -0.55 * radius,
+			-0.4 * radius, -0.25 * radius, -0.12 * radius, -FLAT_NEAR_ROAD, FLAT_NEAR_ROAD,
+			30.0, 60.0, 110.0, 170.0, 240.0, 310.0, 380.0, OUTER_BLEND, 6000.0], -GROUND_DROP), GROUND_COLOR)
 	_add_dashes()
 	_add_posts()
 	_add_start_line()
@@ -86,7 +87,8 @@ func _ring_mesh(offsets: Array[float], lift: float) -> ArrayMesh:
 	var rings := offsets.size()
 	for i in SAMPLES + 1:
 		for offset in offsets:
-			var fade := 1.0 - smoothstep(FLAT_NEAR_ROAD, BLEND_END, absf(offset))
+			var blend_end := OUTER_BLEND if offset > 0.0 else radius
+			var fade := 1.0 - smoothstep(FLAT_NEAR_ROAD, blend_end, absf(offset))
 			st.add_vertex(_point(i, offset, _heights[i] * fade + lift))
 	for i in SAMPLES:
 		for k in rings - 1:

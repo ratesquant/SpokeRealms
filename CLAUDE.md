@@ -9,7 +9,7 @@ A free, single-player, offline cycling game. The rider's power moves a bike alon
 - Later (not now): Bluetooth power meter (service 0x1818, characteristic 0x2A63) and heart rate strap (0x180D, 0x2A37).
 
 ## Scope of this first test version
-One circular track, keyboard power, track selection, track details and settings screens, and saved ride history.
+Three circular one-mile tracks, keyboard power, track selection, track details and settings screens, and saved ride history.
 
 ## Status
 Steps 1 to 4 are built, plus the camera views. Step 5 (simple scenery and polish) is next.
@@ -18,7 +18,7 @@ Steps 1 to 4 are built, plus the camera views. Step 5 (simple scenery and polish
 - `play.bat` starts the game. It expects the Godot folder next to this one; the path is at the top of the file.
 - Run each test with `Godot_v4.8-stable_win64_console.exe --headless --path <project> --script res://tests/<name>.gd`. Exit code 0 means pass.
   - `test_physics`: lap times, no rolling back, braking
-  - `test_track`: visible rail matches the physics, keyboard power
+  - `test_track`: every track (20% limit, slope matches height, starting on the steepest point, visible rail), keyboard power
   - `test_ride_stats`: laps, averages, saved files, settings, units
   - `test_screens`: goes through every screen, including leaving a ride
   - `test_camera`: rider framing and level horizon
@@ -26,10 +26,10 @@ Steps 1 to 4 are built, plus the camera views. Step 5 (simple scenery and polish
 - Tests must never touch real ride history: give `RideStorage` and `GameSettings` a temporary path.
 
 ## Screens
-1. **Track selection** (first screen): tabs across the top ("Flat", "Rolling", "Climbs"). Each tab shows a grid of hexagon track tiles. For now there is one track, "Rolling Mile", under "Rolling". Other tabs say "Coming soon". "Settings" button at the top right.
+1. **Track selection** (first screen): tabs across the top ("Flat", "Rolling", "Climbs"). Each tab shows a grid of hexagon track tiles. Tracks: "Flat Mile", "Rolling Mile" and "Climb Mile". A tab without tracks says "Coming soon". Back returns to the last tab. "Settings" button at the top right.
 2. **Settings**: units (miles and mph, or km and km/h) and average power (include or leave out zero power). Saved right away.
 3. **Track details** (opens on clicking a tile): name, length, max grade, total climb, elevation profile, best lap, best standing-start lap, ride history, "Ride" and "Back" buttons.
-4. **Ride**: 3D view with a follow camera. HUD shows power (W), speed, grade (%), distance, average power, lap number, current lap time, last lap, best lap, best first lap. **No buttons during the ride.** Esc pauses and asks whether to leave. Leaving saves the ride and returns to details. Closing the window also saves.
+4. **Ride**: 3D view with a follow camera. HUD shows power (W), speed, grade (%), distance, average power, lap number, current lap time, last lap, best lap, best first lap, and FPS (for testing). **No buttons during the ride.** Esc pauses and asks whether to leave. Leaving saves the ride and returns to details. Closing the window also saves.
 
 ## Visual style
 - Hexagons with a **flat side on top** (flat-topped) for tiles, buttons and HUD panels. Drawn by `HexStyleBox`; colors and button looks are in `HexTheme`.
@@ -40,6 +40,8 @@ Steps 1 to 4 are built, plus the camera views. Step 5 (simple scenery and polish
   - Orange `#F07D2E` (primary buttons, selection)
   - Light gray `#E6E8EA` (text on dark, cards)
   - Dark gray `#2B2F33` (text on light, road)
+- Ride HUD: semi-transparent dark gray regular hexagons on a hex grid with a gap, in both top corners so the road stays clear. Bold numbers with the unit in small text below (`HudCell`).
+- HUD font: DejaVu Sans Bold 2.37 in `fonts/`, a free look-alike of Verdana (which is not free to ship). Its digits all have the same width, so numbers do not jitter. `fonts/DejaVu-LICENSE.txt` must be included with every copy of the game.
 - Simple low-poly scenery. A box is fine for the bike at first. Use MultiMeshInstance3D for repeated objects.
 
 ## Controls
@@ -50,7 +52,7 @@ Steps 1 to 4 are built, plus the camera views. Step 5 (simple scenery and polish
 - Esc: pause and ask to leave the ride. Esc again resumes.
 
 ## Camera
-- Views: 1 = behind and above the rider (default), 2 = closer, 3 = first person. In 1 and 2 the whole rider is visible, below the middle of the screen.
+- Views: 1 = behind and above the rider (default), 2 = much closer, 3 = first person. In 1 and 2 the whole rider is visible, below the middle of the screen.
 - The horizon stays level so the rider can see grades. A camera that tilts fully with the road makes every hill look flat.
 - Beyond a 6% grade the camera follows half of the extra slope (`LEVEL_UP_TO` and `STEEP_FOLLOW` in `follow_camera.gd`).
 - Roadside objects stand truly vertical, not square to the road, as a level reference.
@@ -59,13 +61,15 @@ Steps 1 to 4 are built, plus the camera views. Step 5 (simple scenery and polish
 - All calculations, simulation code and saved data use SI units (m, s, m/s, W, N). Saved field names carry the unit, for example `distance_m`.
 - Miles, mph, feet, km and km/h exist only for display. Convert only through `Units` (`scripts/units.gd`), at the moment of showing a value.
 
-## Track
-- Closed circle, rail length L = 1609.344 m (1 mile), one sine period per lap.
+## Tracks
+- Every track is a closed circle in plan view, radius about 256 m, rail length L = 1609.344 m (1 mile).
 - `s` = distance along the rail within the lap, `sin_slope = dz/ds`.
-- `sin_slope(s) = 0.05 * cos(2*PI*s/L)` (max grade 5%)
-- `height(s) = (0.05*L/(2*PI)) * sin(2*PI*s/L)` (about +/-12.8 m, 25.6 m climb per lap)
-- Plan view is a circle of radius about 256 m. Physics uses `s` only, never positions measured from the mesh. Place the bike with `progress_ratio = s / L`.
-- Store track definitions as data so more tracks can be added without new code.
+- Physics uses `s` only, never positions measured from the mesh. Place the bike with `progress_ratio = s / L`.
+- **Grade** means rise / horizontal distance (20% = 20 m up per 100 m horizontal). Always show grades this way. It is not `sin_slope`: 20% is `sin_slope` 0.196. Convert with `TrackData.grade_from_sin` and `sin_from_grade`.
+- **No track may exceed a 20% grade** (`TrackData.MAX_GRADE`). `TrackLibrary` refuses steeper tracks. This is a comfort limit: with F_max = 300 N the bike can start from rest on up to about 37%, but at 20% and 200 W it climbs at only 1.2 m/s.
+- Shapes are scripts that extend `TrackData`; a track is a `.tres` file using one of them, so more tracks of the same shape need no new code.
+  - `SineTrack`: `sin_slope(s) = A * cos(2*PI*s/L)`, `height(s) = (A*L/(2*PI)) * sin(2*PI*s/L)`. Rolling Mile has A = 0.05 (about +/-12.8 m, 25.6 m climb per lap); Flat Mile has A = 0.
+  - `GaussianTrack`: `height(s) = H * exp(-(s - L/2)^2 / (2*w^2))`, steepest at distance w from the top. Climb Mile has a 20% steepest grade and w = 180 m, so H = 58.2 m.
 
 ## Physics
 Point mass on a rail. State: total distance `s` and speed `v`.
@@ -98,10 +102,10 @@ ds/dt = v
 ## Code structure
 - Power input sits behind a small interface (`PowerSource`: `get_power()`, `is_connected_to_sensor()`), with a keyboard implementation now and Bluetooth later.
 - Separate scripts for physics, track data, statistics, storage and each screen. `main.gd` switches screens and keeps only one loaded.
-- Tracks are `.tres` files in `tracks/` (`TrackData`). Never change a track's `id` once rides are saved, because it names the history file.
+- Tracks are `.tres` files in `tracks/`. Never change a track's `id` once rides are saved, because it names the history file.
 
 ## Acceptance test
-Write a headless test of the physics. At a constant 200 W, no brake, from rest:
+Write a headless test of the physics. On Rolling Mile at a constant 200 W, no brake, from rest:
 - Lap 1: 200.83 s
 - Lap 2 and lap 3: 197.08 s each
 

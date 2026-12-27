@@ -15,7 +15,7 @@ func _run() -> void:
 	print("Rider framing (0 = top of screen, 1 = bottom)")
 	for view: FollowCamera.View in [FollowCamera.View.CHASE, FollowCamera.View.CLOSE]:
 		_camera.view = view
-		for grade: float in [0.0, 0.05, -0.05, 0.15, -0.15]:
+		for grade: float in [0.0, 0.05, -0.05, 0.196, -0.196]:
 			_camera.follow(_rider(grade))
 			var top := 1.0
 			var bottom := 0.0
