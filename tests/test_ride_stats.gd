@@ -16,6 +16,7 @@ func _initialize() -> void:
 	_test_storage()
 	_test_settings()
 	_test_units()
+	_test_power_history()
 	_clean_up()
 	print("PASS" if _failures == 0 else "FAIL: %d check(s)" % _failures)
 	quit(0 if _failures == 0 else 1)
@@ -127,9 +128,12 @@ func _test_settings() -> void:
 	_check(not settings.metric and not settings.exclude_zero_power, "defaults: miles, with zeros")
 	settings.metric = true
 	settings.exclude_zero_power = true
+	_check(settings.power_history_s == 600.0, "power history is 10 minutes by default")
+	settings.power_history_s = 300.0
 	settings.save()
 	settings = GameSettings.new(path)
-	_check(settings.metric and settings.exclude_zero_power, "options are remembered")
+	_check(settings.metric and settings.exclude_zero_power and settings.power_history_s == 300.0,
+			"options are remembered")
 
 
 func _test_units() -> void:
@@ -141,3 +145,22 @@ func _test_units() -> void:
 	_check(Units.lap_time(200.831) == "3:20.83", "lap time format")
 	_check(Units.lap_time(59.999) == "1:00.00", "rounding carries into minutes")
 	_check(Units.lap_time(INF) == "--", "missing time")
+
+
+func _test_power_history() -> void:
+	print("Power history")
+	var history := PowerHistory.new(600.0)
+	_check(history.averages().is_empty(), "empty at first")
+	for tick in 120 * 25:
+		history.add_tick(200.0 if tick < 120 * 15 else 100.0, DT)
+	var slots := history.averages()
+	_check(slots.size() == 3, "25 s fills 3 slots of 10 s")
+	_near(slots[0], 200.0, 1e-6, "first slot (W)")
+	_near(slots[1], 150.0, 1e-6, "slot with a change is averaged (W)")
+	_near(slots[2], 100.0, 1e-6, "current slot (W)")
+	for tick in 120 * 700:
+		history.add_tick(300.0, DT)
+	slots = history.averages()
+	_check(slots.size() <= PowerHistory.SLOTS and slots.size() >= PowerHistory.SLOTS - 1,
+			"keeps only the last 10 minutes")
+	_near(slots[0], 300.0, 1e-6, "older power is gone (W)")

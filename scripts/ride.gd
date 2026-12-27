@@ -15,6 +15,7 @@ const VIEW_KEYS: Dictionary[Key, FollowCamera.View] = {
 
 var physics: BikePhysics
 var stats: RideStats
+var power_history: PowerHistory
 var storage := RideStorage.new()
 var settings := GameSettings.new()
 
@@ -34,9 +35,10 @@ var _saved := false
 func _ready() -> void:
 	physics = BikePhysics.new(track)
 	stats = RideStats.new(track.length)
+	power_history = PowerHistory.new(settings.power_history_s)
 	_best_lap = RideStorage.best_lap(storage.load_rides(track.id))
 	_track_view.build(track)
-	_hud.setup(settings, track)
+	_hud.setup(settings, track, power_history)
 	$LeaveDialog.leave_confirmed.connect(end_ride)
 
 
@@ -46,6 +48,8 @@ func _physics_process(delta: float) -> void:
 	var brake := BRAKE_FORCE if Input.is_key_pressed(KEY_SPACE) else 0.0
 	physics.step(power, brake, delta)
 	stats.add_tick(_previous_s, physics.s, power, delta)
+	if stats.started:
+		power_history.add_tick(power, delta)
 
 
 func _process(delta: float) -> void:

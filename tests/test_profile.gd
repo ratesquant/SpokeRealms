@@ -8,6 +8,7 @@ var _failures := 0
 func _initialize() -> void:
 	_test_scaling()
 	_test_progress()
+	_test_power_scale()
 	print("PASS" if _failures == 0 else "FAIL: %d check(s)" % _failures)
 	quit(0 if _failures == 0 else 1)
 
@@ -48,9 +49,10 @@ func _test_scaling() -> void:
 		var fits := true
 		for point in ProfileCell.make_outline(track):
 			# Inside the hexagon, measured from its center, with room for the dot.
-			var at := (point - ProfileCell.AREA / 2.0).abs()
+			var in_cell := point + Vector2((HudCell.SIZE.x - GraphCell.AREA.x) / 2.0, GraphCell.AREA_TOP)
+			var at := (in_cell - HudCell.SIZE / 2.0).abs()
 			var half_width := HudCell.SIZE.x / 2.0 - at.y / sqrt(3.0)
-			fits = fits and at.y + 6.0 < HudCell.SIZE.y / 2.0 and at.x + 6.0 < half_width
+			fits = fits and at.y + 6.0 < HudCell.SIZE.y / 2.0 and at.x < half_width
 		_check(fits, "%s fits in the hexagon" % track.display_name)
 
 
@@ -58,7 +60,8 @@ func _test_progress() -> void:
 	print("Progress")
 	var track: TrackData = load("res://tracks/climb_mile.tres")
 	var hud: Node = load("res://scripts/hud.gd").new()
-	hud.setup(GameSettings.new("user://no_such_settings.json"), track)
+	hud.setup(GameSettings.new("user://no_such_settings.json"), track,
+			PowerHistory.new(600.0))
 	var cell: ProfileCell = hud._profile
 	var width := ProfileCell.AREA.x
 	for share: float in [0.0, 0.25, 0.5, 0.99]:
@@ -71,6 +74,20 @@ func _test_progress() -> void:
 	for point in cell._outline:
 		top = minf(top, point.y)
 	_check(absf(cell._dot.position.y - top) < 0.01, "point is on the summit at half a lap")
+	_check(cell._number.text == "0.50", "0.50 mi to go at half a lap")
 	hud.show_motion(0.0, 0.0, 0.0, 1.01 * track.length)
+	_check(cell._number.text == "0.99", "distance to go starts again after a lap")
 	_check(absf(cell._done_clip.size.x - 0.01 * width) < 0.01, "gray again after a full lap")
 	hud.free()
+
+
+func _test_power_scale() -> void:
+	print("Power graph")
+	var top := GraphCell.AREA.y
+	_check(PowerCell.bar_height(0.0) == 0.0 and PowerCell.bar_height(1000.0) == top,
+			"0 W is empty, 1000 W is full")
+	_check(PowerCell.bar_height(1500.0) == top, "more than 1000 W is capped")
+	var low := PowerCell.bar_height(150.0)
+	var high := PowerCell.bar_height(250.0)
+	_check(high - low > 3.5 and high < 0.6 * top,
+			"150 W is %.1f px, 250 W is %.1f px, with room for sprints" % [low, high])

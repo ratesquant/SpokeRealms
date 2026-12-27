@@ -4,6 +4,7 @@ extends RefCounted
 
 var metric := false              # km and km/h instead of miles and mph
 var exclude_zero_power := false  # leave coasting out of the average power
+var power_history_s := 600.0     # length of the power graph; no menu for it yet
 
 var _path: String
 
@@ -13,10 +14,16 @@ func _init(path: String = "user://settings.json") -> void:
 	var saved := JsonFile.read(_path)
 	metric = saved.get("metric", false) == true
 	exclude_zero_power = saved.get("exclude_zero_power", false) == true
+	var window: Variant = saved.get("power_history_s")
+	if window is float:  # all JSON numbers load as float
+		power_history_s = clampf(window, 60.0, 7200.0)
 
 
 func save() -> void:
-	var error := JsonFile.write(_path,
-			{"metric": metric, "exclude_zero_power": exclude_zero_power})
+	var error := JsonFile.write(_path, {
+		"metric": metric,
+		"exclude_zero_power": exclude_zero_power,
+		"power_history_s": power_history_s,
+	})
 	if error != OK:
 		push_error("Could not save settings: %s" % error_string(error))

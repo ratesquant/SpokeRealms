@@ -10,10 +10,11 @@ const TIME_SIZE := 20        # lap times are longer than the other numbers
 var _settings: GameSettings
 var _cells: Dictionary[String, HudCell] = {}
 var _profile: ProfileCell
+var _power_graph: PowerCell
 var _lap_length := 0.0       # m
 
 
-func setup(settings: GameSettings, track: TrackData) -> void:
+func setup(settings: GameSettings, track: TrackData, power_history: PowerHistory) -> void:
 	_settings = settings
 	_lap_length = track.length
 	var left := _add_cluster(Control.PRESET_TOP_LEFT)
@@ -29,8 +30,10 @@ func setup(settings: GameSettings, track: TrackData) -> void:
 	_add_cell(right, 1, 0, "time", _time_cell("lap time"))
 	_add_cell(right, 2, 0, "last", _time_cell("last lap"))
 	_add_cell(right, 1, 1, "best", _time_cell("best lap", HexTheme.YELLOW))
-	_profile = ProfileCell.new(track)
+	_profile = ProfileCell.new(track, Units.distance_name(settings.metric))
 	_place(right, 2, 1, _profile)
+	_power_graph = PowerCell.new(power_history)
+	_place(right, 2, 2, _power_graph)
 
 
 func show_motion(power: float, speed: float, sin_slope: float, distance: float) -> void:
@@ -38,7 +41,10 @@ func show_motion(power: float, speed: float, sin_slope: float, distance: float) 
 	_cells["speed"].set_number("%.1f" % Units.speed(speed, _settings.metric))
 	_cells["grade"].set_number(Units.grade_text(sin_slope))
 	_cells["distance"].set_number("%.2f" % Units.distance(distance, _settings.metric))
-	_profile.show_position(fmod(distance, _lap_length) / _lap_length)
+	var in_lap := fmod(distance, _lap_length)
+	_profile.show_position(in_lap / _lap_length)
+	_profile.set_number("%.2f" % Units.distance(_lap_length - in_lap, _settings.metric))
+	_power_graph.show_power(power)
 	_cells["fps"].set_number("%.0f" % Engine.get_frames_per_second())
 
 

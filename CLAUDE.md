@@ -22,7 +22,7 @@ All five steps of the first test version are built.
   - `test_ride_stats`: laps, averages, saved files, settings, units
   - `test_screens`: goes through every screen, including leaving a ride
   - `test_camera`: rider framing and level horizon
-  - `test_profile`: road profile scaling, progress and lap reset
+  - `test_profile`: road profile scaling, progress and lap reset, power graph scale
   - `test_scenery`: scenery stays off the road and never moves between rides, bike size, leg movement
 - After adding a script with `class_name`, run Godot once with `--headless --import` so the class is found. Commit the `.uid` files.
 - Tests must never touch real ride history: give `RideStorage` and `GameSettings` a temporary path.
@@ -31,7 +31,7 @@ All five steps of the first test version are built.
 1. **Track selection** (first screen): tabs across the top ("Flat", "Rolling", "Climbs"). Each tab shows a grid of hexagon track tiles. Tracks: "Flat Mile", "Rolling Mile" and "Climb Mile". A tab without tracks says "Coming soon". Back returns to the last tab. "Settings" button at the top right.
 2. **Settings**: units (miles and mph, or km and km/h) and average power (include or leave out zero power). Saved right away.
 3. **Track details** (opens on clicking a tile): name, length, max grade, total climb, elevation profile, best lap, best standing-start lap, ride history, "Ride" and "Back" buttons.
-4. **Ride**: 3D view with a follow camera. HUD shows power (W), speed, grade (%), distance, average power, lap number, current lap time, last lap, best lap, road profile, and FPS (for testing). The best first lap is only on the details screen. **No buttons during the ride.** Esc pauses and asks whether to leave. Leaving saves the ride and returns to details. Closing the window also saves.
+4. **Ride**: 3D view with a follow camera. HUD shows power (W), speed, grade (%), distance, average power, lap number, current lap time, last lap, best lap, road profile with distance to go in the lap, power history with current power, and FPS (for testing). The best first lap is only on the details screen. **No buttons during the ride.** Esc pauses and asks whether to leave. Leaving saves the ride and returns to details. Closing the window also saves.
 
 ## Visual style
 - Hexagons with a **flat side on top** (flat-topped) for tiles, buttons and HUD panels. Drawn by `HexStyleBox`; colors and button looks are in `HexTheme`.
@@ -44,6 +44,8 @@ All five steps of the first test version are built.
   - Dark gray `#2B2F33` (text on light, road)
 - Ride HUD: semi-transparent dark gray regular hexagons on a hex grid with a gap, in both top corners so the road stays clear. Bold numbers with the unit in small text below (`HudCell`).
 - Road profile hexagon (`ProfileCell`): teal behind the rider, gray ahead, orange point at the rider; gray again at the start of each lap. Its height is `sqrt(max grade / 20%)` of the space, so flat roads look flat and steep tracks look taller, whatever the climb in meters.
+- Power history hexagon (`PowerCell`): the last 10 minutes in 60 slots of average power, newest on the right, zeros included. Height is `sqrt(power / 1000 W)`, capped at 1000 W, so 150 to 250 W stays readable and sprints still fit. The length is `power_history_s` in `user://settings.json`; it has no menu yet. The plain power number is kept too until we decide which is better.
+- Power is always shown in watts.
 - HUD font: DejaVu Sans Bold 2.37 in `fonts/`, a free look-alike of Verdana (which is not free to ship). Its digits all have the same width, so numbers do not jitter. `fonts/DejaVu-LICENSE.txt` must be included with every copy of the game.
 - Simple low-poly models, built in code with `LowPoly`: flat-shaded, vertex-colored, one mesh and one draw call per object type. Use MultiMeshInstance3D for repeated objects.
 - Scenery (`scenery.gd`): trees, rocks and houses, placed randomly but always the same for a track. Each track sets the amounts in its `.tres` file. Nothing stands closer than 9 m to the road's centre line.
