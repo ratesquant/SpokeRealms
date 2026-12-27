@@ -99,7 +99,7 @@ func _test_bike() -> void:
 	for i in 200:
 		bike.animate(8.0, 200.0, 0.01)
 		for side in 2:
-			var foot := bike.pedal_position(side)
+			var foot := bike.ankle_position(side)
 			var knee := bike.knee_position(side)
 			var hip := Vector3(foot.x, BikeModel.HIP.y, BikeModel.HIP.z)
 			worst = maxf(worst, absf(hip.distance_to(knee) - BikeModel.THIGH))
