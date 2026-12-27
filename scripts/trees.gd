@@ -65,8 +65,10 @@ func _plant_row(track: TrackData, view: TrackView, side: float) -> void:
 	var s := START_CLEARANCE + _random.randf() * track.roadside_tree_spacing
 	while s < track.length - START_CLEARANCE:
 		var offset := TrackView.ROAD_HALF_WIDTH + FROM_ROAD + _random.randf() * DEPTH
-		if gaps.get_noise_1d(s) > -0.12:
-			_plant(view.ground_at(s / track.length * TrackView.SAMPLES, side * offset),
+		var sample := s / track.length * TrackView.SAMPLES
+		if gaps.get_noise_1d(s) > -0.12 \
+				and view.distance_to_bridge(sample) > TrackView.BRIDGE_SPACE:
+			_plant(view.ground_at(sample, side * offset),
 					_random.randf_range(sizes.x, sizes.y))
 		s += track.roadside_tree_spacing * _random.randf_range(0.6, 1.4)
 

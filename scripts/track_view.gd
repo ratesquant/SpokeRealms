@@ -12,7 +12,13 @@ const OUTER_BLEND := 450.0   # m outside the road where the ground is level
 const DASH_EVERY := 2        # samples
 const POST_EVERY := 16       # samples
 
-const GROUND_COLOR := Color("5f9e6e")
+## Distances from the road's centre line, in m, of the rows of points of the ground mesh.
+const GROUND_ROWS: Array[float] = [ROAD_HALF_WIDTH + ROAD_EDGE, 9.0, 13.0, 18.0, 24.0, 31.0,
+		39.0, 48.0, 59.0, 72.0, 88.0, 107.0, 130.0, 158.0, 192.0, 226.0]
+const OUTER_ROWS: Array[float] = [270.0, 330.0, 400.0, 480.0, 580.0, 700.0, 850.0, 1050.0,
+		1400.0, 2000.0, 2700.0, 6000.0]
+
+const BRIDGE_SPACE := 20.0   # m along the road without trees or houses, from the bridge
 const POST_COLOR := Color("f07d2e")
 
 var radius := 0.0
@@ -21,23 +27,59 @@ var _angles := PackedFloat64Array()
 var _heights := PackedFloat64Array()
 var _slopes := PackedFloat64Array()
 var _ground_offsets: Array[float] = []
+var _hills: Hills
+var _bridge_sample := -1     # -1 without a bridge
 
 
 func build(track: TrackData) -> void:
 	_sample(track)
 	_build_curve(track.length / SAMPLES)
 	_add_road(track)
-	# Rings under the road edges give the ground the same shading as the road there.
-	var edge := ROAD_HALF_WIDTH + ROAD_EDGE
-	_ground_offsets = [-radius, -0.85 * radius, -0.7 * radius, -0.55 * radius,
-			-0.4 * radius, -0.25 * radius, -0.12 * radius, -FLAT_NEAR_ROAD, -edge, edge, FLAT_NEAR_ROAD,
-			30.0, 60.0, 110.0, 170.0, 240.0, 310.0, 380.0, OUTER_BLEND, 6000.0]
-	_add_mesh(_ring_mesh(_ground_offsets, _ground_height), _material(GROUND_COLOR))
+	_add_ground(track)
+	_add_bridge()
 	_add_posts()
 	_add_start_gate()
 	var scenery := Scenery.new()
 	add_child(scenery)
 	scenery.build(track, self)
+
+
+func _add_ground(track: TrackData) -> void:
+	_hills = Hills.new(track)
+	if track.bridge_at >= 0.0:
+		_bridge_sample = roundi(track.bridge_at * SAMPLES) % SAMPLES
+	_ground_offsets = [-radius]
+	for i in range(GROUND_ROWS.size() - 1, -1, -1):
+		_ground_offsets.append(-GROUND_ROWS[i])
+	_ground_offsets.append_array(GROUND_ROWS)
+	_ground_offsets.append_array(OUTER_ROWS)
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://shaders/ground.gdshader")
+	RoadSurface.set_grass(material)
+	_add_mesh(_ring_mesh(_ground_offsets, _ground_height), material).cast_shadow = \
+			GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _add_bridge() -> void:
+	if _bridge_sample < 0:
+		return
+	var bridge := Bridge.new()
+	bridge.build()
+	bridge.transform = Transform3D(Basis(Vector3.UP, _angles[_bridge_sample]),
+			_point(_bridge_sample, 0.0, _heights[_bridge_sample]))
+	add_child(bridge)
+
+
+## Metres along the road from the bridge, INF if there is none.
+func distance_to_bridge(sample: float) -> float:
+	if _bridge_sample < 0:
+		return INF
+	var apart := absf(sample - _bridge_sample)
+	return minf(apart, SAMPLES - apart) * TAU * radius / SAMPLES
+
+
+func is_under_bridge(sample: float) -> bool:
+	return distance_to_bridge(sample) < Bridge.HALF_DEPTH + 0.5
 
 
 ## Point on the ground mesh beside sample i. Negative offsets are inside the loop.
@@ -59,8 +101,18 @@ func ground_at(sample: float, offset: float) -> Vector3:
 ## Heights fade to zero away from the road, so the hills blend into flat ground.
 func _ground_height(i: int, offset: float) -> float:
 	var blend_end := OUTER_BLEND if offset > 0.0 else radius
-	return _heights[i] * (1.0 - smoothstep(FLAT_NEAR_ROAD, blend_end, absf(offset))) \
-			- GROUND_DROP
+	var away := absf(offset)
+	var place := _point(i, offset, 0.0)
+	var ground := _heights[i] * (1.0 - smoothstep(FLAT_NEAR_ROAD, blend_end, away)) \
+			+ _hills.height(Vector2(place.x, place.z), offset)
+	# Slopes up to the deck on both sides of the bridge.
+	var from_bridge := distance_to_bridge(i)
+	if from_bridge < 26.0:
+		var share := smoothstep(Hills.FROM_ROAD, 18.0, away) * (1.0 - smoothstep(35.0, 100.0, away)) \
+				* (1.0 - smoothstep(4.0, 26.0, from_bridge))
+		var deck := _heights[_bridge_sample] + Bridge.DECK - 0.1
+		ground = lerpf(ground, maxf(ground, deck), share)
+	return ground - GROUND_DROP
 
 
 ## Walks the rail, adding up horizontal distance, so the plan view is a circle
@@ -167,7 +219,7 @@ func _add_road(track: TrackData) -> void:
 	var mesh := _ring_mesh([-edge, edge],
 			func(i: int, _offset: float) -> float: return _heights[i], lap_length)
 	var road_material := RoadSurface.create(track.road_texture, lap_length,
-			lap_length * DASH_EVERY / SAMPLES, ROAD_HALF_WIDTH, GROUND_COLOR)
+			lap_length * DASH_EVERY / SAMPLES, ROAD_HALF_WIDTH)
 	_add_mesh(mesh, road_material).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 

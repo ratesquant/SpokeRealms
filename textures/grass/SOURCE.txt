@@ -1,0 +1,4 @@
+color.jpg: Grass004 from ambientCG, 1K JPG, https://ambientcg.com/view?id=Grass004
+tuft.png: made by tools/make_grass_tuft.gd from Foliage001 from ambientCG, 1K JPG,
+https://ambientcg.com/view?id=Foliage001
+License of both: CC0 1.0 (free for any use, no credit needed)

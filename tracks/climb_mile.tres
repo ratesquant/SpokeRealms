@@ -16,3 +16,5 @@ rock_count = 130
 house_count = 3
 road_texture = "asphalt_020l"
 cloud_amount = 0.6
+hill_height = 20.0
+bridge_at = 0.12

@@ -32,14 +32,19 @@ func build(track: TrackData, view: TrackView) -> void:
 	for i in track.rock_count:
 		_place(view, "rock", _random.randf_range(0.5, 1.6))
 	_show("pine", _pine_mesh())
+	var by_the_road: Array[Transform3D] = []
 	if track.roadside_tree_spacing > 0.0:
 		var trees := Trees.new()
 		add_child(trees)
 		trees.build(track, view, placed["leafy"])
+		by_the_road = trees.placed
 	else:
 		_show("leafy", _leafy_mesh())
 	_show("rock", _rock_mesh())
 	_show("house", _house_mesh())
+	var roadside := Roadside.new()
+	add_child(roadside)
+	roadside.build(track, view, by_the_road)
 
 
 func _place(view: TrackView, kind: String, size: float) -> void:
@@ -49,8 +54,9 @@ func _place(view: TrackView, kind: String, size: float) -> void:
 		var offset := lerpf(ROAD_CLEARANCE, OUTER_REACH, spread)
 		if _random.randf() < 0.5:
 			offset = -lerpf(ROAD_CLEARANCE, 0.9 * view.radius, spread)
-		var point := view.ground_point(_random.randi_range(0, TrackView.SAMPLES - 1), offset)
-		if _is_near_house(point):
+		var i := _random.randi_range(0, TrackView.SAMPLES - 1)
+		var point := view.ground_point(i, offset)
+		if _is_near_house(point) or view.distance_to_bridge(i) < TrackView.BRIDGE_SPACE:
 			continue
 		var turn := Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * size)
 		placed[kind].append(Transform3D(turn, point))
@@ -62,7 +68,7 @@ func _place_house(view: TrackView) -> void:
 		var i := _random.randi_range(0, TrackView.SAMPLES - 1)
 		var side := 1.0 if _random.randf() < 0.5 else -1.0
 		var point := view.ground_point(i, side * _random.randf_range(20.0, 45.0))
-		if _is_near_house(point):
+		if _is_near_house(point) or view.distance_to_bridge(i) < 1.5 * TrackView.BRIDGE_SPACE:
 			continue
 		# The door is on the house's -Z side; turn it to the road.
 		var to_road := view.ground_point(i, 0.0) - point

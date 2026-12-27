@@ -6,7 +6,7 @@ shader_type spatial;
 uniform sampler2D color_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normal_map : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D roughness_map : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform vec3 ground_color : source_color;
+#include "res://shaders/grass.gdshaderinc"
 uniform float lap_length = 1609.344;
 uniform float tile_size = 2.5;       // metres covered by one copy of the texture
 uniform float brightness = 1.0;
@@ -18,6 +18,12 @@ const float DASH_LENGTH = 2.0;
 const float START_LINE = 0.6;
 const vec3 PAINT = vec3(0.72, 0.73, 0.72);
 const vec3 GRAVEL = vec3(0.24, 0.21, 0.17);
+
+varying vec2 world_at;
+
+void vertex() {
+	world_at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+}
 
 float hash(ivec2 cell) {
 	uint n = uint(cell.x + 4096) * 1597334677u ^ uint(cell.y) * 3812015801u;
@@ -80,11 +86,11 @@ void fragment() {
 	float gravel = smoothstep(-0.05, 0.1, across - half_width + ragged);
 	float grass = smoothstep(0.2, 0.42, across - half_width + 1.6 * ragged);
 	color = mix(color, GRAVEL * (0.25 + 0.85 * stones) * mix(0.8, 1.2, noise(at, 0.3)), gravel);
-	color = mix(color, ground_color, grass);
+	color = mix(color, grass_color(world_at), grass);
 
 	ALBEDO = color;
 	NORMAL_MAP = normal;
 	NORMAL_MAP_DEPTH = 1.0 - grass;
 	ROUGHNESS = mix(rough, 1.0, max(gravel, grass));
-	SPECULAR = 0.35 * (1.0 - grass) + 0.5 * grass;
+	SPECULAR = 0.35 * (1.0 - grass);
 }

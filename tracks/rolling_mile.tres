@@ -13,3 +13,5 @@ road_texture = "asphalt_031"
 cloud_amount = 0.4
 roadside_tree_spacing = 12.0
 roadside_tree = "island"
+hill_height = 18.0
+bridge_at = 0.75

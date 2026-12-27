@@ -15,18 +15,24 @@ const TEXTURES: Dictionary[String, Dictionary] = {
 
 
 static func create(texture: String, lap_length: float, dash_spacing: float,
-		half_width: float, ground: Color) -> ShaderMaterial:
+		half_width: float) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
 	var parameters: Dictionary[String, Variant] = {
 		"lap_length": lap_length,
 		"dash_spacing": dash_spacing,
 		"half_width": half_width,
-		"ground_color": ground,
 	}
 	parameters.merge(TEXTURES[texture])
 	for map: String in ["color", "normal", "roughness"]:  # only this track's maps are loaded
 		parameters[map + "_map"] = load("%s/%s/%s.jpg" % [FOLDER, texture, map])
 	for key in parameters:
 		material.set_shader_parameter(key, parameters[key])
+	set_grass(material)
 	return material
+
+
+## For every shader that includes grass.gdshaderinc.
+static func set_grass(material: ShaderMaterial) -> void:
+	material.set_shader_parameter("grass_map", preload("res://textures/grass/color.jpg"))
+	material.set_shader_parameter("variation_map", Clouds.NOISE)
