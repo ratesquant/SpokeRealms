@@ -139,7 +139,10 @@ func _add_posts() -> void:
 	var poses: Array[Transform3D] = []
 	for i in range(0, SAMPLES, POST_EVERY):
 		for side: float in [-1.0, 1.0]:
-			poses.append(_pose(i, side * (ROAD_HALF_WIDTH + 0.5), 0.5))
+			var pose := _pose(i, side * (ROAD_HALF_WIDTH + 0.5), 0.5)
+			# Truly vertical, not square to the road: this helps show the grade.
+			pose.basis = Basis(Vector3.UP, _angles[i])
+			poses.append(pose)
 	_add_multimesh(Vector3(0.12, 1.0, 0.12), POST_COLOR, poses)
 
 

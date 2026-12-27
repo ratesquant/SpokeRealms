@@ -1,0 +1,119 @@
+class_name TrackSelectionScreen
+extends MarginContainer
+## First screen: tabs by track type, each with a grid of hexagon tiles.
+
+signal track_selected(track: TrackData)
+signal settings_pressed
+
+const TILE_SIZE := Vector2(254, 220)
+const TILE_COLUMNS := 4
+
+var _tracks: Array[TrackData]
+var _storage: RideStorage
+var _settings: GameSettings
+var _content: CenterContainer
+var _tabs: Dictionary[String, Button] = {}
+
+
+func _init(tracks: Array[TrackData], storage: RideStorage, settings: GameSettings) -> void:
+	_tracks = tracks
+	_storage = storage
+	_settings = settings
+
+
+func _ready() -> void:
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 18)
+	add_child(page)
+
+	var header := HBoxContainer.new()
+	page.add_child(header)
+	var titles := VBoxContainer.new()
+	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	titles.add_child(HexTheme.make_label("SpokeRealms", 40))
+	titles.add_child(HexTheme.make_label("Choose your realm. Ride your route. Beat your record.", 16))
+	header.add_child(titles)
+	var settings_button := HexTheme.make_button(
+			"Settings", HexTheme.SECONDARY, settings_pressed.emit)
+	settings_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	header.add_child(settings_button)
+
+	var tab_row := HBoxContainer.new()
+	tab_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	tab_row.add_theme_constant_override("separation", 10)
+	page.add_child(tab_row)
+	var group := ButtonGroup.new()
+	for category in TrackLibrary.CATEGORIES:
+		var tab := HexTheme.make_button(category, HexTheme.CHOICE, _show_category.bind(category))
+		tab.toggle_mode = true
+		tab.button_group = group
+		tab.custom_minimum_size.x = 170
+		tab_row.add_child(tab)
+		_tabs[category] = tab
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page.add_child(scroll)
+	_content = CenterContainer.new()
+	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_content)
+
+	_show_category(_first_category())
+
+
+## The first tab that has a track in it.
+func _first_category() -> String:
+	for category in TrackLibrary.CATEGORIES:
+		for track in _tracks:
+			if track.category == category:
+				return category
+	return TrackLibrary.CATEGORIES[0]
+
+
+func _show_category(category: String) -> void:
+	_tabs[category].set_pressed_no_signal(true)
+	for child in _content.get_children():
+		_content.remove_child(child)
+		child.queue_free()
+	var grid := GridContainer.new()
+	grid.columns = TILE_COLUMNS
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
+	for track in _tracks:
+		if track.category == category:
+			grid.add_child(_make_tile(track))
+	if grid.get_child_count() > 0:
+		_content.add_child(grid)
+	else:
+		grid.free()
+		_content.add_child(HexTheme.make_label("Coming soon", 28))
+
+
+func _make_tile(track: TrackData) -> Button:
+	var tile := HexTheme.make_button("", HexTheme.TILE, track_selected.emit.bind(track))
+	tile.custom_minimum_size = TILE_SIZE
+	tile.accessibility_name = track.display_name
+	var column := VBoxContainer.new()
+	column.set_anchors_preset(Control.PRESET_FULL_RECT)
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.add_child(column)
+
+	column.add_child(_tile_label(track.display_name, 24))
+	var profile := ElevationProfile.new(track, _settings.metric, false)
+	profile.line = HexTheme.DARK_TEAL
+	profile.custom_minimum_size = Vector2(150, 48)
+	profile.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(profile)
+	column.add_child(_tile_label(Units.distance_text(track.length, _settings.metric), 17))
+	var best := RideStorage.best_lap(_storage.load_rides(track.id))
+	column.add_child(_tile_label("Best lap: %s" % Units.lap_time(best), 15))
+	return tile
+
+
+func _tile_label(text: String, font_size: int) -> Label:
+	var label := HexTheme.make_label(text, font_size, HexTheme.DARK_GRAY)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return label

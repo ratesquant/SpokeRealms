@@ -3,23 +3,39 @@
 ## What this is
 A free, single-player, offline cycling game. The rider's power moves a bike along a fixed rail. The user picks a track and rides it (like choosing a course in a racing game). No open world: only one track is loaded at a time. It must be light on the computer.
 
-- Engine: Godot 4, Mobile renderer, GDScript. An empty project already exists.
-- Targets: Windows first, then macOS and iPad. Support mouse and touch.
-- Frame cap: 60 fps.
+- Engine: Godot 4.8, Mobile renderer, GDScript.
+- Targets: Windows first, then macOS and iPad.
+- Frame cap: 60 fps. Reference PC: NVIDIA GT 1030, which holds 60 fps.
 - Later (not now): Bluetooth power meter (service 0x1818, characteristic 0x2A63) and heart rate strap (0x180D, 0x2A37).
 
 ## Scope of this first test version
-One circular track, keyboard power, a track selection screen, a track details screen and saved ride history.
+One circular track, keyboard power, track selection, track details and settings screens, and saved ride history.
+
+## Status
+Steps 1 to 4 are built, plus the camera views. Step 5 (simple scenery and polish) is next.
+
+## Running and testing
+- `play.bat` starts the game. It expects the Godot folder next to this one; the path is at the top of the file.
+- Run each test with `Godot_v4.8-stable_win64_console.exe --headless --path <project> --script res://tests/<name>.gd`. Exit code 0 means pass.
+  - `test_physics`: lap times, no rolling back, braking
+  - `test_track`: visible rail matches the physics, keyboard power
+  - `test_ride_stats`: laps, averages, saved files, settings, units
+  - `test_screens`: goes through every screen, including leaving a ride
+  - `test_camera`: rider framing and level horizon
+- After adding a script with `class_name`, run Godot once with `--headless --import` so the class is found. Commit the `.uid` files.
+- Tests must never touch real ride history: give `RideStorage` and `GameSettings` a temporary path.
 
 ## Screens
-1. **Track selection**: tabs across the top ("Flat", "Rolling", "Climbs"). Each tab shows a grid of hexagon track tiles. For now there is one track, under "Rolling". Other tabs say "Coming soon".
-2. **Track details** (opens on clicking a tile): name, length, max grade, total climb, elevation profile, best lap, best standing-start lap, ride history, "Ride" and "Back" buttons.
-3. **Ride**: 3D view with a follow camera. HUD shows power (W), speed (mph), grade (%), current lap time, last lap, best lap, lap number, distance (miles). "End ride" button (Esc) saves and returns to details.
+1. **Track selection** (first screen): tabs across the top ("Flat", "Rolling", "Climbs"). Each tab shows a grid of hexagon track tiles. For now there is one track, "Rolling Mile", under "Rolling". Other tabs say "Coming soon". "Settings" button at the top right.
+2. **Settings**: units (miles and mph, or km and km/h) and average power (include or leave out zero power). Saved right away.
+3. **Track details** (opens on clicking a tile): name, length, max grade, total climb, elevation profile, best lap, best standing-start lap, ride history, "Ride" and "Back" buttons.
+4. **Ride**: 3D view with a follow camera. HUD shows power (W), speed, grade (%), distance, average power, lap number, current lap time, last lap, best lap, best first lap. **No buttons during the ride.** Esc pauses and asks whether to leave. Leaving saves the ride and returns to details. Closing the window also saves.
 
 ## Visual style
-- Hexagons with a **flat side on top** (flat-topped) for tiles, buttons and HUD panels.
+- Hexagons with a **flat side on top** (flat-topped) for tiles, buttons and HUD panels. Drawn by `HexStyleBox`; colors and button looks are in `HexTheme`.
 - Teal is dominant. Suggested colors (adjustable):
-  - Teal `#0F8B8D` (backgrounds, main panels)
+  - Teal `#0F8B8D` (backgrounds)
+  - Dark teal `#0A5C5E` (panels and secondary buttons, so light text is easy to read)
   - Yellow `#F2C14E` (highlights, best times)
   - Orange `#F07D2E` (primary buttons, selection)
   - Light gray `#E6E8EA` (text on dark, cards)
@@ -27,9 +43,21 @@ One circular track, keyboard power, a track selection screen, a track details sc
 - Simple low-poly scenery. A box is fine for the bike at first. Use MultiMeshInstance3D for repeated objects.
 
 ## Controls
+- Riding is keyboard only. Touch is for menus: selecting a track, starting and ending a ride. Ending a ride by touch still needs a design, since the ride has no buttons.
 - Up / Down: power +10 / -10 W (holding repeats). Range 0 to 1000 W, starts at 0.
 - Space (hold): brake, 200 N.
-- Esc: end ride.
+- 1 / 2 / 3: camera view (a touch menu may come later).
+- Esc: pause and ask to leave the ride. Esc again resumes.
+
+## Camera
+- Views: 1 = behind and above the rider (default), 2 = closer, 3 = first person. In 1 and 2 the whole rider is visible, below the middle of the screen.
+- The horizon stays level so the rider can see grades. A camera that tilts fully with the road makes every hill look flat.
+- Beyond a 6% grade the camera follows half of the extra slope (`LEVEL_UP_TO` and `STEEP_FOLLOW` in `follow_camera.gd`).
+- Roadside objects stand truly vertical, not square to the road, as a level reference.
+
+## Units
+- All calculations, simulation code and saved data use SI units (m, s, m/s, W, N). Saved field names carry the unit, for example `distance_m`.
+- Miles, mph, feet, km and km/h exist only for display. Convert only through `Units` (`scripts/units.gd`), at the moment of showing a value.
 
 ## Track
 - Closed circle, rail length L = 1609.344 m (1 mile), one sine period per lap.
@@ -59,14 +87,18 @@ ds/dt = v
 - Interpolate the bike's visual position between physics ticks.
 
 ## Laps and statistics
-- A lap ends each time `s` passes a multiple of L. Interpolate within the tick for the lap time.
+- The clock starts at the first non-zero power after the track loads, then keeps running while coasting or stopped.
+- A lap ends each time `s` passes a multiple of L. Interpolate within the tick for the lap time. Unfinished laps are not lap times.
 - Lap 1 is a standing start and has its own best time. "Best lap" covers lap 2 onward.
-- Per ride, save: date, duration, distance, average power, average speed, lap times.
-- Save per track as JSON under `user://`. Show distance in miles and speed in mph; use SI units internally.
+- Average power can include or leave out zero power. Power below `ZERO_POWER_THRESHOLD` (0.01 W, in `ride_stats.gd`) counts as zero; adjust it once we know how noisy real power meters are. Save both averages with every ride.
+- Average speed includes stopped time after the clock starts.
+- Per ride, save: date, duration, distance, both average powers, average speed, lap times. Rides that never moved are not saved.
+- Save per track as JSON in `user://rides/<track id>.json`; settings are in `user://settings.json`.
 
 ## Code structure
-- Power input sits behind a small interface (`get_power()`, `is_connected_to_sensor()`), with a keyboard implementation now and Bluetooth later.
-- Separate scripts for physics, track data, statistics storage and each screen.
+- Power input sits behind a small interface (`PowerSource`: `get_power()`, `is_connected_to_sensor()`), with a keyboard implementation now and Bluetooth later.
+- Separate scripts for physics, track data, statistics, storage and each screen. `main.gd` switches screens and keeps only one loaded.
+- Tracks are `.tres` files in `tracks/` (`TrackData`). Never change a track's `id` once rides are saved, because it names the history file.
 
 ## Acceptance test
 Write a headless test of the physics. At a constant 200 W, no brake, from rest:

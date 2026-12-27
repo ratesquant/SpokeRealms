@@ -5,5 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = "rolling_mile"
+display_name = "Rolling Mile"
+category = "Rolling"
 length = 1609.344
 max_sin_slope = 0.05

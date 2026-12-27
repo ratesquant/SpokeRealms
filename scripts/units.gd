@@ -4,6 +4,7 @@ extends RefCounted
 
 const METERS_PER_MILE := 1609.344
 const METERS_PER_KM := 1000.0
+const METERS_PER_FOOT := 0.3048
 const SECONDS_PER_HOUR := 3600.0
 
 
@@ -30,3 +31,22 @@ static func lap_time(seconds: float) -> String:
 	var hundredths := roundi(seconds * 100.0)
 	@warning_ignore("integer_division")
 	return "%d:%02d.%02d" % [hundredths / 6000, hundredths / 100 % 60, hundredths % 100]
+
+
+## Formats a longer time as h:mm:ss.
+static func duration(seconds: float) -> String:
+	var whole := roundi(seconds)
+	@warning_ignore("integer_division")
+	return "%d:%02d:%02d" % [whole / 3600, whole / 60 % 60, whole % 60]
+
+
+static func distance_text(meters: float, metric: bool) -> String:
+	return "%.2f %s" % [distance(meters, metric), distance_name(metric)]
+
+
+static func speed_text(meters_per_second: float, metric: bool) -> String:
+	return "%.1f %s" % [speed(meters_per_second, metric), speed_name(metric)]
+
+
+static func elevation_text(meters: float, metric: bool) -> String:
+	return "%.0f m" % meters if metric else "%.0f ft" % (meters / METERS_PER_FOOT)
