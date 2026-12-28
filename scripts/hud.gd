@@ -54,6 +54,13 @@ func show_motion(power: float, speed: float, sin_slope: float, distance: float) 
 	_cells["fps"].set_number("%.0f" % Engine.get_frames_per_second())
 
 
+## Without a signal from the power meter the power is unknown, which is not the same as 0.
+func show_power_signal(has_signal: bool) -> void:
+	if not has_signal:
+		_cells["power"].set_number("--")
+		_power_graph.set_number("--")
+
+
 ## bpm: 0 if unknown.
 func show_heart_rate(bpm: int) -> void:
 	if _heart_graph != null:

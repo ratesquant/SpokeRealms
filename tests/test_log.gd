@@ -37,7 +37,6 @@ func _run() -> void:
 			main.start_ride(track)
 	while main._screen.get("physics") == null:
 		await process_frame
-	main._screen._power._power = 250.0
 	push_warning("made-up warning")
 	await create_timer(LogMonitor.REPORT_EVERY + 1.0).timeout
 	OS.delay_msec(LogMonitor.FROZEN_AFTER + 1000)  # a freeze that ends
@@ -57,7 +56,7 @@ func _run() -> void:
 	for part: String in ["computer: ", "graphics: ", "window ", "screen: ride on flat_mile ready after",
 			"found Made-up power meter, signal -60 dBm, power", "paired Made-up strap 2 as heart_rate",
 			"Made-up power meter: subscribe succeeded", "first value", "WARNING: made-up warning",
-			"speed: ", "250 W used", "200 W, 90 rpm", "131 bpm", "NOT RESPONDING", "responding again after",
+			"speed: ", "power from the power meter", "200 W used", "200 W, 90 rpm", "131 bpm", "NOT RESPONDING", "responding again after",
 			"disconnect received", "lost, next try in", "ride: saved: ", "closed normally"]:
 		_check(part in text, "has \"%s\"" % part)
 	_check("Television" not in text, "leaves out other Bluetooth devices")

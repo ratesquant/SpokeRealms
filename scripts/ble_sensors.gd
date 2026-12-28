@@ -103,6 +103,13 @@ func _start() -> void:
 			GameLog.write("bluetooth", "the GDBLE plugin is not loaded")
 			changed.emit()
 			return
+		# macOS would close the game at once, see play_mac.command.
+		if OS.get_name() == "macOS" and OS.has_feature("editor") \
+				and not OS.has_environment("SPOKEREALMS_BLUETOOTH"):
+			problem = "Start the game with play_mac.command to use Bluetooth."
+			GameLog.write("bluetooth", "not started with play_mac.command, so macOS does not allow it")
+			changed.emit()
+			return
 		manager = ClassDB.instantiate("BluetoothManager")
 	if not manager.is_inside_tree():
 		add_child(manager)
@@ -289,7 +296,7 @@ func _connect(sensor: Sensor) -> void:
 func _on_device_event(event: Dictionary, sensor: Sensor) -> void:
 	if sensor.wanted.is_empty():
 		return
-	if event.phase not in [&"started", &"received"] or event.operation == &"disconnect":
+	if event.phase not in [&"started", &"received", &"progress"] or event.operation == &"disconnect":
 		_log_event(sensor.name, event)
 	match [event.operation, event.phase]:
 		[&"connect", &"succeeded"]:
@@ -325,6 +332,8 @@ func _subscribe(sensor: Sensor, services: Array) -> void:
 				sensor.device.subscribe_characteristic(kind[1], kind[2])
 				count += 1
 	if count == 0:
+		GameLog.write("bluetooth", "%s: does not offer %s, only %s" % [sensor.name, " or ".join(sensor.wanted),
+				services.map(func(service: Dictionary) -> String: return service["uuid"].left(8))])
 		manager.disconnect_device(sensor.address)
 		_lose(sensor)
 
