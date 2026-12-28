@@ -53,7 +53,7 @@ func _run() -> void:
 	_check(not AudioServer.is_bus_mute(bus) and AudioServer.get_bus_volume_db(bus) < -6.0
 			and saved.effects_volume == 1, "Low is quieter, and saved")
 	_check(_has_text("Not paired."), "no sensors at first")
-	_click_last("Pair")  # the heart rate strap is below the power meter
+	_click_last("Pair")  # the heart rate strap comes after the power meter
 	await create_timer(0.3).timeout
 	_click("Made-up strap 2")
 	await create_timer(1.0).timeout
@@ -126,7 +126,11 @@ func _run() -> void:
 	await _wait()
 	_click("Leave ride")
 	await _wait()
-	_check(_main._screen is TrackDetailsScreen and not paused, "Leave ride returns to details")
+	_check(_main._screen is RideSummaryScreen and not paused, "Leave ride shows the summary")
+	_check(_has_text("Power curve (keyboard power)") and _has_text("Best 5 s"), "with the power curve")
+	_click("Continue")
+	await _wait()
+	_check(_main._screen is TrackDetailsScreen, "Continue goes to details")
 	_check(_main.storage.load_rides("rolling_mile").size() == 1, "ride is saved once")
 	_check(_has_text("300 W") and _has_text("130 bpm"), "ride is in the history, with heart rate")
 
@@ -172,6 +176,8 @@ func _test_power_meter() -> void:
 	_check(ride._hud._cells["power"]._number.text == "200", "power is back by itself")
 	ride.end_ride()
 	await _wait()
+	_check(_main._screen is RideSummaryScreen and _has_text("Power curve"), "summary of a ride with the meter")
+	_check(_main._screen._best.is_empty(), "keyboard rides are not the best of the meter")
 
 
 func _check(ok: bool, text: String) -> void:

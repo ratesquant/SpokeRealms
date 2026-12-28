@@ -51,10 +51,17 @@ func _ready() -> void:
 	_add_option(display, "Average power", "Zero power is time spent coasting or stopped.",
 			["Include zero power", "Leave out zero power"], int(_settings.exclude_zero_power),
 			func(choice: int) -> void: _settings.exclude_zero_power = choice == 1)
-	page.add_child(SensorPicker.new(_sensors, BleSensors.POWER, "Power meter",
-			"Turn the pedals first, it sleeps when it is not used."))
-	page.add_child(SensorPicker.new(_sensors, BleSensors.HEART, "Heart rate strap",
-			"Put on the strap first, it sleeps when it is not used."))
+	var pickers := HBoxContainer.new()
+	page.add_child(pickers)
+	for picker: SensorPicker in [
+			SensorPicker.new(_sensors, BleSensors.POWER, "Power meter",
+					"Turn the pedals first, it sleeps when it is not used."),
+			SensorPicker.new(_sensors, BleSensors.HEART, "Heart rate strap",
+					"Put on the strap first, it sleeps when it is not used.")]:
+		picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		picker.size_flags_stretch_ratio = 1.0
+		picker.custom_minimum_size.x = 420  # the same width for both
+		pickers.add_child(picker)
 	_add_option(page, "Sound effects", "The bike, animals and nature. Choose one to hear it.",
 			GameSound.CHOICES, _settings.effects_volume, _set_effects_volume)
 	_add_option(page, "Music", "Calm in the menus, energetic while riding.",

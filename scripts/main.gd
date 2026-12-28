@@ -59,6 +59,16 @@ func show_settings() -> void:
 	_switch_to(screen)
 
 
+## A ride that never moved is not saved and has nothing to show.
+func _after_ride(ride: Node) -> void:
+	if ride.saved_ride.is_empty():
+		show_details(ride.track)
+		return
+	var screen := RideSummaryScreen.new(ride.track, ride.saved_ride, ride.power_curve, ride.earlier_best, settings)
+	screen.continue_pressed.connect(show_details.bind(ride.track))
+	_switch_to(screen)
+
+
 func start_ride(track: TrackData) -> void:
 	var ride := RIDE_SCENE.instantiate()
 	ride.track = track
@@ -66,7 +76,7 @@ func start_ride(track: TrackData) -> void:
 	ride.settings = settings
 	ride.sensors = sensors
 	ride.clock_started.connect(_music.play_riding.bind(track.music))
-	ride.ride_ended.connect(show_details.bind(track))
+	ride.ride_ended.connect(_after_ride.bind(ride))
 	_switch_to(ride)
 
 
