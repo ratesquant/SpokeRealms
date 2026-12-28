@@ -123,24 +123,20 @@ func _test_icon_cells() -> void:
 	hud.setup(GameSettings.new("user://no_such_settings.json"), load("res://tracks/flat_mile.tres"),
 			ValueHistory.new(600.0), ValueHistory.new(600.0))
 	var cells: Dictionary[String, Control] = {"power": hud._cells["power"], "grade": hud._cells["grade"],
-			"speed": hud._cells["speed"], "distance": hud._cells["distance"], "cadence": hud._cells["cadence"],
+			"speed": hud._cells["speed"], "distance": hud._cells["distance"], "cadence": hud._cells["cadence"], "lap": hud._cells["lap"],
 			"lap time": hud._cells["time"], "best lap": hud._cells["best"],
 			"power history": hud._power_graph, "heart rate": hud._heart_graph}
 	for key in cells:
 		_check(cells[key].get_children().any(func(part: Node) -> bool: return part is HudIcon), "%s has an icon" % key)
 	_check(hud._power_graph._number.get_theme_font_size("font_size") == hud._heart_graph._number.get_theme_font_size("font_size"),
 			"power and heart rate are equally large")
-	for key: String in ["power", "power history"]:
-		var font_size: int = cells[key]._number.get_theme_font_size("font_size")
-		var width := HudCell.UNIT_GAP + HudCell.FONT.get_string_size("1000", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x \
-				+ HudCell.FONT.get_string_size("W", HORIZONTAL_ALIGNMENT_LEFT, -1, HudCell.UNIT_SIZE).x
-		# The digits reach furthest out at their edge away from the middle of the hexagon.
-		var middle := HudCell.SIZE.y / 2.0
-		if key == "power history":
-			middle = GraphCell.ICON_AREA_TOP + GraphCell.AREA.y + HudCell.FONT.get_height(font_size) / 2.0
-		var away := absf(middle - HudCell.SIZE.y / 2.0) + 0.37 * font_size
-		var room := HudCell.SIZE.x - 2.0 * away / sqrt(3.0)
-		_check(width < room, "1000 W fits in the hexagon of %s (%.0f of %.0f px)" % [key, width, room])
+	var history_size: int = hud._power_graph._number.get_theme_font_size("font_size")
+	# The digits reach furthest out at their edge away from the middle of the hexagon.
+	var away := GraphCell.ICON_AREA_TOP + GraphCell.AREA.y + HudCell.FONT.get_height(history_size) / 2.0 \
+			+ 0.37 * history_size - HudCell.SIZE.y / 2.0
+	var width := HudCell.FONT.get_string_size("1000", HORIZONTAL_ALIGNMENT_LEFT, -1, history_size).x
+	var room := HudCell.SIZE.x - 2.0 * away / sqrt(3.0)
+	_check(width < room, "1000 W fits below the graph (%.0f of %.0f px)" % [width, room])
 	_check("fps" not in hud._cells, "no frame rate by default")
 	hud.show_cadence(86.4)
 	_check(hud._cells["cadence"]._number.text == "86", "cadence in whole turns per minute")

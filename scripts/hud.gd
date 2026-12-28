@@ -22,7 +22,7 @@ func setup(settings: GameSettings, track: TrackData, power_history: ValueHistory
 	_settings = settings
 	_lap_length = track.length
 	var left := _add_cluster(Control.PRESET_TOP_LEFT)
-	_add_cell(left, 0, 0, "power", HudCell.new("W", HexTheme.LIGHT_GRAY, POWER_SIZE, true)
+	_add_cell(left, 0, 0, "power", HudCell.new("W", HexTheme.LIGHT_GRAY, POWER_SIZE)
 			.with_icon(HudIcon.Kind.POWER, HexTheme.YELLOW))
 	_add_cell(left, 1, 0, "speed", HudCell.new(Units.speed_name(settings.metric))
 			.with_icon(HudIcon.Kind.SPEED))
@@ -35,7 +35,7 @@ func setup(settings: GameSettings, track: TrackData, power_history: ValueHistory
 		_add_cell(left, 0, 2, "fps", HudCell.new("fps"))
 
 	var right := _add_cluster(Control.PRESET_TOP_RIGHT)
-	_add_cell(right, 0, 0, "lap", HudCell.new("lap"))
+	_add_cell(right, 0, 0, "lap", HudCell.new("lap").with_icon(HudIcon.Kind.LAP))
 	_add_cell(right, 1, 0, "time", _time_cell("lap time").with_icon(HudIcon.Kind.STOPWATCH))
 	_add_cell(right, 2, 0, "last", _time_cell("last lap"))
 	_add_cell(right, 1, 1, "best", _time_cell("best lap", HexTheme.YELLOW)

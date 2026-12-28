@@ -174,9 +174,6 @@ func _test_power_meter() -> void:
 	_check("fps" in ride._hud._cells, "debug mode shows the frame rate")
 	_check(absf(float(ride._hud._cells["cadence"]._number.text) - 90.0) < 3.0, "cadence is on the HUD")
 	_check(ride._hud._cells.values().all(func(cell: HudCell) -> bool: return _is_centered(cell)), "numbers are in the middle of their hexagons")
-	ride._hud._cells["power"].set_number("290")
-	await _wait()
-	_check(_is_centered(ride._hud._cells["power"]), "also with the unit beside it")
 	made_up.drop()
 	await create_timer(0.3).timeout
 	_check(ride._hud._cells["power"]._number.text == "--" and ride._power.get_power() == 0.0, "lost meter: -- and no drive")
