@@ -14,6 +14,7 @@ const POST_EVERY := 50.0     # m, about
 const CHUNK := 100.0         # m of road drawn as one piece
 
 const BRIDGE_SPACE := 20.0   # m along the road without trees or houses, from the bridge
+const SAIL_SPEED := 0.55     # rad/s, of windmills
 const POST_COLOR := Color("e6e6e1")
 ## Drawn after all other solid objects, so pixels hidden behind those cost nothing.
 const DRAW_LAST := 10
@@ -24,7 +25,9 @@ var terrain: Terrain
 var fog: RoadFog
 
 var _bridge_sample := -1     # -1 without a bridge
+var _track: TrackData
 var _leaves: FallingLeaves
+var _fireflies: Fireflies    # null if the track has none
 var _leaf_amount := 0.0
 var _road_material: ShaderMaterial
 var _ground_material: ShaderMaterial
@@ -32,6 +35,7 @@ var _loader: SectionLoader
 
 
 func build(track: TrackData, fog_color := Daylight.DAY_FOG, everywhere := false) -> void:
+	_track = track
 	road = RoadLine.new(track)
 	samples = road.samples
 	_build_curve()
@@ -46,6 +50,10 @@ func build(track: TrackData, fog_color := Daylight.DAY_FOG, everywhere := false)
 		_leaves.build()
 		_leaf_amount = track.falling_leaves
 		add_child(_leaves)
+	if track.fireflies > 0.0 or track.zones.any(func(zone: TrackZone) -> bool: return zone.fireflies > 0.0):
+		_fireflies = Fireflies.new()
+		_fireflies.build()
+		add_child(_fireflies)
 	_loader = SectionLoader.new(track, self, everywhere)
 	fog = RoadFog.new()
 	add_child(fog)
@@ -55,13 +63,21 @@ func build(track: TrackData, fog_color := Daylight.DAY_FOG, everywhere := false)
 ## Moves everything that reacts to the rider. share: part of the lap, 0 to 1.
 func animate(share: float, rider: Vector3, delta: float) -> void:
 	var here := _loader.section_at(share * samples)
+	var zone := _track.zone_at(share)
+	if _fireflies != null:
+		var ahead := road.forward(roundi(share * samples) % samples)
+		var flat := Vector2(ahead.x, ahead.z)
+		_fireflies.follow(maxf(_track.fireflies, zone.fireflies if zone != null else 0.0),
+				flat * ahead.y / flat.length_squared(), delta)
 	if _leaves != null:
 		var under_trees := here.leaves.under_trees(share * samples) \
 				if here != null and here.leaves != null else 0.0
-		_leaves.follow(_leaf_amount, under_trees, delta)
+		_leaves.follow(zone.falling_leaves if zone != null and zone.falling_leaves >= 0.0 else _leaf_amount, under_trees, delta)
 	for section in sections():
 		if section == here or section.count == 1:
 			section.lamps.follow(rider)
+		for sails in section.scenery.sails:
+			sails.rotate_object_local(Vector3.BACK, SAIL_SPEED * delta)
 		for at in section.birds.follow(rider, delta):
 			birds_flew.emit(at)
 	_loader.follow(rider, delta)
@@ -311,15 +327,8 @@ func _add_posts(section: TrackSection) -> void:
 	add_group(section, post, poses, 0.0, true)
 
 
-## Arch over the start or finish line, so the end of a lap is easy to see coming.
+## The start or finish line, visible from far away.
 func _add_gate(sample: int) -> void:
-	var gate := LowPoly.new()
-	for side: float in [-1.0, 1.0]:
-		gate.add_box(Vector3(0.25, 5.0, 0.25),
-				Vector3(side * (ROAD_HALF_WIDTH + 0.8), 2.0, 0), HexTheme.DARK_GRAY)
-	gate.add_box(Vector3(2.0 * ROAD_HALF_WIDTH + 2.0, 0.9, 0.3), Vector3(0, 4.7, 0), HexTheme.TEAL)
-	gate.add_box(Vector3(2.0 * ROAD_HALF_WIDTH + 2.0, 0.15, 0.34), Vector3(0, 4.2, 0), HexTheme.YELLOW)
-	var instance := MeshInstance3D.new()
-	instance.mesh = gate.commit()
-	instance.transform = Transform3D(facing(sample), _rail_point(sample))
-	add_child(instance)
+	var marker := StartMarker.new()
+	marker.position = _rail_point(sample)
+	add_child(marker)

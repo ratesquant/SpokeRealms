@@ -1,12 +1,28 @@
 class_name HouseMesh
 extends RefCounted
-## Builds the three house shapes. The front faces -Z, the origin is the middle of the
+## The houses, other buildings and tents. Three shapes are built here, the others are models
+## made by tools/convert_buildings.gd. The front faces -Z, the origin is the middle of the
 ## ground floor, and the stone base continues below it for sloping ground.
 
 enum {COTTAGE, FARMHOUSE, BARN}
-const SHAPES := 3
-## Width along the road and depth in m, without the overhanging roof.
-const SIZES: Array[Vector2] = [Vector2(9.0, 6.4), Vector2(12.4, 7.0), Vector2(7.0, 10.0)]
+const SHAPES := 3            # the first ones are used in places chosen at random
+const KINDS: Array[String] = ["cottage", "farmhouse", "barn", "english_cottage", "rose_cottage",
+		"timbered_house", "manor", "italian_farmhouse", "yellow_house", "brick_farmhouse", "church",
+		"windmill", "red_barn", "tent_teal", "tent_orange", "tent_white"]
+const FIRST_TENT := 13
+## Width along the road and depth in m; without the overhanging roof for the first three.
+const SIZES: Array[Vector2] = [Vector2(9.0, 6.4), Vector2(12.4, 7.0), Vector2(7.0, 10.0),
+		Vector2(8.2, 6.3), Vector2(7.2, 6.5), Vector2(6.4, 6.4), Vector2(13.4, 7.1), Vector2(10.2, 7.4),
+		Vector2(9.0, 9.3), Vector2(10.1, 5.5), Vector2(9.6, 17.0), Vector2(11.8, 7.4), Vector2(9.7, 11.0),
+		EventProps.TENT_SIZE, EventProps.TENT_SIZE, EventProps.TENT_SIZE]
+## Width and depth of the stone base below the models, for sloping ground.
+const BASES: Dictionary[int, Vector2] = {3: Vector2(7.2, 5.2), 4: Vector2(6.0, 5.2), 5: Vector2(5.1, 5.1),
+		6: Vector2(12.0, 5.6), 7: Vector2(8.6, 5.4), 8: Vector2(8.2, 8.2), 9: Vector2(7.0, 4.4),
+		10: Vector2(6.0, 15.0), 11: Vector2(4.2, 4.2), 12: Vector2(8.8, 9.8)}
+const WINDMILL := 11
+const SAILS_AT := Vector3(0, 7.72, -1.72)
+const MODEL_TINT := Color(0.80, 0.79, 0.77)  # or white walls are too bright in the sun
+const WOOD_TINT := Color(1.5, 1.4, 1.3)      # the wood of the windmill is very dark
 
 const BASE_DEPTH := 2.6      # m below the ground floor
 const BASE_TOP := 0.45
@@ -41,8 +57,34 @@ static func create(shape: int) -> ArrayMesh:
 				house._build_farmhouse()
 			BARN:
 				house._build_barn()
+			_:
+				if shape >= FIRST_TENT:
+					_meshes[shape] = EventProps.tent(shape - FIRST_TENT)
+					return _meshes[shape]
+				var base := BASES[shape]
+				house._box(STONE, Vector3(base.x, BASE_DEPTH + 0.1, base.y), Vector3(0, 0.05 - BASE_DEPTH / 2.0, 0), Color(0.8, 0.8, 0.8))
+				_meshes[shape] = house._commit(model(KINDS[shape], KINDS[shape]))
+				return _meshes[shape]
 		_meshes[shape] = house._commit()
 	return _meshes[shape]
+
+
+static func model(name: String, picture: String) -> ArrayMesh:
+	var mesh: ArrayMesh = load("res://models/buildings/%s.res" % name)
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = load("res://textures/buildings/%s_color.jpg" % picture)
+	material.albedo_color = MODEL_TINT if picture != KINDS[WINDMILL] else WOOD_TINT
+	material.normal_enabled = true
+	material.normal_texture = load("res://textures/buildings/%s_normal.jpg" % picture)
+	material.roughness = 0.9
+	material.metallic_specular = 0.25
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	mesh.surface_set_material(0, material)
+	return mesh
+
+
+static func is_tent(shape: int) -> bool:
+	return shape >= FIRST_TENT
 
 
 func _build_cottage() -> void:
@@ -225,8 +267,7 @@ func _corners(material: int, points: Array[Vector3], out: Vector3, color: Color)
 		st.add_vertex(_at * points[i])
 
 
-func _commit() -> ArrayMesh:
-	var mesh := ArrayMesh.new()
+func _commit(mesh := ArrayMesh.new()) -> ArrayMesh:
 	for material in _tools:
 		_tools[material].index()
 		if material != DETAILS:

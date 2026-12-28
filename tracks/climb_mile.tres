@@ -1,6 +1,21 @@
-[gd_resource type="Resource" script_class="GaussianTrack" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="GaussianTrack" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/gaussian_track.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/track_zone.gd" id="2"]
+
+[sub_resource type="Resource" id="zone_1"]
+script = ExtResource("2")
+title = "Fireflies before the climb"
+from = 0.17
+to = 0.34
+fireflies = 1.0
+
+[sub_resource type="Resource" id="zone_2"]
+script = ExtResource("2")
+title = "Fireflies in the valley"
+from = 0.68
+to = 0.88
+fireflies = 1.0
 
 [resource]
 script = ExtResource("1")
@@ -30,3 +45,4 @@ sheep_count = 14
 cow_count = 8
 bird_groups = 7
 bird_flocks = 1
+zones = Array[ExtResource("2")]([SubResource("zone_1"), SubResource("zone_2")])

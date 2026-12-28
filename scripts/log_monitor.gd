@@ -44,7 +44,8 @@ func _exit_tree() -> void:
 
 func _write_details() -> void:
 	var memory := OS.get_memory_info()
-	GameLog.write("game", "%s, Godot %s, %s build" % [Time.get_datetime_string_from_system(false, true),
+	GameLog.write("game", "version %s, %s, Godot %s, %s build" % [TrackSelectionScreen.game_version(),
+			Time.get_datetime_string_from_system(false, true),
 			Engine.get_version_info()["string"], "debug" if OS.is_debug_build() else "release"])
 	GameLog.write("computer", "%s %s, %s, %s, %d cores, %.1f GB memory" % [OS.get_distribution_name(),
 			OS.get_version(), OS.get_model_name(), OS.get_processor_name(), OS.get_processor_count(),

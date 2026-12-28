@@ -30,7 +30,7 @@ const SWITCH_MARGIN := 2.0   # m, avoids switching back and forth
 
 const FROM_ROAD := 1.9       # m from the asphalt to the nearest trunk
 const DEPTH := 1.6           # m, trunks are not in one straight line
-const START_CLEARANCE := 14.0 # m around the start line, for the arch
+const START_CLEARANCE := 14.0 # m around the start line, for the marker
 
 const CLEAR_HEIGHT := 3.4    # m above the road without branches; the camera is at 2.6 m
 const LANE := TrackView.ROAD_HALF_WIDTH + 0.1
@@ -112,8 +112,10 @@ func _plant_row(track: TrackData, view: TrackView, side: float) -> void:
 		if gaps.get_noise_1d(s) > -0.12 \
 				and view.is_free(sample, side * offset) \
 				and view.distance_to_bridge(sample) > TrackView.BRIDGE_SPACE:
-			_plant(track.roadside_tree, view.ground_at(sample, side * offset),
-					_random.randf_range(sizes.x, sizes.y))
+			var size := _random.randf_range(sizes.x, sizes.y)
+			var zone := track.zone_at(s / track.length)
+			if zone == null or ((zone.trees >= 1.0 or _random.randf() < zone.trees) and not zone.is_field(offset)):
+				_plant(track.roadside_tree, view.ground_at(sample, side * offset), size)
 		s += track.roadside_tree_spacing * _random.randf_range(0.6, 1.4)
 
 

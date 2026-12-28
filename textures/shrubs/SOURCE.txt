@@ -1,0 +1,2 @@
+twigs.png: made by tools/make_shrub_twigs.gd from textures/trees/leafy_twig.png (see SOURCE.txt there).
+License: CC0 1.0 (free for any use, no credit needed)

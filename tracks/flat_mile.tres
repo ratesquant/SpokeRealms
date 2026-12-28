@@ -1,6 +1,311 @@
-[gd_resource type="Resource" script_class="SineTrack" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="SineTrack" load_steps=40 format=3]
 
 [ext_resource type="Script" path="res://scripts/sine_track.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/track_place.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/track_zone.gd" id="3"]
+
+[sub_resource type="Resource" id="place_1"]
+script = ExtResource("2")
+kind = "tent_teal"
+at = 0.0075
+front = 6.1
+
+[sub_resource type="Resource" id="place_2"]
+script = ExtResource("2")
+kind = "tent_white"
+at = 0.011
+front = 6.1
+
+[sub_resource type="Resource" id="place_3"]
+script = ExtResource("2")
+kind = "tent_orange"
+at = 0.0075
+front = -6.1
+
+[sub_resource type="Resource" id="place_4"]
+script = ExtResource("2")
+kind = "tent_teal"
+at = 0.989
+front = -6.1
+
+[sub_resource type="Resource" id="place_5"]
+script = ExtResource("2")
+kind = "tent_orange"
+at = 0.989
+front = 6.1
+
+[sub_resource type="Resource" id="place_6"]
+script = ExtResource("2")
+kind = "yellow_house"
+at = 0.058
+front = -8.0
+
+[sub_resource type="Resource" id="place_7"]
+script = ExtResource("2")
+kind = "rose_cottage"
+at = 0.148
+front = -7.4
+
+[sub_resource type="Resource" id="place_8"]
+script = ExtResource("2")
+kind = "english_cottage"
+at = 0.163
+front = 8.0
+
+[sub_resource type="Resource" id="place_9"]
+script = ExtResource("2")
+kind = "church"
+at = 0.18
+front = 12.0
+
+[sub_resource type="Resource" id="place_10"]
+script = ExtResource("2")
+kind = "timbered_house"
+at = 0.196
+front = -7.8
+
+[sub_resource type="Resource" id="place_11"]
+script = ExtResource("2")
+kind = "italian_farmhouse"
+at = 0.318
+front = -9.0
+
+[sub_resource type="Resource" id="place_12"]
+script = ExtResource("2")
+kind = "manor"
+at = 0.462
+front = 16.0
+
+[sub_resource type="Resource" id="place_13"]
+script = ExtResource("2")
+kind = "windmill"
+at = 0.598
+front = 13.0
+
+[sub_resource type="Resource" id="place_14"]
+script = ExtResource("2")
+kind = "english_cottage"
+at = 0.622
+front = 9.0
+
+[sub_resource type="Resource" id="place_15"]
+script = ExtResource("2")
+kind = "tent_orange"
+at = 0.792
+front = 6.1
+
+[sub_resource type="Resource" id="place_16"]
+script = ExtResource("2")
+kind = "tent_white"
+at = 0.7955
+front = 6.1
+
+[sub_resource type="Resource" id="place_17"]
+script = ExtResource("2")
+kind = "tent_teal"
+at = 0.799
+front = 6.1
+
+[sub_resource type="Resource" id="place_18"]
+script = ExtResource("2")
+kind = "tent_white"
+at = 0.7955
+front = -6.1
+
+[sub_resource type="Resource" id="place_19"]
+script = ExtResource("2")
+kind = "red_barn"
+at = 0.905
+front = 10.0
+
+[sub_resource type="Resource" id="place_20"]
+script = ExtResource("2")
+kind = "brick_farmhouse"
+at = 0.922
+front = 8.4
+
+[sub_resource type="Resource" id="place_21"]
+script = ExtResource("2")
+kind = "rose_cottage"
+at = 0.914
+front = -8.0
+
+[sub_resource type="Resource" id="zone_1"]
+script = ExtResource("3")
+title = "Start"
+from = 0.0
+to = 0.03
+trees = 0.0
+grass = 1.5
+flag_spacing = 9.0
+flowers = PackedStringArray("daisy", "buttercup")
+flower_count = 260
+
+[sub_resource type="Resource" id="zone_2"]
+script = ExtResource("3")
+title = "Poppies"
+from = 0.03
+to = 0.14
+grass = 1.3
+flowers = PackedStringArray("poppy")
+flower_count = 1500
+flower_reach = 14.0
+trees = 0.9
+
+[sub_resource type="Resource" id="zone_3"]
+script = ExtResource("3")
+title = "Village"
+from = 0.14
+to = 0.205
+trees = 0.6
+grass = 1.1
+flowers = PackedStringArray("cosmos", "daisy")
+flower_count = 500
+flower_reach = 9.0
+shrubs = PackedStringArray("white", "pink", "green")
+shrub_count = 40
+
+[sub_resource type="Resource" id="zone_4"]
+script = ExtResource("3")
+title = "White hedges"
+from = 0.205
+to = 0.293
+trees = 0.45
+grass = 1.2
+flowers = PackedStringArray("daisy")
+flower_count = 900
+shrubs = PackedStringArray("white", "green")
+shrub_count = 120
+
+[sub_resource type="Resource" id="zone_5"]
+script = ExtResource("3")
+title = "Sunflowers"
+from = 0.295
+to = 0.368
+trees = 0.5
+grass = 1.6
+flowers = PackedStringArray("sunflower")
+flower_count = 2300
+flower_reach = 22.0
+flower_rows = true
+
+[sub_resource type="Resource" id="zone_6"]
+script = ExtResource("3")
+title = "Bridge"
+from = 0.37
+to = 0.432
+trees = 0.15
+shrubs = PackedStringArray("purple", "green")
+shrub_count = 80
+flowers = PackedStringArray("cornflower", "daisy")
+flower_count = 500
+
+[sub_resource type="Resource" id="zone_7"]
+script = ExtResource("3")
+title = "Lavender"
+from = 0.436
+to = 0.51
+trees = 0.4
+grass = 1.5
+flowers = PackedStringArray("lavender")
+flower_count = 5600
+flower_reach = 24.0
+flower_rows = true
+
+[sub_resource type="Resource" id="zone_8"]
+script = ExtResource("3")
+title = "Rose garden"
+from = 0.515
+to = 0.565
+trees = 0.35
+grass = 1.4
+shrubs = PackedStringArray("pink")
+shrub_count = 90
+flowers = PackedStringArray("cosmos")
+flower_count = 900
+
+[sub_resource type="Resource" id="zone_9"]
+script = ExtResource("3")
+title = "Windmill"
+from = 0.565
+to = 0.635
+trees = 0.3
+grass = 1.7
+flowers = PackedStringArray("cornflower", "poppy")
+flower_count = 2600
+flower_reach = 14.0
+shrubs = PackedStringArray("green", "white")
+shrub_count = 35
+
+[sub_resource type="Resource" id="zone_10"]
+script = ExtResource("3")
+title = "Old wood"
+from = 0.635
+to = 0.7
+falling_leaves = 0.6
+fireflies = 1.0
+grass = 1.2
+shrubs = PackedStringArray("green")
+shrub_count = 50
+
+[sub_resource type="Resource" id="zone_11"]
+script = ExtResource("3")
+title = "Lilac"
+from = 0.705
+to = 0.775
+trees = 0.35
+grass = 1.2
+shrubs = PackedStringArray("purple", "white")
+shrub_count = 110
+flowers = PackedStringArray("cornflower")
+flower_count = 500
+
+[sub_resource type="Resource" id="zone_12"]
+script = ExtResource("3")
+title = "Feed zone"
+from = 0.78
+to = 0.815
+trees = 0.3
+grass = 1.4
+flag_spacing = 11.0
+flowers = PackedStringArray("buttercup")
+flower_count = 300
+
+[sub_resource type="Resource" id="zone_13"]
+script = ExtResource("3")
+title = "Buttercups"
+from = 0.815
+to = 0.89
+trees = 0.55
+grass = 1.3
+flowers = PackedStringArray("buttercup", "daisy")
+flower_count = 1500
+flower_reach = 14.0
+shrubs = PackedStringArray("green", "white")
+shrub_count = 50
+
+[sub_resource type="Resource" id="zone_14"]
+script = ExtResource("3")
+title = "Farm"
+from = 0.89
+to = 0.945
+trees = 0.8
+grass = 1.2
+flowers = PackedStringArray("cosmos", "poppy", "daisy")
+flower_count = 700
+shrubs = PackedStringArray("green", "pink")
+shrub_count = 25
+
+[sub_resource type="Resource" id="zone_15"]
+script = ExtResource("3")
+title = "Finish"
+from = 0.965
+to = 1.0
+trees = 0.3
+grass = 1.5
+flag_spacing = 9.0
+flowers = PackedStringArray("daisy", "buttercup")
+flower_count = 300
 
 [resource]
 script = ExtResource("1")
@@ -19,8 +324,8 @@ bridge_at = 0.4
 roadside_tree_spacing = 16.0
 roadside_tree = "broad"
 realistic_pines = true
-house_count = 14
-roadside_house_count = 9
+house_count = 7
+roadside_house_count = 0
 falling_leaves = 0.15
 flower_count = 3500
 power_line = true
@@ -30,3 +335,5 @@ cow_count = 14
 bird_groups = 10
 bird_flocks = 2
 fog_banks = 1
+places = Array[ExtResource("2")]([SubResource("place_1"), SubResource("place_2"), SubResource("place_3"), SubResource("place_4"), SubResource("place_5"), SubResource("place_6"), SubResource("place_7"), SubResource("place_8"), SubResource("place_9"), SubResource("place_10"), SubResource("place_11"), SubResource("place_12"), SubResource("place_13"), SubResource("place_14"), SubResource("place_15"), SubResource("place_16"), SubResource("place_17"), SubResource("place_18"), SubResource("place_19"), SubResource("place_20"), SubResource("place_21")])
+zones = Array[ExtResource("3")]([SubResource("zone_1"), SubResource("zone_2"), SubResource("zone_3"), SubResource("zone_4"), SubResource("zone_5"), SubResource("zone_6"), SubResource("zone_7"), SubResource("zone_8"), SubResource("zone_9"), SubResource("zone_10"), SubResource("zone_11"), SubResource("zone_12"), SubResource("zone_13"), SubResource("zone_14"), SubResource("zone_15")])

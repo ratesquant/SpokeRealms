@@ -40,9 +40,9 @@ func build(track: TrackData, view: TrackView, trees: Trees, scenery: Scenery,
 	_part = part
 	if track.power_line:
 		_add_power_line(track, view, trees, scenery)
-	_place_groups("bale", part.share(track.hay_bale_count), view, trees, scenery)
-	_place_groups("sheep", part.share(track.sheep_count), view, trees, scenery)
-	_place_groups("cow", part.share(track.cow_count), view, trees, scenery)
+	_place_groups(track, "bale", part.share(track.hay_bale_count), view, trees, scenery)
+	_place_groups(track, "sheep", part.share(track.sheep_count), view, trees, scenery)
+	_place_groups(track, "cow", part.share(track.cow_count), view, trees, scenery)
 	var bale := PropMesh.new(1.3).post(Vector3(-0.62, 0.68, 0), Vector3(0.62, 0.68, 0), 0.74, 0.74, 18) \
 			.commit("hay", HAY)
 	_show("bale", bale)
@@ -83,7 +83,7 @@ func _show(kind: String, mesh: Mesh) -> void:
 	TrackView.add_group(self, mesh, places, 0.0, true)
 
 
-func _place_groups(kind: String, count: int, view: TrackView, trees: Trees, scenery: Scenery) -> void:
+func _place_groups(track: TrackData, kind: String, count: int, view: TrackView, trees: Trees, scenery: Scenery) -> void:
 	var herd := HERDS[kind]
 	var herds := _part.number
 	for attempt in 60:
@@ -95,7 +95,8 @@ func _place_groups(kind: String, count: int, view: TrackView, trees: Trees, scen
 		for i in _random.randi_range(3, 6):
 			var offset := middle + _random.randf_range(-5.0, 5.0)
 			var beside := sample + _random.randf_range(-9.4, 9.4) / view.sample_length()
-			if absf(offset) < 9.5 or view.distance_to_bridge(beside) < 45.0:
+			if absf(offset) < 9.5 or view.distance_to_bridge(beside) < 45.0 \
+					or Scenery.is_in_field(track, view, view.wrap_sample(beside), offset):
 				continue
 			var at := view.surface_at(view.wrap_sample(beside), offset)
 			if view.road_distance(at) < 9.0 or not _part.owns(view, at) or scenery.is_near_house(at) or (trees != null and trees.nearest_trunk(at) < 2.5) \

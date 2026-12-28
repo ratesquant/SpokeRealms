@@ -76,7 +76,7 @@ func _test_lap(track: TrackData) -> void:
 	var worst := 0.0
 	for at: Vector3 in trees:
 		worst = maxf(worst, absf(-at.z / SPEED - NatureSound.WHOOSH_PEAK))
-	_check(trees.size() > 30 and worst < 0.11, "%d trees rush past, loudest beside the rider (within %.2f s)"
+	_check(trees.size() > 20 and worst < 0.11, "%d trees rush past, loudest beside the rider (within %.2f s)"
 			% [trees.size(), worst])
 	_check(trees.any(func(at: Vector3) -> bool: return at.x < 0.0)
 			and trees.any(func(at: Vector3) -> bool: return at.x > 0.0), "trees on both sides")

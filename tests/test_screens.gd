@@ -26,6 +26,8 @@ func _run() -> void:
 
 	print("Track selection")
 	_check(_main._screen is TrackSelectionScreen, "game opens on track selection")
+	var version: String = ProjectSettings.get_setting("application/config/version")
+	_check(version.is_valid_float() and _has_text("Version " + version), "shows version %s" % version)
 	_check(_has_text("Flat Mile") and _find_tile() != null, "opens on the first tab with its track")
 	for tab: String in ["Flat", "Climbs"]:
 		_click(tab)

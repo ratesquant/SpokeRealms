@@ -30,6 +30,11 @@ func _init(tracks: Array[TrackData], storage: RideStorage, settings: GameSetting
 	_debug_mode = debug_mode
 
 
+## Set in project.godot; raised by 0.01 with every push to main.
+static func game_version() -> String:
+	return ProjectSettings.get_setting("application/config/version")
+
+
 func _ready() -> void:
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 18)
@@ -40,7 +45,13 @@ func _ready() -> void:
 	page.add_child(header)
 	var titles := VBoxContainer.new()
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	titles.add_child(HexTheme.make_label("SpokeRealms", 40))
+	var title := HBoxContainer.new()
+	title.add_theme_constant_override("separation", 14)
+	title.add_child(HexTheme.make_label("SpokeRealms", 40))
+	var version := HexTheme.make_label("Version " + game_version(), 16, HexTheme.YELLOW)
+	version.size_flags_vertical = Control.SIZE_SHRINK_END
+	title.add_child(version)
+	titles.add_child(title)
 	if _debug_mode:
 		titles.add_child(HexTheme.make_label("Debug mode: keyboard power is allowed and counts", 16, HexTheme.YELLOW))
 	else:

@@ -45,6 +45,9 @@ const SAMPLES := 2000
 @export var cow_count := 0
 @export var bird_groups := 0  # beside the road, flying up as the rider comes near
 @export var bird_flocks := 0  # circling over the fields
+@export_range(0.0, 1.0) var fireflies := 0.0
+@export var places: Array[TrackPlace] = []  # buildings and tents besides house_count
+@export var zones: Array[TrackZone] = []    # stretches with their own look
 
 
 ## Number of points of the road, evenly spaced along the rail.
@@ -67,6 +70,14 @@ func plan() -> PackedVector2Array:
 	for i in samples() + 1:
 		points.append(Vector2.from_angle(-(horizontal[i % samples()]) / radius) * radius)
 	return points
+
+
+## The stretch with a place on the lap (share, 0 to 1), or null.
+func zone_at(share: float) -> TrackZone:
+	for zone in zones:
+		if zone.has(share):
+			return zone
+	return null
 
 
 ## Height of the land far away from the road, m.

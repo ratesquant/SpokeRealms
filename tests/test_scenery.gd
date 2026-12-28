@@ -30,6 +30,7 @@ func _test_scenery(track: TrackData) -> void:
 	view.build(track, Daylight.DAY_FOG, true)
 	for section in view.sections():
 		_test_section(track, view, section)
+	_test_zones(track, view)
 	view.free()
 
 
@@ -41,7 +42,7 @@ func _test_section(track: TrackData, view: TrackView, section: TrackSection) -> 
 	var scenery := section.scenery
 	var placed := scenery.placed
 	_check(is_repeated or placed["pine"].size() + placed["leafy"].size() > 0.95 * section.share(track.tree_count)
-			and placed["house"].size() == section.share(track.house_count),
+			and placed["house"].size() == section.share(track.house_count) + scenery.chosen,
 			"%d pines, %d leafy trees, %d rocks, %d houses" % [placed["pine"].size(),
 			placed["leafy"].size(), placed["rock"].size(), placed["house"].size()])
 	var nearest := INF
@@ -61,7 +62,7 @@ func _test_section(track: TrackData, view: TrackView, section: TrackSection) -> 
 				var corner := house * Vector3(x, 0, z)
 				wall = minf(wall, view.road_distance(corner))
 		nearest_wall = minf(nearest_wall, wall)
-		if wall < 10.0:
+		if wall < 10.0 and i >= scenery.chosen:
 			close += 1
 	_check(nearest_wall > ROAD_EDGE + 2.5 and (is_repeated or close == section.share(track.roadside_house_count)),
 			"%d houses close to the road, nearest wall %.1f m from the centre line" % [close, nearest_wall])
@@ -90,6 +91,60 @@ func _test_houses() -> void:
 		_check(triangles < 1000 and box.position.y <= -HouseMesh.BASE_DEPTH + 0.01
 				and box.size.x < HouseMesh.SIZES[shape].x + 1.5,
 				"shape %d: %d triangles, %.1f m wide, %.1f m high" % [shape, triangles, box.size.x, box.end.y])
+
+
+	for shape in range(HouseMesh.SHAPES, HouseMesh.KINDS.size()):
+		var mesh := HouseMesh.create(shape)
+		var triangles := 0
+		for surface in mesh.get_surface_count():
+			triangles += (mesh.surface_get_array_index_len(surface) if mesh.surface_get_array_index_len(surface) > 0
+					else mesh.surface_get_array_len(surface)) / 3
+		var box := mesh.get_aabb()
+		_check(triangles < 10500 and absf(box.size.x - HouseMesh.SIZES[shape].x) < (4.6 if shape == HouseMesh.WINDMILL else 0.3)
+				and box.position.y < -0.2, "%s: %d triangles, %.1f m wide, %.1f m high" % [
+				HouseMesh.KINDS[shape], triangles, box.size.x, box.end.y])
+
+
+## The stretches of a lap, and the places chosen for buildings and tents.
+func _test_zones(track: TrackData, view: TrackView) -> void:
+	var chosen := 0
+	var shrubs: Array[Transform3D] = []
+	var flags: Array[Transform3D] = []
+	var zone_flowers := 0
+	for section in view.sections():
+		chosen += section.scenery.chosen
+		if section.scenery.shrubs != null:
+			shrubs.append_array(section.scenery.shrubs.placed)
+			for at in section.scenery.shrubs.placed:
+				if section.scenery.is_at_house(at.origin, true):
+					_check(false, "a shrub stands in a house")
+		var roadside: Roadside = section.find_children("*", "Roadside", true, false)[0]
+		flags.append_array(roadside.flags)
+		zone_flowers += roadside.zone_flowers
+	_check(chosen == track.places.size(), "%d of %d chosen places are free" % [chosen, track.places.size()])
+	var wanted_shrubs := 0
+	var wanted_flowers := 0
+	var until := 0.0
+	for zone in track.zones:
+		wanted_shrubs += zone.shrub_count
+		wanted_flowers += zone.flower_count
+		_check(zone.from >= until and zone.to > zone.from and (zone.flower_count == 0 or not zone.flowers.is_empty())
+				and Array(zone.flowers).all(func(kind: String) -> bool: return kind in TrackZone.FLOWERS)
+				and Array(zone.shrubs).all(func(kind: String) -> bool: return kind in TrackZone.SHRUBS),
+				"stretch \"%s\" is in order" % zone.title)
+		until = zone.to
+	if track.zones.is_empty():
+		return
+	_check(shrubs.size() >= 0.9 * wanted_shrubs and zone_flowers >= 0.9 * wanted_flowers,
+			"%d shrubs and %d flowers in the stretches" % [shrubs.size(), zone_flowers])
+	var nearest := INF
+	for at in shrubs:
+		nearest = minf(nearest, view.road_distance(at.origin) - 0.95 * at.basis.get_scale().x)
+	for at in flags:
+		nearest = minf(nearest, view.road_distance(at.origin))
+	_check(nearest > ROAD_EDGE + 0.5, "shrubs and flags stay off the road (%.1f m from the centre line)" % nearest)
+	var markers := view.find_children("*", "StartMarker", true, false)
+	_check(markers.size() == (1 if track.is_loop else 2), "the start marker is there")
 
 
 func _test_bike() -> void:

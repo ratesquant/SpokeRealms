@@ -14,17 +14,23 @@ const FENCE_OFFSET := 4.6    # m from the centre line
 const FENCE_STEP := 2.4      # m from post to post
 const SHORTEST_FENCE := 4    # pieces
 const FENCE_VISIBLE := 220.0 # m
-const START_CLEARANCE := 12.0 # m around the start line, for the arch
+const START_CLEARANCE := 12.0 # m around the start line, for the marker
 const WOOD := Color(1.35, 1.25, 1.12)
 
 const FLOWER_VISIBLE := 55.0 # m
+const FIELD_VISIBLE := 120.0 # m
+const FLOWER_NEAR := 4.1     # m from the centre line
+const ROW_STEP := 1.7        # m between rows of flowers
 const STONE_VISIBLE := 70.0  # m
+const FLAG_OFFSET := 4.4     # m from the centre line
 
 ## Places of fence posts and small things, for the tests.
 var fence: Array[Transform3D] = []
 var tufts: Array[Transform3D] = []
 var flowers: Array[Transform3D] = []
 var stones: Array[Transform3D] = []
+var flags: Array[Transform3D] = []
+var zone_flowers := 0        # how many of the flowers belong to stretches
 
 var _scenery: Scenery
 var _view: TrackView
@@ -45,6 +51,7 @@ func build(track: TrackData, view: TrackView, trees: Trees,
 	_add_fences(track, view, trees)
 	_add_flowers(track, view)
 	_add_stones(track, view)
+	_add_flags(track, view)
 
 
 func _add_tufts(track: TrackData, view: TrackView) -> void:
@@ -59,7 +66,9 @@ func _add_tufts(track: TrackData, view: TrackView) -> void:
 	var per_chunk := (_part.to_sample - _part.from_sample) / float(_chunks)
 	for chunk in _chunks:
 		var places: Array[Transform3D] = []
-		for i in int(TUFTS * _part.length() / Units.METERS_PER_MILE / _chunks):
+		var zone := track.zone_at((_part.from_sample + (chunk + 0.5) * per_chunk) / view.samples)
+		var amount := zone.grass if zone != null else 1.0
+		for i in int(amount * TUFTS * _part.length() / Units.METERS_PER_MILE / _chunks):
 			var side := 1.0 if _random.randf() < 0.5 else -1.0
 			# Most stand right at the edge of the road.
 			var offset := side * lerpf(TUFT_NEAR, TUFT_FAR, _random.randf() ** 2.2)
@@ -85,16 +94,18 @@ func _add_flowers(track: TrackData, view: TrackView) -> void:
 	material.set_shader_parameter("tuft_map", preload("res://textures/flowers/flowers.png"))
 	material.set_shader_parameter("variation_map", Clouds.NOISE)
 	material.set_shader_parameter("visible_to", FLOWER_VISIBLE)
-	material.set_shader_parameter("pictures", 4)
+	material.set_shader_parameter("pictures", TrackZone.FLOWERS.size())
 	var mesh := _tuft_mesh()
 	mesh.surface_set_material(0, material)
+	for zone in track.zones:
+		_add_zone_flowers(track, view, zone, material)
 	var wanted := _part.share(track.flower_count)
 	var patches := FastNoiseLite.new()
 	patches.seed = _random.randi() & 0xffff
 	patches.frequency = 0.03
 	var chunks := _empty_chunks()
 	for attempt in 12 * wanted:
-		if flowers.size() >= wanted:
+		if flowers.size() - zone_flowers >= wanted:
 			break
 		var sample := _part.from_sample + _random.randf() * (_part.to_sample - _part.from_sample)
 		var offset := (1.0 if _random.randf() < 0.5 else -1.0) * lerpf(4.1, 13.0, _random.randf() ** 1.6)
@@ -102,12 +113,94 @@ func _add_flowers(track: TrackData, view: TrackView) -> void:
 		if patches.get_noise_2d(at.x, at.z) < 0.08 or view.is_under_bridge(sample) \
 				or not view.is_free(sample, offset) or _scenery.is_at_house(at, true):
 			continue
+		var zone := track.zone_at(sample / view.samples)
+		if zone != null and zone.flower_count > 0:
+			continue
 		var size := _random.randf_range(0.35, 0.6)
 		var place := Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * size), at)
 		flowers.append(place)
 		chunks[_chunk(sample)].append(place)
 	for places: Array[Transform3D] in chunks:
 		TrackView.add_group(self, mesh, places, FLOWER_VISIBLE + 30.0, false)
+
+
+## The flowers of a stretch: scattered in drifts, or planted in rows.
+func _add_zone_flowers(track: TrackData, view: TrackView, zone: TrackZone, wild: ShaderMaterial) -> void:
+	var from := maxf(zone.from * view.samples, _part.from_sample)
+	var to := minf(zone.to * view.samples, _part.to_sample)
+	if zone.flower_count <= 0 or to <= from:
+		return
+	var random := RandomNumberGenerator.new()
+	random.seed = hash("%s flowers %.4f%s" % [track.id, zone.from, _part.key])
+	var drifts := FastNoiseLite.new()
+	drifts.seed = random.randi() & 0xffff
+	drifts.frequency = 0.05
+	var is_field := zone.flower_reach > 14.0
+	var visible_to := FIELD_VISIBLE if is_field else FLOWER_VISIBLE + 15.0
+	var groups: Dictionary[Vector2i, Array] = {}  # by kind and chunk
+	var wanted := roundi(zone.flower_count * (to - from) / ((zone.to - zone.from) * view.samples))
+	var count := 0
+	for attempt in 8 * wanted:
+		if count >= wanted:
+			break
+		var sample := random.randf_range(from, to)
+		var away := lerpf(FLOWER_NEAR, zone.flower_reach, random.randf() ** (1.15 if is_field else 1.7))
+		if zone.flower_rows:
+			away = FLOWER_NEAR + 0.9 + roundf((away - FLOWER_NEAR) / ROW_STEP) * ROW_STEP + random.randf_range(-0.1, 0.1)
+		var offset := away if random.randf() < 0.5 else -away
+		var at := view.ground_at(sample, offset)
+		if view.is_under_bridge(sample) or not view.is_free(sample, offset) or _scenery.is_at_house(at, true) \
+				or view.distance_to_bridge(sample) < 30.0 and away > 9.0:
+			continue
+		var noise := drifts.get_noise_2d(at.x, at.z)
+		if not zone.flower_rows and noise < -0.12:
+			continue
+		# Neighbouring drifts are of different kinds.
+		var name := zone.flowers[int(clampf(noise * 1.6 + 0.4, 0.0, 0.999) * zone.flowers.size())]
+		var height := random.randf_range(0.42, 0.7)
+		if name == "sunflower":
+			height = random.randf_range(1.35, 1.8)
+		elif name == "lavender":
+			height = random.randf_range(0.7, 0.9)
+		elif is_field:
+			height *= 1.25
+		var place := Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3.ONE * height), at)
+		flowers.append(place)
+		zone_flowers += 1
+		count += 1
+		groups.get_or_add(Vector2i(TrackZone.FLOWERS.find(name), int(sample * view.sample_length() / CHUNK)),
+				[] as Array[Transform3D]).append(place)
+	var meshes: Dictionary[int, ArrayMesh] = {}
+	for key in groups:
+		if key.x not in meshes:
+			var material: ShaderMaterial = wild.duplicate()
+			material.set_shader_parameter("only_kind", key.x)
+			material.set_shader_parameter("visible_to", visible_to)
+			meshes[key.x] = _tuft_mesh()
+			meshes[key.x].surface_set_material(0, material)
+		TrackView.add_group(self, meshes[key.x], groups[key], visible_to + 30.0, false)
+
+
+## Tall flags on both sides of the road.
+func _add_flags(track: TrackData, view: TrackView) -> void:
+	for zone in track.zones:
+		if zone.flag_spacing <= 0.0:
+			continue
+		var places: Array = [[] as Array[Transform3D], [] as Array[Transform3D], [] as Array[Transform3D]]
+		var s := maxf(zone.from * track.length, _part.from_s) + zone.flag_spacing / 2.0
+		while s < minf(zone.to * track.length, _part.to_s):
+			var sample := s / track.length * view.samples
+			for side: float in [-1.0, 1.0]:
+				var at := view.ground_at(sample, side * FLAG_OFFSET)
+				if view.is_free(sample, side * FLAG_OFFSET) and view.distance_to_bridge(sample) > 6.0 \
+						and not _scenery.is_at_house(at, false, 0.6):
+					# The cloth points away from the road.
+					var place := Transform3D(view.facing(sample) * Basis(Vector3.UP, 0.0 if side > 0.0 else PI), at)
+					places[int(s / zone.flag_spacing) % 3].append(place)
+					flags.append(place)
+			s += zone.flag_spacing
+		for i in 3:
+			TrackView.add_group(self, EventProps.flag(i), places[i], 220.0, true)
 
 
 func _add_stones(track: TrackData, view: TrackView) -> void:
