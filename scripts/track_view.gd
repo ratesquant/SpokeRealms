@@ -39,7 +39,7 @@ func build(track: TrackData, fog_color := Daylight.DAY_FOG, everywhere := false)
 	_add_ground(track)
 	_add_bridge()
 	_add_gate(0)
-	if not track.is_loop:
+	if not track.is_loop and _rail_point(0).distance_to(_rail_point(samples)) > 5.0:
 		_add_gate(samples)
 	if track.falling_leaves > 0.0:
 		_leaves = FallingLeaves.new()
@@ -160,10 +160,10 @@ func road_distance(at: Vector3) -> float:
 
 
 ## False if a place `offset` m beside a sample is nearer to another part of the road,
-## for example inside a tight bend.
+## for example inside a tight bend. False on a repeated road, whose sides are already full.
 func is_free(sample: float, offset: float) -> bool:
-	return not road.is_narrow(sample) \
-			or road.distance(road.plan_at(sample, offset)) > absf(offset) - 0.4
+	return not road.is_repeated(sample) and not road.is_narrow(sample) \
+			or not road.is_repeated(sample) and road.distance(road.plan_at(sample, offset)) > absf(offset) - 0.4
 
 
 ## Like ground_at, but on top of the road where there is road.
@@ -259,10 +259,14 @@ func _add_strip(section: TrackSection, from: int, to: int, offsets: Array[float]
 				tangents.append_array([right.x, 0.0, right.y, 1.0])
 				uvs.append(Vector2(offset, i * road.spacing))
 		for i in end - start:
+			if road.is_repeated(start + i) and road.is_repeated(start + i + 1):
+				continue
 			for k in rows - 1:
 				var a := i * rows + k
 				var b := a + rows
 				indices.append_array([a, b, b + 1, a, b + 1, a + 1])
+		if indices.is_empty():
+			continue
 		arrays[Mesh.ARRAY_VERTEX] = points
 		arrays[Mesh.ARRAY_NORMAL] = normals
 		arrays[Mesh.ARRAY_TANGENT] = tangents

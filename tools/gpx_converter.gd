@@ -13,6 +13,8 @@ const LEAST_RADIUS := 9.0             # m, of bends, a tight hairpin
 const LIMIT := 0.195                  # grade, a little below TrackData.MAX_GRADE
 const STRONGER := 3.0                 # times smooth_m, away from bends
 const NOISE := 4.0                    # m, GPS errors left after light smoothing
+const SAME_WITHIN := 18.0             # m between two recordings of one road
+const SAME_LEAST := 300.0             # m of road, shorter stretches can be a hairpin
 const TRACE_STEP := 0.5               # m
 const LOOK_AHEAD := 8.0               # m
 
@@ -43,7 +45,7 @@ var report: PackedStringArray = []
 var error := ""
 
 
-## Points as latitude, longitude (degrees) and height (m, NAN if missing). The track is
+## Points as latitude, longitude (degrees), height (m, NAN if missing) and time (s, NAN if missing). The track is
 ## used if the file has one, otherwise the planned route.
 static func read_points(path: String) -> Array[PackedFloat64Array]:
 	var found: Dictionary[String, Array] = {"trkpt": [], "rtept": []}
@@ -53,25 +55,57 @@ static func read_points(path: String) -> Array[PackedFloat64Array]:
 		return points
 	var current := PackedFloat64Array()
 	var in_height := false
+	var in_time := false
 	while xml.read() == OK:
 		var type := xml.get_node_type()
 		if type == XMLParser.NODE_ELEMENT:
 			var name := xml.get_node_name().get_slice(":", xml.get_node_name().get_slice_count(":") - 1)
 			in_height = name == "ele"
+			in_time = name == "time"
 			if name in found:
 				current = PackedFloat64Array([
 						xml.get_named_attribute_value_safe("lat").to_float(),
-						xml.get_named_attribute_value_safe("lon").to_float(), NAN])
+						xml.get_named_attribute_value_safe("lon").to_float(), NAN, NAN])
 				found[name].append(current)
 		elif type == XMLParser.NODE_TEXT and in_height:
 			var text := xml.get_node_data().strip_edges()
 			var list: Array = found["trkpt"] if not found["trkpt"].is_empty() else found["rtept"]
 			if text.is_valid_float() and not list.is_empty():
 				list[-1][2] = text.to_float()
+		elif type == XMLParser.NODE_TEXT and in_time:
+			var text := xml.get_node_data().strip_edges().left(19)
+			var list: Array = found["trkpt"] if not found["trkpt"].is_empty() else found["rtept"]
+			if text.length() == 19 and not list.is_empty():
+				list[-1][3] = Time.get_unix_time_from_datetime_string(text)
 		elif type == XMLParser.NODE_ELEMENT_END:
 			in_height = false
+			in_time = false
 	points.assign(found["trkpt"] if found["trkpt"].size() > 1 else found["rtept"])
 	return points
+
+
+## The points between two times, without the times in `skip`, all in minutes after the first
+## point. After a skipped stretch the heights go on from where they were, because height
+## sensors drift during a long stop.
+static func cut(points: Array[PackedFloat64Array], from: float, to: float,
+		skip: Array[Vector2] = []) -> Array[PackedFloat64Array]:
+	var result: Array[PackedFloat64Array] = []
+	var lift := 0.0
+	var was_skipped := false
+	for point in points:
+		var minute := (point[3] - points[0][3]) / 60.0
+		if is_nan(minute) or minute < from or minute > to:
+			continue
+		if skip.any(func(part: Vector2) -> bool: return minute > part.x and minute < part.y):
+			was_skipped = true
+			continue
+		if was_skipped and not result.is_empty():
+			lift = result[-1][2] - point[2]
+		was_skipped = false
+		var kept := point.duplicate()
+		kept[2] += lift
+		result.append(kept)
+	return result
 
 
 ## Returns null and sets `error` if no track can be made.
@@ -108,6 +142,8 @@ func convert(points: Array[PackedFloat64Array], track_name: String, mood := "sum
 	var heights := _smooth_heights(line, is_loop)
 	if error != "":
 		return null
+	if not is_loop:
+		_join_shared_road(line, heights)
 
 	var track := RouteTrack.new()
 	track.is_loop = is_loop
@@ -352,6 +388,151 @@ func _smooth_heights(line: PackedVector3Array, is_loop: bool) -> PackedFloat64Ar
 		width *= 1.25
 	error = "Parts of the route are steeper than %.0f%%, even after smoothing." % (100.0 * TrackData.MAX_GRADE)
 	return raw
+
+
+## A ride out and back uses the same road twice, but GPS puts it in two places. Gives both
+## the same line and heights. If the ride ends on the road where it began, it ends exactly
+## at the start. Changes both arrays.
+func _join_shared_road(line: PackedVector3Array, heights: PackedFloat64Array) -> void:
+	var cells: Dictionary[Vector2i, PackedInt32Array] = {}
+	for i in line.size():
+		var cell := Vector2i((Vector2(line[i].x, line[i].z) / 32.0).floor())
+		if cell not in cells:
+			cells[cell] = PackedInt32Array()
+		cells[cell].append(i)
+	var partners := PackedInt32Array()
+	for i in line.size():
+		partners.append(_partner(line, heights, cells, i))
+	# Long stretches, as first and last point.
+	var first := -1
+	var missing := 0
+	var runs: Array[Vector2i] = []
+	for i in line.size() + 1:
+		if i < line.size() and partners[i] >= 0:
+			first = i if first < 0 else first
+			missing = 0
+		elif first >= 0:
+			missing += 1
+			if missing > 10 or i == line.size():
+				var last := i - missing
+				if (last - first) * STEP > SAME_LEAST:
+					runs.append(Vector2i(first, last))
+				first = -1
+	var original := line.duplicate()
+	var original_heights := heights.duplicate()
+	for run in runs:
+		var from := run.x
+		var to := run.y
+		# Where the roads part, they are one road only as long as they are as close as usual.
+		var gaps := PackedFloat64Array()
+		for i in range(from, to + 1):
+			if partners[i] >= 0:
+				gaps.append(_apart(line[i], line[partners[i]]))
+		gaps.sort()
+		@warning_ignore("integer_division")
+		var usual := maxf(4.0, 1.25 * gaps[gaps.size() / 2])
+		while from < to and from > 0 and (partners[from] < 0 or _apart(line[from], line[partners[from]]) > usual):
+			from += 1
+		while to > from and (partners[to] < 0 or _apart(line[to], line[partners[to]]) > usual):
+			to -= 1
+		if (to - from) * STEP < SAME_LEAST:
+			continue
+		var back_from := partners[to]
+		var back_to := partners[from]
+		if from <= 10:  # the ride ends where it began, so leave out what goes on past it
+			from = 0
+			back_to = _nearest_index(original, original[0], back_from, original.size() - 1)
+			line.resize(back_to + 1)
+			heights.resize(back_to + 1)
+		# The middle of both.
+		var moves := PackedVector2Array()
+		var lifts := PackedFloat64Array()
+		for i in range(from, to + 1):
+			var at := _project(original, original[i], back_from, back_to)
+			moves.append(Vector2(at.x - original[i].x, at.z - original[i].z) / 2.0)
+			lifts.append((_at(original_heights, at.y) - original_heights[i]) / 2.0)
+		_move_part(line, heights, from, to, moves, lifts)
+		# The way back follows that line exactly.
+		moves.clear()
+		lifts.clear()
+		for i in range(back_from, back_to + 1):
+			var at := _project(line, original[i], from, to)
+			moves.append(Vector2(at.x - original[i].x, at.z - original[i].z))
+			lifts.append(_at(heights, at.y) - original_heights[i])
+		_move_part(line, heights, back_from, back_to, moves, lifts)
+		if from == 0:
+			line[-1] = line[0]
+			heights[-1] = heights[0]
+		report.append("%.2f km of road are used in both directions, and are now one road%s" % [
+				(to - from) * STEP / 1000.0, "; start and finish are in one place" if from == 0 else ""])
+		return  # one shared road is enough for now
+
+
+## The nearest point of another part of the ride in the opposite direction, or -1.
+func _partner(line: PackedVector3Array, heights: PackedFloat64Array,
+		cells: Dictionary[Vector2i, PackedInt32Array], i: int) -> int:
+	var best := SAME_WITHIN
+	var found := -1
+	var middle := Vector2i((Vector2(line[i].x, line[i].z) / 32.0).floor())
+	for x in range(-1, 2):
+		for y in range(-1, 2):
+			for other in cells.get(middle + Vector2i(x, y), PackedInt32Array()):
+				if absi(other - i) * STEP < SAME_LEAST or absf(heights[i] - heights[other]) > 12.0:
+					continue
+				var away := _apart(line[i], line[other])
+				if away < best and _along(line, i).dot(_along(line, other)) < -0.7:
+					best = away
+					found = other
+	return found
+
+
+func _along(line: PackedVector3Array, i: int) -> Vector2:
+	var part := line[mini(i + 2, line.size() - 1)] - line[maxi(i - 2, 0)]
+	return Vector2(part.x, part.z).normalized()
+
+
+func _nearest_index(line: PackedVector3Array, at: Vector3, from: int, to: int) -> int:
+	var best := from
+	for i in range(from, to + 1):
+		if _apart(line[i], at) < _apart(line[best], at):
+			best = i
+	return best
+
+
+## The nearest place on a part of the line. y is its index, with a fraction.
+func _project(line: PackedVector3Array, at: Vector3, from: int, to: int) -> Vector3:
+	var near := _nearest_index(line, at, from, to)
+	var best := INF
+	var result := Vector3(line[near].x, near, line[near].z)
+	for i: int in [near - 1, near]:
+		if i < from or i + 1 > to:
+			continue
+		var part := Vector2(line[i + 1].x - line[i].x, line[i + 1].z - line[i].z)
+		var t := clampf(Vector2(at.x - line[i].x, at.z - line[i].z).dot(part) / part.length_squared(), 0.0, 1.0)
+		var place := line[i].lerp(line[i + 1], t)
+		if _apart(place, at) < best:
+			best = _apart(place, at)
+			result = Vector3(place.x, i + t, place.z)
+	return result
+
+
+func _at(values: PackedFloat64Array, index: float) -> float:
+	var i := mini(int(index), values.size() - 2)
+	return lerpf(values[i], values[i + 1], index - i)
+
+
+## Moves a part of the line. Beyond its ends the move fades out, slowly for heights.
+func _move_part(line: PackedVector3Array, heights: PackedFloat64Array, from: int, to: int,
+		moves: PackedVector2Array, lifts: PackedFloat64Array) -> void:
+	for i in line.size():
+		var beyond := maxi(maxi(from - i, i - to), 0) * STEP
+		if beyond > 300.0:
+			continue
+		var k := clampi(i - from, 0, moves.size() - 1)
+		var share := 1.0 - smoothstep(0.0, 60.0, beyond)
+		line[i].x += moves[k].x * share
+		line[i].z += moves[k].y * share
+		heights[i] += lifts[k] * (1.0 - smoothstep(0.0, 300.0, beyond))
 
 
 ## Stores the line as points at equal distances along the rail.

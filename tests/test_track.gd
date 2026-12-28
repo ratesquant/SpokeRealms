@@ -6,8 +6,8 @@ var _failures := 0
 
 
 func _initialize() -> void:
-	var tracks := TrackLibrary.load_all(false)
-	_check(tracks.size() == 4, "4 tracks load")
+	_check(TrackLibrary.load_all(false).size() == 5, "5 tracks load")
+	var tracks: Array[TrackData] = preload("res://tests/chosen_tracks.gd").load_all()
 	for track in tracks:
 		_test_track(track)
 		_test_rail(track)
@@ -58,7 +58,7 @@ func _test_track(track: TrackData) -> void:
 	var bike := BikePhysics.new(track)
 	var top_speed := 0.0
 	var ticks := 0
-	while bike.s < track.length and ticks < 120 * 1200:
+	while bike.s < track.length and ticks < 120 * 7200:
 		bike.step(200.0, 0.0, 1.0 / 120.0)
 		top_speed = maxf(top_speed, bike.v)
 		ticks += 1
@@ -87,7 +87,7 @@ func _test_rail(track: TrackData) -> void:
 	var rail := view.curve
 	var baked := rail.get_baked_length()
 	_check(absf(baked - track.length) < 0.2, "length %.3f m (expected %.3f)" % [baked, track.length])
-	_check(rail.get_point_position(0).distance_to(
+	_check(not track.is_loop or rail.get_point_position(0).distance_to(
 			rail.get_point_position(rail.point_count - 1)) < 0.001, "loop is closed")
 	var height_error := 0.0
 	var slope_error := 0.0

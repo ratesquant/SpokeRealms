@@ -10,7 +10,7 @@ var _failures := 0
 
 func _initialize() -> void:
 	_test_meshes()
-	for track in TrackLibrary.load_all(false):
+	for track in preload("res://tests/chosen_tracks.gd").load_all():
 		if track.roadside_tree_spacing > 0.0:
 			_test_track(track)
 	print("PASS" if _failures == 0 else "FAIL: %d check(s)" % _failures)

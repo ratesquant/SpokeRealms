@@ -15,6 +15,7 @@ func _initialize() -> void:
 	_test_loop()
 	_test_open()
 	_test_laps()
+	_test_out_and_back()
 	_test_hairpins()
 	_test_refused()
 	_test_fade()
@@ -179,6 +180,49 @@ func _test_laps() -> void:
 	single.average_laps = true
 	_check(single.convert(_read(_circle(0.0, PI), 1.0), "Test") == null and single.error != "",
 			"a ride without a complete lap is refused")
+
+
+## Out along a road, around a loop with a photo stop, and back on the same road.
+func _test_out_and_back() -> void:
+	print("Out and back on one road, with a stop and an extra bit")
+	var places := PackedVector3Array()
+	for i in 101:
+		places.append(Vector3(2.0, i * 0.4, -i * 10.0))
+	for i in range(1, 126):
+		var angle := i / 125.0 * TAU * 0.98
+		places.append(Vector3(202.0 - 200.0 * cos(angle), 40.0 + 15.0 * sin(angle / 2.0), -1000.0 - 200.0 * sin(angle)))
+	for i in 111:
+		places.append(Vector3(-4.0, 43.0 - i * 0.4, -1000.0 + i * 10.0))
+	var points := _read(places, 1.0)
+	# A point every 6 s, a stop of 30 minutes with a detour, then heights 7 m too low.
+	var stop := 163
+	for i in points.size():
+		points[i][3] = i * 6.0 + (1800.0 if i > stop else 0.0)
+		points[i][2] -= 7.0 if i > stop else 0.0
+	for i in 20:
+		var extra := points[stop].duplicate()
+		extra[0] += 0.0002 * i
+		extra[3] += 60.0 + i * 60.0
+		points.insert(stop + 1 + i, extra)
+	var part := GpxConverter.cut(points, 1.0, INF, [Vector2(stop * 0.1 + 0.05, stop * 0.1 + 30.05)])
+	_check(part.size() == points.size() - 20 - 10, "stop and first minute are left out")
+	_check(absf(part[stop - 10][2] - part[stop - 9][2]) < 0.01, "heights go on after the stop")
+	var converter := GpxConverter.new()
+	converter.loop = "no"
+	var track := converter.convert(part, "Test Back")
+	_check(track != null, "can be converted")
+	if track == null:
+		return
+	_check_track(track)
+	var plan := track.plan()
+	_check(plan[0].distance_to(plan[-1]) < 0.01
+			and absf(track.height(0.0) - track.height(track.length)) < 0.1, "ends exactly at the start")
+	var road := RoadLine.new(track)
+	var repeated := 0
+	for i in track.samples():
+		repeated += 1 if road.is_repeated(i) else 0
+	_check(absf(repeated * road.spacing - 890.0) < 80.0, "%.0f m are one road" % (repeated * road.spacing))
+	_check(not road.is_repeated(100) and road.is_repeated(track.samples() - 100), "drawn on the way out only")
 
 
 func _test_hairpins() -> void:

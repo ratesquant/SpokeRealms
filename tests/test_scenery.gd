@@ -10,7 +10,7 @@ var _failures := 0
 
 
 func _initialize() -> void:
-	for track in TrackLibrary.load_all(false):
+	for track in preload("res://tests/chosen_tracks.gd").load_all():
 		_test_scenery(track)
 	_test_houses()
 	_test_bike()
@@ -36,9 +36,11 @@ func _test_scenery(track: TrackData) -> void:
 func _test_section(track: TrackData, view: TrackView, section: TrackSection) -> void:
 	if section.count > 1:
 		print("  section %d" % section.number)
+	# Beside a road that is used twice, things stand only once.
+	var is_repeated := view.road.is_repeated(section.from_sample) or view.road.is_repeated(section.to_sample - 1)
 	var scenery := section.scenery
 	var placed := scenery.placed
-	_check(placed["pine"].size() + placed["leafy"].size() > 0.95 * section.share(track.tree_count)
+	_check(is_repeated or placed["pine"].size() + placed["leafy"].size() > 0.95 * section.share(track.tree_count)
 			and placed["house"].size() == section.share(track.house_count),
 			"%d pines, %d leafy trees, %d rocks, %d houses" % [placed["pine"].size(),
 			placed["leafy"].size(), placed["rock"].size(), placed["house"].size()])
@@ -61,7 +63,7 @@ func _test_section(track: TrackData, view: TrackView, section: TrackSection) -> 
 		nearest_wall = minf(nearest_wall, wall)
 		if wall < 10.0:
 			close += 1
-	_check(nearest_wall > ROAD_EDGE + 2.5 and close == section.share(track.roadside_house_count),
+	_check(nearest_wall > ROAD_EDGE + 2.5 and (is_repeated or close == section.share(track.roadside_house_count)),
 			"%d houses close to the road, nearest wall %.1f m from the centre line" % [close, nearest_wall])
 	var blocked := 0
 	for trees: Trees in section.find_children("*", "Trees", true, false):

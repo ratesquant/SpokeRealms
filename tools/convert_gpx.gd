@@ -6,6 +6,8 @@ extends SceneTree
 ##   --loop yes|no                   default: a loop if finish and start are within 300 m
 ##   --smooth <m>                    smoothing of positions (8)
 ##   --smooth-height <m>             smoothing of heights (40)
+##   --from <min> --to <min>         use only this part of the ride, by time since its start
+##   --skip <min>-<min>              leave out a stop or detour (can be given more than once)
 ##   --laps average                  one lap from the average of all laps in the recording,
 ##                                   without the way to and from the loop
 ##   --turn clockwise|counterclockwise   direction of that lap (as ridden first)
@@ -23,6 +25,9 @@ func _run(arguments: PackedStringArray) -> int:
 	var folder := TrackLibrary.LOCAL_FOLDER
 	var laps := ""
 	var is_public := ""
+	var from := 0.0
+	var to := INF
+	var skip: Array[Vector2] = []
 	var plain := PackedStringArray()
 	var i := 0
 	while i < arguments.size():
@@ -36,6 +41,12 @@ func _run(arguments: PackedStringArray) -> int:
 				converter.smooth_m = value.to_float()
 			"--smooth-height":
 				converter.smooth_height_m = value.to_float()
+			"--from":
+				from = value.to_float()
+			"--to":
+				to = value.to_float()
+			"--skip":
+				skip.append(Vector2(value.get_slice("-", 0).to_float(), value.get_slice("-", 1).to_float()))
 			"--laps":
 				laps = value
 			"--turn":
@@ -52,6 +63,7 @@ func _run(arguments: PackedStringArray) -> int:
 			or (converter.turn != "as_ridden" and laps == ""):
 		print("Use: convert_gpx.bat <file.gpx> \"<track name>\" [--mood summer|autumn|evening]"
 				+ " [--loop yes|no] [--smooth <m>] [--smooth-height <m>]"
+				+ " [--from <min>] [--to <min>] [--skip <min>-<min>]"
 				+ " [--laps average [--turn clockwise|counterclockwise]] [--public yes]")
 		return 1
 	converter.average_laps = laps == "average"
@@ -63,6 +75,11 @@ func _run(arguments: PackedStringArray) -> int:
 	if points.is_empty():
 		print("No GPS points found in %s" % plain[0])
 		return 1
+	if from > 0.0 or to < INF or not skip.is_empty():
+		points = GpxConverter.cut(points, from, to, skip)
+		if points.is_empty():
+			print("No GPS points between these times. Does the file have times?")
+			return 1
 	var track := converter.convert(points, plain[1], mood)
 	for line in converter.report:
 		print("  " + line)

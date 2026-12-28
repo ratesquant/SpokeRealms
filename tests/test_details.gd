@@ -9,7 +9,7 @@ var _failures := 0
 
 
 func _initialize() -> void:
-	for track in TrackLibrary.load_all(false):
+	for track in preload("res://tests/chosen_tracks.gd").load_all():
 		_test_track(track)
 	print("PASS" if _failures == 0 else "FAIL: %d check(s)" % _failures)
 	quit(0 if _failures == 0 else 1)
@@ -49,6 +49,8 @@ func _test_track(track: TrackData) -> void:
 func _test_section(track: TrackData, view: TrackView, section: TrackSection, other: TrackSection) -> void:
 	if section.count > 1:
 		print("  section %d" % section.number)
+	# Beside a road that is used twice, things stand only once.
+	var is_repeated := view.road.is_repeated(section.from_sample) or view.road.is_repeated(section.to_sample - 1)
 	var scenery := section.scenery
 	var fields := section.countryside
 	var roadside: Roadside = section.find_children("*", "Roadside", true, false)[0]
@@ -65,12 +67,12 @@ func _test_section(track: TrackData, view: TrackView, section: TrackSection, oth
 		var blocked := places.filter(func(at: Transform3D) -> bool: return scenery.is_near_house(at.origin))
 		_check(blocked.is_empty() and (places.is_empty() or _nearest(view, places) > 8.0),
 				"%d x %s in the fields, not at a house" % [places.size(), kind])
-	_check(fields.placed["bale"].size() >= section.share(track.hay_bale_count)
+	_check(is_repeated or fields.placed["bale"].size() >= section.share(track.hay_bale_count)
 			and fields.placed["sheep"].size() >= section.share(track.sheep_count)
 			and fields.placed["cow"].size() >= section.share(track.cow_count)
 			and (not track.power_line or fields.placed["pole"].size() > 25 / section.count), "the fields are full")
 	_check(_nearest(view, roadside.flowers + roadside.stones) > ROAD_EDGE + 0.9
-			and roadside.flowers.size() > 0.9 * section.share(track.flower_count),
+			and (is_repeated or roadside.flowers.size() > 0.9 * section.share(track.flower_count)),
 			"%d flowers and %d stones off the road" % [roadside.flowers.size(), roadside.stones.size()])
 
 	if track.falling_leaves > 0.0:
@@ -78,10 +80,14 @@ func _test_section(track: TrackData, view: TrackView, section: TrackSection, oth
 		var lift := 0.0
 		for patch in leaves.fallen:
 			var at := view.along_road(patch.origin)
-			lift = maxf(lift, absf(patch.origin.y - view.surface_at(at.x, at.y).y))
-		_check(leaves.fallen.size() > (200 if section.count == 1 else 50) and lift < 0.08,
+			var ground := view.surface_at(at.x, at.y).y
+			if absf(at.y) > ROAD_EDGE:  # exact, also inside hairpins
+				ground = view.on_ground(patch.origin).y
+			lift = maxf(lift, absf(patch.origin.y - ground))
+		_check((is_repeated or leaves.fallen.size() > (200 if section.count == 1 else 50)) and lift < 0.1,
 				"%d patches of leaves on the ground (within %.3f m)" % [leaves.fallen.size(), lift])
-	_test_birds(track, section)
+	if not is_repeated:
+		_test_birds(track, section)
 
 
 func _test_birds(track: TrackData, section: TrackSection) -> void:

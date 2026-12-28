@@ -16,8 +16,8 @@ All five steps of the first test version are built, and the GPS converter. Sound
 
 ## Running and testing
 - `play.bat` starts the game in a window, `play_fullscreen.bat` in full screen at the resolution of the monitor. It expects the Godot folder next to this one; the path is at the top of the file.
-- `convert_gpx.bat <file.gpx> "<track name>" [--mood summer|autumn|evening] [--loop yes|no] [--smooth <m>] [--smooth-height <m>] [--laps average [--turn clockwise|counterclockwise]] [--public yes]` makes a track from a GPS file. Dropping a GPX file on it asks for the name.
-- Run each test with `Godot_v4.8-stable_win64_console.exe --headless --path <project> --script res://tests/<name>.gd`. Exit code 0 means pass.
+- `convert_gpx.bat <file.gpx> "<track name>" [--mood summer|autumn|evening] [--loop yes|no] [--smooth <m>] [--smooth-height <m>] [--from <min>] [--to <min>] [--skip <min>-<min>] [--laps average [--turn clockwise|counterclockwise]] [--public yes]` makes a track from a GPS file. Dropping a GPX file on it asks for the name.
+- Run each test with `Godot_v4.8-stable_win64_console.exe --headless --path <project> --script res://tests/<name>.gd`. Exit code 0 means pass. `test_track`, `test_ground`, `test_scenery`, `test_details` and `test_trees` go through whole tracks; add `-- <track id>` to test one track, and run tracks at the same time (at most four), because Skyuka Climb alone takes up to 2.5 minutes.
   - `test_physics`: lap times, no rolling back, braking
   - `test_track`: every track (20% limit, slope matches height, starting on the steepest point, visible rail), keyboard power
   - `test_ride_stats`: laps, averages, saved files, settings, units
@@ -28,7 +28,7 @@ All five steps of the first test version are built, and the GPS converter. Sound
   - `test_trees`: realistic trees stand beside the road, branches stay at least 3.3 m above it, triangle counts
   - `test_ground`: hills leave the road alone, bridge clears the camera, tufts and fences stay off the road
   - `test_scenery`: scenery stays off the road and never moves between rides, bike size, leg movement
-  - `test_gpx`: GPS converter with made-up noisy data (loop closing, one way, hairpins, no heights, too steep, no names kept), one lap from several, fade at the jump to the start
+  - `test_gpx`: GPS converter with made-up noisy data (loop closing, one way, hairpins, no heights, too steep, no names kept), one lap from several, cutting out a stop, a road used twice, fade at the jump to the start
   - `test_sound`: bike sound files, volume and pitch by speed, freewheel, silence while paused
   - `test_nature_sound`: rides a lap and checks which animals, bells, birds, trees and bridge are heard, and from where
   - `test_music`: files, no gap where Pure Raceway repeats, what plays on which screen, pause
@@ -37,7 +37,7 @@ All five steps of the first test version are built, and the GPS converter. Sound
 - Tests must never touch real ride history: give `RideStorage` and `GameSettings` a temporary path.
 
 ## Screens
-1. **Track selection** (first screen): tabs across the top ("Flat", "Rolling", "Climbs"). Each tab shows a grid of hexagon track tiles. Tracks: "Flat Mile", "Rolling Mile", "Climb Mile" and "University Loop" (under Rolling). A tab without tracks says "Coming soon". Back returns to the last tab. "Settings" and "Exit" buttons at the top right; Exit closes the game and is hidden on iPad.
+1. **Track selection** (first screen): tabs across the top ("Flat", "Rolling", "Climbs"). Each tab shows a grid of hexagon track tiles. Tracks: "Flat Mile", "Rolling Mile", "Climb Mile", "University Loop" (under Rolling) and "Skyuka Climb" (under Climbs). A tab without tracks says "Coming soon". Back returns to the last tab. "Settings" and "Exit" buttons at the top right; Exit closes the game and is hidden on iPad.
 2. **Settings**: units (miles and mph, or km and km/h) and average power (include or leave out zero power), sound effects (off, low, normal, loud; choosing one plays a sample), music (the same four). Saved right away.
 3. **Track details** (opens on clicking a tile): name, length, max grade, total climb, elevation profile, best lap, best standing-start lap, ride history, "Ride" and "Back" buttons.
 4. **Ride**: 3D view with a follow camera. HUD shows power (W), speed, grade (%), distance, average power, lap number, current lap time, last lap, best lap, road profile with distance to go in the lap, power history with current power, and FPS (for testing). The best first lap is only on the details screen. **No buttons during the ride.** Esc pauses and asks whether to leave. Leaving saves the ride and returns to details. Closing the window also saves.
@@ -137,7 +137,10 @@ All five steps of the first test version are built, and the GPS converter. Sound
 - Finish and start within 300 m are joined with a spline into a loop; otherwise the track is one way.
 - Positions: strong smoothing (24 m) where the road runs evenly, light (8 m) at real bends, then the line is followed by a "bike" that cannot turn tighter than 9 m. Without the strong smoothing, GPS noise leaves false bends of 10 m radius.
 - `--laps average` (`GpxLaps`) makes one lap from a recording of several, in one or both directions, and leaves out the way to the loop, detours and a height that is frozen at the start. The position is the median per direction, then the middle of both directions, so the line is the middle of the road. Heights come from differences between neighbouring places, so sensor drift does no harm. A sensor that reacts late shows as a shift between the directions, and is corrected (20 m on University Loop).
-- University Loop: the user's own recording (7.8 laps clockwise, 2.0 back), made with `convert_gpx.bat gps_tracks\SUNY_Ride.gpx "University Loop" --laps average --turn counterclockwise --mood autumn --public yes`. 4.85 km (3.01 miles), 44 m of climb per lap, steepest 8.9%. It is the first long track in `tracks/`, so tests of the scenery check every section.
+- University Loop: the user's own recording (7.8 laps clockwise, 2.0 back), made with `convert_gpx.bat gps_tracks\SUNY_Ride.gpx "University Loop" --laps average --turn counterclockwise --mood autumn --public yes`. 4.85 km (3.01 miles), 44 m of climb per lap, steepest 8.9%. Tests of the scenery check every section of long tracks.
+- `--from`, `--to` and `--skip` use only part of a ride, in minutes after its first point, stops included. After a skipped part the heights go on from where they were, because sensors drift during a stop.
+- Road used twice: if a one-way track runs back over the same road for more than 300 m, `GpxConverter` gives both directions exactly the same line and heights, and lets the ride end at the start line. `RoadLine.is_repeated` marks the second pass: it is not drawn, nothing is placed beside it, and `nearest` always gives the first pass. Only one such stretch per track so far.
+- Skyuka Climb: the user's own recording, made with `convert_gpx.bat gps_tracks\Skyuka_Mountain_Saluda_NC_.gpx "Skyuka Climb" --from 39 --to 165 --skip 89.2-124.12 --loop no --public yes`. The skipped part is a photo stop and a kilometre down and back up. 19.6 km (12.2 miles), 624 m of climb, steepest 15.7%, first and last 1.8 km on the same road. One way, because a loop would need a U-turn at the bottom.
 - Tracks are saved in `tracks/local/`, or in `tracks/` with `--public yes`. Git ignores that folder and `gps_tracks/`, because GPS files from the web often may not be passed on: cyclingdestination.cc, for example, states no license (checked December 2026). Move a track to `tracks/` only if we may publish it. Tests load only `tracks/`.
 - `RoadLine`: the road as evenly spaced samples, with a fast search for the nearest road. Use it (or `TrackView.along_road`, `road_distance`, `is_free`) for all placing; never assume a circle.
 - `Terrain`: the ground for any road, in square tiles that get finer near the road, plus a strip that joins the asphalt. Between two roads the ground is a mix of their heights.

@@ -11,6 +11,7 @@ const NEAR_RINGS := 3        # cells searched before looking at the whole road
 const COARSE := 16           # samples
 const EXTENSION := 130.0     # m
 const NARROW := 28.0         # m between two parts of the road that need extra care
+const SAME := 0.3            # m, two parts of the road this near are one road
 const TIGHT := 1.0 / 17.0    # 1/m, the same for bends
 
 var samples := 0
@@ -27,6 +28,7 @@ var _points := PackedVector2Array()
 var _cells: Dictionary[Vector2i, PackedInt32Array] = {}
 var _narrow := PackedByteArray()
 var _near_other := PackedByteArray()
+var _repeated := PackedByteArray()
 
 
 func _init(track: TrackData) -> void:
@@ -45,6 +47,7 @@ func _init(track: TrackData) -> void:
 		_extend()
 		_measure()
 		_fill_cells()
+	_find_repeated()
 	_find_narrow()
 
 
@@ -100,6 +103,12 @@ func forward(i: int) -> Vector3:
 ## beside one part of the road can be on another part.
 func is_narrow(sample: float) -> bool:
 	return _narrow[clampi(int(sample) + before, 0, _narrow.size() - 1)] != 0
+
+
+## True where the road is the same as an earlier part of the track, as on a ride out and back.
+## Such a part is drawn once, and `nearest` always gives the earlier part.
+func is_repeated(sample: float) -> bool:
+	return _repeated[clampi(int(sample) + before, 0, _repeated.size() - 1)] != 0
 
 
 ## Sample (x) and distance in m, negative to the left (y), of the nearest road.
@@ -213,6 +222,8 @@ func _measure() -> void:
 func _fill_cells() -> void:
 	_cells.clear()
 	for i in _points.size():
+		if i < _repeated.size() and _repeated[i] != 0:
+			continue
 		var cell := Vector2i((_points[i] / CELL).floor())
 		if cell not in _cells:
 			_cells[cell] = PackedInt32Array()
@@ -248,6 +259,29 @@ func _extend() -> void:
 	_points = ends[0]["points"] + _points + ends[1]["points"]
 	heights = ends[0]["heights"] + heights + ends[1]["heights"]
 	slopes = ends[0]["slopes"] + slopes + ends[1]["slopes"]
+
+
+func _find_repeated() -> void:
+	var repeated := PackedByteArray()
+	repeated.resize(_points.size())
+	var apart_least := int(100.0 / spacing)
+	var is_any := false
+	for i in _points.size():
+		var middle := Vector2i((_points[i] / CELL).floor())
+		for x in range(-1, 2):
+			for y in range(-1, 2):
+				for other in cell_points(middle + Vector2i(x, y)):
+					# The very ends of the extra road have nothing before or after them.
+					if i - other >= apart_least and _points[i].distance_to(_points[other]) < 2.0 * spacing \
+							and repeated[i] == 0 and absf(between_points(_points[i], other).y) < SAME \
+							and absf(heights[i] - heights[other]) < 1.0:
+						repeated[i] = 1
+						is_any = true
+	if is_any:
+		_repeated = repeated
+		_fill_cells()
+	else:
+		_repeated.resize(_points.size())
 
 
 func _find_narrow() -> void:
