@@ -18,9 +18,11 @@ const VIEW_KEYS: Dictionary[Key, FollowCamera.View] = {
 
 var physics: BikePhysics
 var stats: RideStats
-var power_history: PowerHistory
+var power_history: ValueHistory
+var heart_history: ValueHistory  # null without a paired heart rate strap
 var storage := RideStorage.new()
 var settings := GameSettings.new()
+var sensors: BleSensors          # may be null
 
 var _previous_s := 0.0
 var _best_lap := INF           # s, from earlier rides
@@ -42,7 +44,9 @@ var _fade: ColorRect           # null on a loop
 func _ready() -> void:
 	physics = BikePhysics.new(track)
 	stats = RideStats.new(track.length)
-	power_history = PowerHistory.new(settings.power_history_s)
+	power_history = ValueHistory.new(settings.power_history_s)
+	if sensors != null and BleSensors.HEART in sensors.paired:
+		heart_history = ValueHistory.new(settings.power_history_s)
 	_best_lap = RideStorage.best_lap(storage.load_rides(track.id))
 	_daylight = Daylight.new(track, $Environment, $Sun)
 	_track_view.build(track, _daylight.fog_color)
@@ -52,7 +56,7 @@ func _ready() -> void:
 		$Clouds.set_evening()
 	if not track.is_loop:
 		_add_fade()
-	_hud.setup(settings, track, power_history)
+	_hud.setup(settings, track, power_history, heart_history)
 	$LeaveDialog.leave_confirmed.connect(end_ride)
 
 
@@ -62,11 +66,14 @@ func _physics_process(delta: float) -> void:
 	var brake := BRAKE_FORCE if Input.is_key_pressed(KEY_SPACE) else 0.0
 	physics.step(power, brake, delta)
 	var was_started := stats.started
-	stats.add_tick(_previous_s, physics.s, power, delta)
+	var heart_rate := _heart_rate()
+	stats.add_tick(_previous_s, physics.s, power, delta, heart_rate)
 	if stats.started and not was_started:
 		clock_started.emit()
 	if stats.started:
 		power_history.add_tick(power, delta)
+		if heart_history != null:
+			heart_history.add_tick(heart_rate if heart_rate > 0 else NAN, delta)
 
 
 func _process(delta: float) -> void:
@@ -85,7 +92,13 @@ func _process(delta: float) -> void:
 	if _fade != null:
 		_fade.color.a = fade_at(s, physics.v, track.length)
 	_hud.show_motion(_power.get_power(), physics.v, track.sin_slope(s), s)
+	_hud.show_heart_rate(_heart_rate())
 	_hud.show_stats(stats, minf(_best_lap, RideStats.best_lap(stats.lap_times)))
+
+
+## bpm, 0 if unknown.
+func _heart_rate() -> int:
+	return sensors.get_heart_rate() if sensors != null else 0
 
 
 ## The rider goes back to the start of an open track at the same speed. A short fade to

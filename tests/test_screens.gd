@@ -18,6 +18,8 @@ func _run() -> void:
 	_main = load("res://scenes/main.tscn").instantiate()
 	_main.storage = RideStorage.new(FOLDER)
 	_main.settings = GameSettings.new(FOLDER.path_join("settings.json"))
+	_main.sensors.path = FOLDER.path_join("sensors.json")
+	_main.sensors.manager = MadeUpSensors.new()
 	root.add_child(_main)
 	await _wait()
 
@@ -50,6 +52,17 @@ func _run() -> void:
 	saved = GameSettings.new(FOLDER.path_join("settings.json"))
 	_check(not AudioServer.is_bus_mute(bus) and AudioServer.get_bus_volume_db(bus) < -6.0
 			and saved.effects_volume == 1, "Low is quieter, and saved")
+	_check(_has_text("Not paired."), "no heart rate strap at first")
+	_click("Pair")
+	await create_timer(0.3).timeout
+	_click("Made-up strap 2")
+	await create_timer(1.0).timeout
+	_check(_has_text("Made-up strap 2:  connected, 131 bpm"), "paired strap is shown with its value")
+	_click("Change")
+	await create_timer(0.3).timeout
+	_click("Heart rate strap")
+	await create_timer(1.0).timeout
+	_check(_has_text("Heart rate strap:  connected, 130 bpm"), "Change picks another one")
 	_click("Back")
 	await _wait()
 	_check(_has_text("1.61 km"), "tile shows kilometers")
@@ -78,6 +91,7 @@ func _run() -> void:
 		_key(KEY_UP)
 	await create_timer(1.5).timeout
 	_check(ride.physics.s > 1.0, "bike moves (%.1f m)" % ride.physics.s)
+	_check(_has_text("130"), "heart rate is on the HUD")
 	_check(ride._camera.view == FollowCamera.View.CHASE, "ride starts in view 1")
 	var model: GeometryInstance3D = ride._rider_model.get_child(0)
 	_key(KEY_3)
@@ -114,7 +128,7 @@ func _run() -> void:
 	await _wait()
 	_check(_main._screen is TrackDetailsScreen and not paused, "Leave ride returns to details")
 	_check(_main.storage.load_rides("rolling_mile").size() == 1, "ride is saved once")
-	_check(_has_text("300 W"), "ride is in the history")
+	_check(_has_text("300 W") and _has_text("130 bpm"), "ride is in the history, with heart rate")
 
 	_main.free()
 	await create_timer(0.2).timeout  # lets the audio thread let go of the sounds

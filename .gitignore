@@ -11,3 +11,6 @@ sounds/music/*.wav
 sounds/music/*.wav.import
 sounds/music/pure_raceway*.mp3
 sounds/music/pure_raceway*.mp3.import
+
+# Working copies of plugins made by the editor
+addons/**/~*

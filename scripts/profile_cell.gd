@@ -1,17 +1,18 @@
 class_name ProfileCell
 extends GraphCell
 ## HUD hexagon with the road profile of one lap: teal behind the rider, gray ahead,
-## and an orange point at the rider. The distance left in the lap is below.
+## with an orange line and pointer at the rider. The distance left in the lap is below.
 
 const BAND := 8.0              # px of fill below the lowest point, so flat roads show too
 const SAMPLES := 78
 const DONE := HexTheme.TEAL
 const AHEAD := Color("9aa1a6")
-const DOT_RADIUS := 4.5
+const POINTER := Vector2(8.0, 6.5)  # px, triangle that stands with its tip on the road
+const LINE := 1.4              # px
 
 var _outline := PackedVector2Array()  # road surface, left to right
 var _done_clip := Control.new()
-var _dot := Dot.new()
+var _marker: Marker
 
 
 func _init(track: TrackData, distance_unit: String) -> void:
@@ -23,7 +24,8 @@ func _init(track: TrackData, distance_unit: String) -> void:
 	_done_clip.size = Vector2(0, AREA.y)
 	_done_clip.add_child(Hill.new(_outline, DONE))
 	_area.add_child(_done_clip)
-	_area.add_child(_dot)
+	_marker = Marker.new(_bottom(_outline))
+	_area.add_child(_marker)
 	show_position(0.0)
 
 
@@ -32,7 +34,8 @@ func show_position(lap_share: float) -> void:
 	_done_clip.size.x = lap_share * AREA.x
 	var at := lap_share * SAMPLES
 	var i := mini(int(at), SAMPLES - 1)
-	_dot.position = _outline[i].lerp(_outline[i + 1], at - i)
+	_marker.position = _outline[i].lerp(_outline[i + 1], at - i)
+	_marker.queue_redraw()  # its line gets longer uphill
 
 
 ## The height of the hills depends on the steepest grade, not on the climb, so flat
@@ -55,6 +58,13 @@ static func make_outline(track: TrackData) -> PackedVector2Array:
 	return points
 
 
+static func _bottom(outline: PackedVector2Array) -> float:
+	var lowest := 0.0
+	for point in outline:
+		lowest = maxf(lowest, point.y)
+	return lowest + BAND
+
+
 ## Area under the road, down to BAND below its lowest point.
 class Hill extends Control:
 	var _shape: PackedVector2Array
@@ -62,9 +72,7 @@ class Hill extends Control:
 
 	func _init(outline: PackedVector2Array, color: Color) -> void:
 		_color = color
-		var bottom := 0.0
-		for point in outline:
-			bottom = maxf(bottom, point.y + BAND)
+		var bottom := ProfileCell._bottom(outline)
 		_shape = outline.duplicate()
 		_shape.append(Vector2(outline[-1].x, bottom))
 		_shape.append(Vector2(outline[0].x, bottom))
@@ -73,7 +81,15 @@ class Hill extends Control:
 		draw_colored_polygon(_shape, _color)
 
 
-class Dot extends Control:
+## Narrow, so the road just ahead stays visible.
+class Marker extends Control:
+	var _bottom: float
+
+	func _init(bottom: float) -> void:
+		_bottom = bottom
+
 	func _draw() -> void:
-		draw_circle(Vector2.ZERO, DOT_RADIUS + 1.5, HexTheme.DARK_GRAY, true, -1.0, true)
-		draw_circle(Vector2.ZERO, DOT_RADIUS, HexTheme.ORANGE, true, -1.0, true)
+		draw_line(Vector2.ZERO, Vector2(0.0, _bottom - position.y), HexTheme.ORANGE, LINE, true)
+		draw_colored_polygon(PackedVector2Array([Vector2.ZERO,
+				Vector2(-POINTER.x / 2.0, -POINTER.y), Vector2(POINTER.x / 2.0, -POINTER.y)]),
+				HexTheme.ORANGE)

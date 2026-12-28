@@ -6,6 +6,7 @@ const TEAL := Color("0f8b8d")
 const DARK_TEAL := Color("0a5c5e")  # panels on teal, so light text is easy to read
 const YELLOW := Color("f2c14e")
 const ORANGE := Color("f07d2e")
+const RED := Color("f2545b")        # heart rate
 const LIGHT_GRAY := Color("e6e8ea")
 const DARK_GRAY := Color("2b2f33")
 

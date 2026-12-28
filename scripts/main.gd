@@ -7,6 +7,7 @@ const SCREEN_MARGIN := 24
 # Tests replace these before adding this scene, so they never touch real data.
 var storage := RideStorage.new()
 var settings := GameSettings.new()
+var sensors := BleSensors.new()
 
 var _music := Music.new()
 var _tracks := TrackLibrary.load_all()
@@ -21,6 +22,7 @@ func _ready() -> void:
 	_background.color = HexTheme.TEAL
 	GameSound.apply(settings)
 	add_child(_music)
+	add_child(sensors)
 	show_selection()
 
 
@@ -41,7 +43,7 @@ func show_details(track: TrackData) -> void:
 
 
 func show_settings() -> void:
-	var screen := SettingsScreen.new(settings)
+	var screen := SettingsScreen.new(settings, sensors)
 	screen.back_pressed.connect(show_selection)
 	_switch_to(screen)
 
@@ -51,6 +53,7 @@ func start_ride(track: TrackData) -> void:
 	ride.track = track
 	ride.storage = storage
 	ride.settings = settings
+	ride.sensors = sensors
 	ride.clock_started.connect(_music.play_riding.bind(track.music))
 	ride.ride_ended.connect(show_details.bind(track))
 	_switch_to(ride)

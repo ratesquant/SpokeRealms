@@ -94,16 +94,19 @@ func _make_history() -> Control:
 	scroll.add_child(table)
 	var headings: Array[String] = [
 			"Date", "Time", "Distance", "Avg power", "Avg speed", "Laps", "Best lap"]
+	var has_heart := _rides.any(func(ride: Dictionary) -> bool: return "average_heart_rate_bpm" in ride)
+	if has_heart:
+		headings.insert(4, "Avg heart rate")
 	table.columns = headings.size()
 	for text in headings:
 		_add_table_cell(table, text, HexTheme.YELLOW)
 	# Newest first.
 	for i in range(_rides.size() - 1, maxi(-1, _rides.size() - 1 - MAX_ROWS), -1):
-		_add_ride(table, _rides[i])
+		_add_ride(table, _rides[i], has_heart)
 	return panel
 
 
-func _add_ride(table: Control, ride: Dictionary) -> void:
+func _add_ride(table: Control, ride: Dictionary, has_heart: bool) -> void:
 	var power_key := "average_power_excluding_zero_w" if _settings.exclude_zero_power \
 			else "average_power_w"
 	var laps: Array = ride.get("lap_times_s", [])
@@ -111,6 +114,9 @@ func _add_ride(table: Control, ride: Dictionary) -> void:
 	_add_table_cell(table, Units.duration(ride.get("duration_s", 0.0)))
 	_add_table_cell(table, Units.distance_text(ride.get("distance_m", 0.0), _settings.metric))
 	_add_table_cell(table, "%.0f W" % ride.get(power_key, 0.0))
+	if has_heart:
+		var bpm: float = ride.get("average_heart_rate_bpm", 0.0)
+		_add_table_cell(table, "%.0f bpm" % bpm if bpm > 0.0 else "--")
 	_add_table_cell(table, Units.speed_text(ride.get("average_speed_mps", 0.0), _settings.metric))
 	_add_table_cell(table, str(laps.size()))
 	_add_table_cell(table, Units.lap_time(RideStats.best_lap(laps)))

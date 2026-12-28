@@ -92,6 +92,12 @@ func _test_clock_and_averages() -> void:
 	_near(stats.average_power(false), 50.0, 1e-9, "average power with zeros (W)")
 	_near(stats.average_power(true), 200.0, 1e-9, "average power without zeros (W)")
 	_near(stats.average_speed(), 1.0, 1e-9, "average speed (m/s)")
+	_check("average_heart_rate_bpm" not in stats.to_dictionary(), "no heart rate without a strap")
+	stats.add_tick(40.0, 40.0, 0.0, 3.0, 120)
+	stats.add_tick(40.0, 40.0, 0.0, 1.0, 160)
+	stats.add_tick(40.0, 40.0, 0.0, 5.0)
+	_near(stats.average_heart_rate(), 130.0, 1e-9, "average heart rate, without the time it was unknown (bpm)")
+	_check(stats.to_dictionary()["max_heart_rate_bpm"] == 160, "highest heart rate is saved")
 
 
 func _test_storage() -> void:
@@ -153,7 +159,7 @@ func _test_units() -> void:
 
 func _test_power_history() -> void:
 	print("Power history")
-	var history := PowerHistory.new(600.0)
+	var history := ValueHistory.new(600.0)
 	_check(history.averages().is_empty(), "empty at first")
 	for tick in 120 * 25:
 		history.add_tick(200.0 if tick < 120 * 15 else 100.0, DT)
@@ -165,6 +171,6 @@ func _test_power_history() -> void:
 	for tick in 120 * 700:
 		history.add_tick(300.0, DT)
 	slots = history.averages()
-	_check(slots.size() <= PowerHistory.SLOTS and slots.size() >= PowerHistory.SLOTS - 1,
+	_check(slots.size() <= ValueHistory.SLOTS and slots.size() >= ValueHistory.SLOTS - 1,
 			"keeps only the last 10 minutes")
 	_near(slots[0], 300.0, 1e-6, "older power is gone (W)")

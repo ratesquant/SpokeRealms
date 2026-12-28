@@ -6,13 +6,13 @@ A free, single-player, offline cycling game. The rider's power moves a bike alon
 - Engine: Godot 4.8, Mobile renderer, GDScript.
 - Targets: Windows first, then macOS and iPad.
 - Frame cap: 60 fps. Reference PC (the slowest we support): Core i7 930, fanless NVIDIA GT 1030, 2560x1440 screen. It must hold 60 fps.
-- Later (not now): Bluetooth power meter (service 0x1818, characteristic 0x2A63) and heart rate strap (0x180D, 0x2A37).
+- Bluetooth: heart rate strap (service 0x180D, characteristic 0x2A37) is in the game; power meter (0x1818, 0x2A63) comes next.
 
 ## Scope of this first test version
 Three circular one-mile tracks, keyboard power, track selection, track details and settings screens, and saved ride history. Added since: tracks of any shape made from GPS files.
 
 ## Status
-All five steps of the first test version are built, and the GPS converter. Sound is being added in three steps: bike sounds and volume (done), countryside with cows and other passing sounds (done), then music (done). After that, in the order the user gave: connect power and heart rate sensors; then power curve statistics on the end-of-ride screen and a "Ride Stats" screen on the main screen.
+All five steps of the first test version are built, and the GPS converter. Sound is being added in three steps: bike sounds and volume (done), countryside with cows and other passing sounds (done), then music (done). After that, in the order the user gave: connect sensors (heart rate done, power next); then power curve statistics on the end-of-ride screen and a "Ride Stats" screen on the main screen.
 
 ## Running and testing
 - `play.bat` starts the game in a window, `play_fullscreen.bat` in full screen at the resolution of the monitor. It expects the Godot folder next to this one; the path is at the top of the file.
@@ -32,15 +32,16 @@ All five steps of the first test version are built, and the GPS converter. Sound
   - `test_sound`: bike sound files, volume and pitch by speed, freewheel, silence while paused
   - `test_nature_sound`: rides a lap and checks which animals, bells, birds, trees and bridge are heard, and from where
   - `test_music`: files, no gap where Pure Raceway repeats, what plays on which screen, pause
+  - `test_sensors`: sensor data, pairing, reconnecting, remembered strap, with made-up sensors (`tests/made_up_sensors.gd`)
   - `test_details`: lamps, power line, hay, sheep, flowers, stones and leaves are in their places, no fog at the start line, birds fly up and come back
 - After adding a script with `class_name`, run Godot once with `--headless --import` so the class is found. Commit the `.uid` files.
-- Tests must never touch real ride history: give `RideStorage` and `GameSettings` a temporary path.
+- Tests must never touch real ride history: give `RideStorage`, `GameSettings` and `BleSensors` a temporary path. Tests that open `main.tscn` must also set `sensors.path`, or they connect to the real strap.
 
 ## Screens
 1. **Track selection** (first screen): tabs across the top ("Flat", "Rolling", "Climbs"). Each tab shows a grid of hexagon track tiles. Tracks: "Flat Mile", "Rolling Mile", "Climb Mile", "University Loop" (under Rolling) and "Skyuka Climb" (under Climbs). A tab without tracks says "Coming soon". Back returns to the last tab. "Settings" and "Exit" buttons at the top right; Exit closes the game and is hidden on iPad.
-2. **Settings**: units (miles and mph, or km and km/h) and average power (include or leave out zero power), sound effects (off, low, normal, loud; choosing one plays a sample), music (the same four). Saved right away.
+2. **Settings**: units (miles and mph, or km and km/h) and average power (include or leave out zero power), sound effects (off, low, normal, loud; choosing one plays a sample), music (the same four), and the heart rate strap: the paired one with its state and value, and a button "Pair" or "Change" that lists the straps found (`SensorPicker`). Saved right away.
 3. **Track details** (opens on clicking a tile): name, length, max grade, total climb, elevation profile, best lap, best standing-start lap, ride history, "Ride" and "Back" buttons.
-4. **Ride**: 3D view with a follow camera. HUD shows power (W), speed, grade (%), distance, average power, lap number, current lap time, last lap, best lap, road profile with distance to go in the lap, power history with current power, and FPS (for testing). The best first lap is only on the details screen. **No buttons during the ride.** Esc pauses and asks whether to leave. Leaving saves the ride and returns to details. Closing the window also saves.
+4. **Ride**: 3D view with a follow camera. HUD shows power (W), speed, grade (%), distance, average power, lap number, current lap time, last lap, best lap, road profile with distance to go in the lap, power history with current power, heart rate history with current heart rate (only with a paired strap), and FPS (for testing). The best first lap is only on the details screen. **No buttons during the ride.** Esc pauses and asks whether to leave. Leaving saves the ride and returns to details. Closing the window also saves.
 
 ## Visual style
 - Hexagons with a **flat side on top** (flat-topped) for tiles, buttons and HUD panels. Drawn by `HexStyleBox`; colors and button looks are in `HexTheme`.
@@ -52,8 +53,9 @@ All five steps of the first test version are built, and the GPS converter. Sound
   - Light gray `#E6E8EA` (text on dark, cards)
   - Dark gray `#2B2F33` (text on light, road)
 - Ride HUD: semi-transparent dark gray regular hexagons on a hex grid with a gap, in both top corners so the road stays clear. Bold numbers with the unit in small text below (`HudCell`).
-- Road profile hexagon (`ProfileCell`): teal behind the rider, gray ahead, orange point at the rider; gray again at the start of each lap. Its height is `sqrt(max grade / 20%)` of the space, so flat roads look flat and steep tracks look taller, whatever the climb in meters.
-- Power history hexagon (`PowerCell`): the last 10 minutes in 60 slots of average power, newest on the right, zeros included. Height is `sqrt(power / 1000 W)`, capped at 1000 W, so 150 to 250 W stays readable and sprints still fit. The length is `power_history_s` in `user://settings.json`; it has no menu yet. The plain power number is kept too until we decide which is better.
+- Road profile hexagon (`ProfileCell`): teal behind the rider, gray ahead, a thin orange line from the road down to the bottom at the rider, with a small triangle standing on it (no large point: it hid the road ahead); gray again at the start of each lap. Its height is `sqrt(max grade / 20%)` of the space, so flat roads look flat and steep tracks look taller, whatever the climb in meters.
+- Power history hexagon (`PowerCell`): the last 10 minutes in 60 slots of average power, newest on the right, zeros included. Drawn by `HistoryGraph` as a thin orange line with the area below filled. Height is `sqrt(power / 1000 W)`, capped at 1000 W, so 150 to 250 W stays readable and sprints still fit. The length is `power_history_s` in `user://settings.json`; it has no menu yet. The plain power number is kept too until we decide which is better.
+- Heart rate hexagon (`HeartCell`), below the power with the same time scale: red (`#F2545B`), fixed scale from 50 to 190 bpm, so the same height always means the same effort. A lost connection leaves a gap.
 - Power is always shown in watts.
 - HUD font: DejaVu Sans Bold 2.37 in `fonts/`, a free look-alike of Verdana (which is not free to ship). Its digits all have the same width, so numbers do not jitter. `fonts/DejaVu-LICENSE.txt` must be included with every copy of the game.
 - Simple low-poly models (start arch, marker posts, the plain pines), built in code with `LowPoly`: flat-shaded, vertex-colored, one mesh and one draw call per object type. Use MultiMeshInstance3D for repeated objects.
@@ -102,6 +104,14 @@ All five steps of the first test version are built, and the GPS converter. Sound
 - Sound costs no measurable frame time, and 12 cows about 0.05 ms.
 - Frame rates of the same scene can differ by about 7 fps between runs, so compare two versions within one run. Mountain Road gave 66 to 71 fps, with short stretches just above 16.7 ms, also without cows.
 - Sounds that belong to a place must be mono, on an `AudioStreamPlayer3D`, so they move from ear to ear.
+
+## Sensors
+- `BleSensors` belongs to `main.gd`, so the connection stays between screens and while paused. It uses the GDBLE 0.6.0 plugin (MIT, `addons/gdble/`, only the Windows library so far; no iPad version exists).
+- One sensor of each kind is paired. It is saved in `user://sensors.json`, connects by itself at every start, and again when it is lost. Bluetooth is not used at all until something is paired or "Pair" is pressed.
+- `SensorData` reads the public data formats, also of power meters with cadence. `BleSensors` handles power meters too, but the game does not use them yet.
+- Checked with the user's Polar H10: one value per second, connected about 6 s after the start, also while a phone uses it.
+- GDBLE cannot register `disconnect()` and `is_connected()` of `BleDevice`, because Godot's `Object` has them. This gives two harmless errors at every start. Use `disconnect_device()` of the manager.
+- A separate small test program is in `D:\Github\SensorTest`, with a version for the Mac.
 
 ## Controls
 - Riding is keyboard only. Touch is for menus: selecting a track, starting and ending a ride. Ending a ride by touch still needs a design, since the ride has no buttons.
@@ -176,11 +186,11 @@ ds/dt = v
 - Lap 1 is a standing start and has its own best time. "Best lap" covers lap 2 onward.
 - Average power can include or leave out zero power. Power below `ZERO_POWER_THRESHOLD` (0.01 W, in `ride_stats.gd`) counts as zero; adjust it once we know how noisy real power meters are. Save both averages with every ride.
 - Average speed includes stopped time after the clock starts.
-- Per ride, save: date, duration, distance, both average powers, average speed, lap times. Rides that never moved are not saved.
+- Per ride, save: date, duration, distance, both average powers, average speed, lap times, and average and highest heart rate if a strap was connected (only over the time the heart rate was known). Rides that never moved are not saved.
 - Save per track as JSON in `user://rides/<track id>.json`; settings are in `user://settings.json`.
 
 ## Code structure
-- Power input sits behind a small interface (`PowerSource`: `get_power()`, `is_connected_to_sensor()`), with a keyboard implementation now and Bluetooth later.
+- Power input sits behind a small interface (`PowerSource`: `get_power()`, `is_connected_to_sensor()`), with a keyboard implementation now and Bluetooth later. `BleSensors` already has both methods.
 - Separate scripts for physics, track data, statistics, storage and each screen. `main.gd` switches screens and keeps only one loaded.
 - Tracks are `.tres` files in `tracks/`. Never change a track's `id` once rides are saved, because it names the history file.
 

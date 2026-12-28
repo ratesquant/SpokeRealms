@@ -7,21 +7,23 @@ signal back_pressed
 const SAMPLE_LENGTH := 0.8   # s of freewheel sound after choosing a volume
 
 var _settings: GameSettings
+var _sensors: BleSensors
 var _sample: AudioStreamPlayer
 var _sample_end: Timer
 
 
-func _init(settings: GameSettings) -> void:
+func _init(settings: GameSettings, sensors: BleSensors) -> void:
 	_settings = settings
+	_sensors = sensors
 
 
 func _ready() -> void:
-	var page := VBoxContainer.new()
-	page.add_theme_constant_override("separation", 14)
-	add_child(page)
+	var screen := VBoxContainer.new()
+	screen.add_theme_constant_override("separation", 14)
+	add_child(screen)
 
 	var header := HBoxContainer.new()
-	page.add_child(header)
+	screen.add_child(header)
 	var back := HexTheme.make_button("Back", HexTheme.SECONDARY, back_pressed.emit)
 	header.add_child(back)
 	var title := HexTheme.make_label("Settings", 36)
@@ -32,12 +34,25 @@ func _ready() -> void:
 	balance.custom_minimum_size.x = back.get_combined_minimum_size().x
 	header.add_child(balance)
 
-	_add_option(page, "Units", "Used for display everywhere in the game.",
+	var scroll := ScrollContainer.new()  # the list of found sensors can be long
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	screen.add_child(scroll)
+	var page := VBoxContainer.new()
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.add_theme_constant_override("separation", 14)
+	scroll.add_child(page)
+	var display := HBoxContainer.new()
+	page.add_child(display)
+
+	_add_option(display, "Units", "Used for display everywhere in the game.",
 			["Miles, mph", "Kilometers, km/h"], int(_settings.metric),
 			func(choice: int) -> void: _settings.metric = choice == 1)
-	_add_option(page, "Average power", "Zero power is time spent coasting or stopped.",
+	_add_option(display, "Average power", "Zero power is time spent coasting or stopped.",
 			["Include zero power", "Leave out zero power"], int(_settings.exclude_zero_power),
 			func(choice: int) -> void: _settings.exclude_zero_power = choice == 1)
+	page.add_child(SensorPicker.new(_sensors, BleSensors.HEART, "Heart rate strap",
+			"Put on the strap first, it sleeps when it is not used."))
 	_add_option(page, "Sound effects", "The bike, animals and nature. Choose one to hear it.",
 			GameSound.CHOICES, _settings.effects_volume, _set_effects_volume)
 	_add_option(page, "Music", "Calm in the menus, energetic while riding.",
@@ -76,6 +91,7 @@ func _set_music_volume(choice: int) -> void:
 func _add_option(page: Control, title: String, hint: String, choices: Array[String],
 		selected: int, apply: Callable) -> void:
 	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 4)
 	page.add_child(column)
 	for label: Label in [HexTheme.make_label(title, 24), HexTheme.make_label(hint, 16)]:
@@ -90,7 +106,7 @@ func _add_option(page: Control, title: String, hint: String, choices: Array[Stri
 		var button := HexTheme.make_button(choices[i], HexTheme.CHOICE, _choose.bind(apply, i))
 		button.toggle_mode = true
 		button.button_group = group
-		button.custom_minimum_size.x = 260 if choices.size() == 2 else 160
+		button.custom_minimum_size.x = 240 if choices.size() == 2 else 160
 		button.set_pressed_no_signal(i == selected)
 		row.add_child(button)
 

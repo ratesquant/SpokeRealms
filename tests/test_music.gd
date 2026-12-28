@@ -66,6 +66,7 @@ func _test_screens() -> void:
 	_main = load("res://scenes/main.tscn").instantiate()
 	_main.storage = RideStorage.new(FOLDER)
 	_main.settings = GameSettings.new(FOLDER.path_join("settings.json"))
+	_main.sensors.path = FOLDER.path_join("sensors.json")
 	root.add_child(_main)
 	var music: Music = _main._music
 	await create_timer(FADED).timeout

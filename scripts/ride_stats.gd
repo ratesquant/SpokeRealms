@@ -11,11 +11,14 @@ var started := false
 var duration := 0.0          # s
 var distance := 0.0          # m
 var lap_times: Array[float] = []
+var max_heart_rate := 0      # bpm, 0 if never known
 
 var _lap_start := 0.0        # s, ride time when the current lap began
 var _energy := 0.0           # J
 var _pedaling_energy := 0.0  # J, only while power is non-zero
 var _pedaling_time := 0.0    # s
+var _heart_beats := 0.0      # bpm times s
+var _heart_time := 0.0       # s with a known heart rate
 
 
 func _init(p_lap_length: float) -> void:
@@ -23,7 +26,8 @@ func _init(p_lap_length: float) -> void:
 
 
 ## Records one physics tick that moved the bike from s_before to s_after.
-func add_tick(s_before: float, s_after: float, power: float, dt: float) -> void:
+## heart_rate: bpm, 0 if unknown.
+func add_tick(s_before: float, s_after: float, power: float, dt: float, heart_rate := 0) -> void:
 	var pedaling := power >= ZERO_POWER_THRESHOLD
 	started = started or pedaling
 	if not started:
@@ -40,6 +44,10 @@ func add_tick(s_before: float, s_after: float, power: float, dt: float) -> void:
 	if pedaling:
 		_pedaling_energy += power * dt
 		_pedaling_time += dt
+	if heart_rate > 0:
+		_heart_beats += heart_rate * dt
+		_heart_time += dt
+		max_heart_rate = maxi(max_heart_rate, heart_rate)
 
 
 func current_lap_time() -> float:
@@ -54,6 +62,11 @@ func average_power(exclude_zero: bool) -> float:
 	if exclude_zero:
 		return _pedaling_energy / _pedaling_time if _pedaling_time > 0.0 else 0.0
 	return _energy / duration if duration > 0.0 else 0.0
+
+
+## bpm, over the time with a known heart rate. 0 if it was never known.
+func average_heart_rate() -> float:
+	return _heart_beats / _heart_time if _heart_time > 0.0 else 0.0
 
 
 ## Includes any time spent stopped after the clock started.
@@ -77,7 +90,7 @@ static func best_lap(laps: Array) -> float:
 ## Data for the ride history. Names carry the unit. Both power averages are
 ## saved, so the display option can change later without losing anything.
 func to_dictionary() -> Dictionary:
-	return {
+	var ride := {
 		"date": Time.get_datetime_string_from_system(),
 		"duration_s": duration,
 		"distance_m": distance,
@@ -87,3 +100,7 @@ func to_dictionary() -> Dictionary:
 		"average_speed_mps": average_speed(),
 		"lap_times_s": lap_times,
 	}
+	if _heart_time > 0.0:
+		ride["average_heart_rate_bpm"] = average_heart_rate()
+		ride["max_heart_rate_bpm"] = max_heart_rate
+	return ride

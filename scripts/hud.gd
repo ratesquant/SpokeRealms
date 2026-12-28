@@ -11,10 +11,13 @@ var _settings: GameSettings
 var _cells: Dictionary[String, HudCell] = {}
 var _profile: ProfileCell
 var _power_graph: PowerCell
+var _heart_graph: HeartCell    # null without a paired heart rate strap
 var _lap_length := 0.0       # m
 
 
-func setup(settings: GameSettings, track: TrackData, power_history: PowerHistory) -> void:
+## heart_history: null leaves out the heart rate.
+func setup(settings: GameSettings, track: TrackData, power_history: ValueHistory,
+		heart_history: ValueHistory = null) -> void:
 	_settings = settings
 	_lap_length = track.length
 	var left := _add_cluster(Control.PRESET_TOP_LEFT)
@@ -34,6 +37,9 @@ func setup(settings: GameSettings, track: TrackData, power_history: PowerHistory
 	_place(right, 2, 1, _profile)
 	_power_graph = PowerCell.new(power_history)
 	_place(right, 2, 2, _power_graph)
+	if heart_history != null:  # below the power, with the same time scale
+		_heart_graph = HeartCell.new(heart_history)
+		_place(right, 2, 3, _heart_graph)
 
 
 func show_motion(power: float, speed: float, sin_slope: float, distance: float) -> void:
@@ -46,6 +52,12 @@ func show_motion(power: float, speed: float, sin_slope: float, distance: float) 
 	_profile.set_number("%.2f" % Units.distance(_lap_length - in_lap, _settings.metric))
 	_power_graph.show_power(power)
 	_cells["fps"].set_number("%.0f" % Engine.get_frames_per_second())
+
+
+## bpm: 0 if unknown.
+func show_heart_rate(bpm: int) -> void:
+	if _heart_graph != null:
+		_heart_graph.show_heart_rate(bpm)
 
 
 ## Lap times are in seconds; INF means there is none yet.
