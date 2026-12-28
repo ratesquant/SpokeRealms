@@ -37,6 +37,24 @@ All five steps of the first test version are built, and the GPS converter. Sound
 - After adding a script with `class_name`, run Godot once with `--headless --import` so the class is found. Commit the `.uid` files.
 - Tests must never touch real ride history: give `RideStorage`, `GameSettings` and `BleSensors` a temporary path. Tests that open `main.tscn` must also set `sensors.path`, or they connect to the real strap.
 
+## Mac
+Started on 27 December 2026 on a MacBook Air (Intel i3-1000NG4, Iris Plus, macOS 15.8.5). The game itself is to be tested and played on an M4 Mac mini; nothing has been run there yet.
+
+- Setup: Apple's Command Line Tools for git, and the GitHub CLI (`gh auth login`) because the repository is private. Godot 4.8 stable goes next to the project folder, as `../Godot.app`: use the `macos.arm64` build on the Mac mini, `macos.x86_64` on an Intel Mac.
+- In a fresh copy, import once: `../Godot.app/Contents/MacOS/Godot --headless --path . --import` (1.5 minutes on the MacBook).
+- Start the game: `../Godot.app/Contents/MacOS/Godot --path .` (add `--fullscreen`). There is no Mac version of `play.bat` or `convert_gpx.bat` yet.
+- All 16 tests pass on the MacBook, with the five long ones split by track (36 runs). Three at a time took 7.5 minutes. They are headless, so they say nothing about graphics.
+- **Do not start the 3D ride on the Intel MacBook with the normal Mobile renderer.** The menus worked, but a compute shader did not compile ("AIR builtin function was called but no definition was found"; the project has none, so it is one of Godot's), the ride took 47 s to load, and then the graphics driver (`AppleIntelICLGraphics`) hung when the test was killed while drawing. That froze the display and the Mac restarted.
+- `--rendering-method gl_compatibility` on that MacBook: the menu runs at 60 fps in a 960x600 window. The ride has not been tested with it.
+- Testing with a real window: let the script end with `quit()`, never kill the game while it draws, and start with a small window. Do not wait for `RenderingServer.frame_post_draw` without a time limit: a test hung there, probably because macOS does not draw a window that is covered.
+- Bluetooth does not work on a Mac yet, because the Mac libraries of GDBLE are missing. This gives "Can't open dynamic library" errors at every start; the rest of the game works. To add them, copy `libgdble.macos.arm64.dylib` and `libgdble.macos.x86_64.dylib` from the GDBLE 0.6.0 download (link and checksum in `addons/gdble/SOURCE.txt`) to `addons/gdble/`. macOS may also ask for permission to use Bluetooth.
+
+Next on the Mac mini:
+1. Import, then run all tests.
+2. Ride Flat Mile in a small window with the normal renderer. Look for shader errors in the output and check the picture.
+3. Then full screen, all tracks and all three views, and measure the frame rates.
+4. Add the Mac Bluetooth libraries and test the heart rate strap.
+
 ## Screens
 1. **Track selection** (first screen): tabs across the top ("Flat", "Rolling", "Climbs"). Each tab shows a grid of hexagon track tiles. Tracks: "Flat Mile", "Rolling Mile", "Climb Mile", "University Loop" (under Rolling) and "Skyuka Climb" (under Climbs). A tab without tracks says "Coming soon". Back returns to the last tab. "Settings" and "Exit" buttons at the top right; Exit closes the game and is hidden on iPad.
 2. **Settings**: units (miles and mph, or km and km/h) and average power (include or leave out zero power), sound effects (off, low, normal, loud; choosing one plays a sample), music (the same four), and the heart rate strap: the paired one with its state and value, and a button "Pair" or "Change" that lists the straps found (`SensorPicker`). Saved right away.
