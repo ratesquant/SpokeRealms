@@ -51,6 +51,8 @@ func _ready() -> void:
 	_add_option(display, "Average power", "Zero power is time spent coasting or stopped.",
 			["Include zero power", "Leave out zero power"], int(_settings.exclude_zero_power),
 			func(choice: int) -> void: _settings.exclude_zero_power = choice == 1)
+	page.add_child(SensorPicker.new(_sensors, BleSensors.POWER, "Power meter",
+			"Turn the pedals first, it sleeps when it is not used."))
 	page.add_child(SensorPicker.new(_sensors, BleSensors.HEART, "Heart rate strap",
 			"Put on the strap first, it sleeps when it is not used."))
 	_add_option(page, "Sound effects", "The bike, animals and nature. Choose one to hear it.",

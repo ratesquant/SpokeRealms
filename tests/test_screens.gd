@@ -52,8 +52,8 @@ func _run() -> void:
 	saved = GameSettings.new(FOLDER.path_join("settings.json"))
 	_check(not AudioServer.is_bus_mute(bus) and AudioServer.get_bus_volume_db(bus) < -6.0
 			and saved.effects_volume == 1, "Low is quieter, and saved")
-	_check(_has_text("Not paired."), "no heart rate strap at first")
-	_click("Pair")
+	_check(_has_text("Not paired."), "no sensors at first")
+	_click_last("Pair")  # the heart rate strap is below the power meter
 	await create_timer(0.3).timeout
 	_click("Made-up strap 2")
 	await create_timer(1.0).timeout
@@ -130,11 +130,48 @@ func _run() -> void:
 	_check(_main.storage.load_rides("rolling_mile").size() == 1, "ride is saved once")
 	_check(_has_text("300 W") and _has_text("130 bpm"), "ride is in the history, with heart rate")
 
+	await _test_power_meter()
+
 	_main.free()
 	await create_timer(0.2).timeout  # lets the audio thread let go of the sounds
 	_clean_up()
 	print("PASS" if _failures == 0 else "FAIL: %d check(s)" % _failures)
 	quit(0 if _failures == 0 else 1)
+
+
+func _test_power_meter() -> void:
+	print("Power meter")
+	var made_up: MadeUpSensors = _main.sensors.manager
+	_main.show_settings()
+	await _wait()
+	_click("Pair")
+	await create_timer(0.3).timeout
+	_click("Made-up power meter")
+	await create_timer(1.0).timeout
+	_check(_has_text("Made-up power meter:  connected, 200 W"), "paired meter is shown with its value")
+	_click("Back")
+	await _wait()
+	_find_tile().pressed.emit()
+	await _wait()
+	_click("Ride")
+	await _wait()
+	var ride: Node = _main._screen
+	_key(KEY_UP)
+	await create_timer(1.5).timeout
+	_check(ride._power is SensorPowerSource and ride._power.get_power() == 200.0, "the meter drives the bike, not the keys")
+	_check(ride.physics.s > 1.0 and ride.stats.started, "bike moves (%.1f m)" % ride.physics.s)
+	_check(ride._hud._cells["power"]._number.text == "200", "measured power is on the HUD")
+	made_up.drop()
+	await create_timer(0.3).timeout
+	_check(ride._hud._cells["power"]._number.text == "--" and ride._power.get_power() == 0.0, "lost meter: -- and no drive")
+	_key(KEY_UP)
+	await _wait()
+	_check(ride._power.get_power() == 0.0, "keys do not replace a lost meter")
+	made_up.is_reachable = true
+	await create_timer(4.0).timeout
+	_check(ride._hud._cells["power"]._number.text == "200", "power is back by itself")
+	ride.end_ride()
+	await _wait()
 
 
 func _check(ok: bool, text: String) -> void:
@@ -173,6 +210,13 @@ func _click(text: String) -> void:
 			button.pressed.emit()
 			return
 	_check(false, "button '%s' not found" % text)
+
+
+func _click_last(text: String) -> void:
+	var buttons := _visible_buttons().filter(func(button: Button) -> bool: return button.text == text)
+	_check(not buttons.is_empty(), "button '%s' is there" % text)
+	if not buttons.is_empty():
+		buttons[-1].pressed.emit()
 
 
 func _find_tile() -> Button:

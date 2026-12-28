@@ -35,7 +35,7 @@ var _fade: ColorRect           # null on a loop
 @onready var _rider: Node3D = $Track/Bike/Rider
 @onready var _rider_model: BikeModel = $Track/Bike/Rider/Model
 @onready var _camera: FollowCamera = $Camera
-@onready var _power: PowerSource = $Power
+@onready var _power: PowerSource = $Power  # keyboard, unless a power meter is paired
 @onready var _hud := $Hud
 @onready var _sound: BikeSound = $Sound
 @onready var _nature: NatureSound = $Nature
@@ -47,6 +47,9 @@ func _ready() -> void:
 	power_history = ValueHistory.new(settings.power_history_s)
 	if sensors != null and BleSensors.HEART in sensors.paired:
 		heart_history = ValueHistory.new(settings.power_history_s)
+	if sensors != null and BleSensors.POWER in sensors.paired:
+		_use_power_meter()
+	GameLog.write("ride", "power from the %s" % ("power meter" if _power is SensorPowerSource else "keyboard"))
 	_best_lap = RideStorage.best_lap(storage.load_rides(track.id))
 	_daylight = Daylight.new(track, $Environment, $Sun)
 	_track_view.build(track, _daylight.fog_color)
@@ -92,8 +95,18 @@ func _process(delta: float) -> void:
 	if _fade != null:
 		_fade.color.a = fade_at(s, physics.v, track.length)
 	_hud.show_motion(_power.get_power(), physics.v, track.sin_slope(s), s)
+	_hud.show_power_signal(_power is KeyboardPowerSource or _power.is_connected_to_sensor())
 	_hud.show_heart_rate(_heart_rate())
 	_hud.show_stats(stats, minf(_best_lap, RideStats.best_lap(stats.lap_times)))
+
+
+## For the whole ride, also while the meter is not connected: a ride never mixes measured
+## power with power from the keyboard.
+func _use_power_meter() -> void:
+	_power.free()
+	_power = SensorPowerSource.new(sensors)
+	_power.name = "Power"
+	add_child(_power)
 
 
 ## bpm, 0 if unknown.
@@ -131,6 +144,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _set_view(view: FollowCamera.View) -> void:
+	GameLog.write("ride", "camera view %d" % (view + 1))
 	_camera.view = view
 	# In first person the camera is inside the rider, so only show the shadow.
 	_rider_model.set_shadow_only(view == FollowCamera.View.FIRST_PERSON)
@@ -151,5 +165,7 @@ func _save_ride() -> void:
 		return
 	_saved = true
 	var error := storage.add_ride(track.id, stats)
+	GameLog.write("ride", "saved: %.0f m in %.0f s, %.0f W on average, %d laps" % [stats.distance,
+			stats.duration, stats.average_power(false), stats.lap_times.size()])
 	if error != OK:
 		push_error("Could not save the ride: %s" % error_string(error))

@@ -1,6 +1,6 @@
 class_name PowerSource
 extends Node
-## Interface for anything that supplies rider power (keyboard now, Bluetooth later).
+## Interface for anything that supplies rider power (keyboard or power meter).
 
 
 ## Current power in watts, >= 0.

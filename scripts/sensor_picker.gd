@@ -63,6 +63,8 @@ func _status_text() -> String:
 				state = "connected"
 				if _kind == BleSensors.HEART and _sensors.get_heart_rate() > 0:
 					state += ", %d bpm" % _sensors.get_heart_rate()
+				elif _kind == BleSensors.POWER and _sensors.is_connected_to_sensor():
+					state += ", %.0f W" % _sensors.get_power()
 	return "%s:  %s" % [_sensors.paired[_kind]["name"], state]
 
 
