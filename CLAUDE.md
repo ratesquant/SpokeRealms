@@ -12,7 +12,7 @@ A free, single-player, offline cycling game. The rider's power moves a bike alon
 Three circular one-mile tracks, keyboard power, track selection, track details and settings screens, and saved ride history. Added since: tracks of any shape made from GPS files.
 
 ## Status
-All five steps of the first test version are built, and the GPS converter. Sound is being added in three steps: bike sounds and volume (done), countryside with cows and other passing sounds (done), then music (done). After that, in the order the user gave: connect sensors (heart rate and power, done); then power curve statistics on the end-of-ride screen and a "Ride Stats" screen on the main screen.
+All five steps of the first test version are built, and the GPS converter. Sound is being added in three steps: bike sounds and volume (done), countryside with cows and other passing sounds (done), then music (done). After that, in the order the user gave: connect sensors (heart rate and power, done); power curve on the end-of-ride screen (done); then a "Ride Stats" screen on the main screen.
 
 ## Running and testing
 - `play.bat` starts the game in a window, `play_fullscreen.bat` in full screen at the resolution of the monitor. It expects the Godot folder next to this one; the path is at the top of the file.
@@ -35,6 +35,7 @@ All five steps of the first test version are built, and the GPS converter. Sound
   - `test_sensors`: sensor data, pairing, reconnecting, remembered strap, with made-up sensors (`tests/made_up_sensors.gd`)
   - `test_details`: lamps, power line, hay, sheep, flowers, stones and leaves are in their places, no fog at the start line, birds fly up and come back
   - `test_leave_early`: leaving a ride and closing the game while a section of a long track is being built; ends itself if the game freezes
+  - `test_power_curve`: power curve, best of earlier rides, file with a line per second
   - `test_log`: log file with made-up sensors, a warning and a freeze
 - After adding a script with `class_name`, run Godot once with `--headless --import` so the class is found. Commit the `.uid` files.
 - Tests must never touch real ride history: give `RideStorage`, `GameSettings` and `BleSensors` a temporary path. Tests that open `main.tscn` must also set `sensors.path`, or they connect to the real strap.
@@ -63,7 +64,8 @@ Next: a long ride with the Assioma pedals, with coasting (the first one, 27 s, h
 1. **Track selection** (first screen): tabs across the top ("Flat", "Rolling", "Climbs"). Each tab shows a grid of hexagon track tiles. Tracks: "Flat Mile", "Rolling Mile", "Climb Mile", "University Loop" (under Rolling) and "Skyuka Climb" (under Climbs). A tab without tracks says "Coming soon". Back returns to the last tab. "Settings" and "Exit" buttons at the top right; Exit closes the game and is hidden on iPad.
 2. **Settings**: units (miles and mph, or km and km/h) and average power (include or leave out zero power), sound effects (off, low, normal, loud; choosing one plays a sample), music (the same four), and the power meter and heart rate strap: the paired one with its state and value, and a button "Pair" or "Change" that lists the straps found (`SensorPicker`). Saved right away.
 3. **Track details** (opens on clicking a tile): name, length, max grade, total climb, elevation profile, best lap, best standing-start lap, ride history, "Ride" and "Back" buttons.
-4. **Ride**: 3D view with a follow camera. HUD shows power (W), speed, grade (%), distance, average power, lap number, current lap time, last lap, best lap, road profile with distance to go in the lap, power history with current power, heart rate history with current heart rate (only with a paired strap), and FPS (for testing). The best first lap is only on the details screen. **No buttons during the ride.** Esc pauses and asks whether to leave. Leaving saves the ride and returns to details. Closing the window also saves.
+4. **Ride**: 3D view with a follow camera. HUD shows power (W), speed, grade (%), distance, average power, lap number, current lap time, last lap, best lap, road profile with distance to go in the lap, power history with current power, heart rate history with current heart rate (only with a paired strap), and FPS (for testing). The best first lap is only on the details screen. **No buttons during the ride.** Esc pauses and asks whether to leave. Leaving saves the ride and shows the summary. Closing the window also saves.
+5. **Ride summary** (`RideSummaryScreen`, after a saved ride): time, distance, averages, laps, power curve with the best of earlier rides as a second line, and the best 5 s, 1, 5 and 20 min (yellow if better than all earlier rides). "Continue" goes to details.
 
 ## Visual style
 - Hexagons with a **flat side on top** (flat-topped) for tiles, buttons and HUD panels. Drawn by `HexStyleBox`; colors and button looks are in `HexTheme`.
@@ -217,6 +219,8 @@ ds/dt = v
 - Average power can include or leave out zero power. Power below `ZERO_POWER_THRESHOLD` (0.01 W, in `ride_stats.gd`) counts as zero; adjust it once we know how noisy real power meters are. Save both averages with every ride.
 - Average speed includes stopped time after the clock starts.
 - Per ride, save: date, duration, distance, both average powers, average speed, lap times, and average and highest heart rate if a strap was connected (only over the time the heart rate was known). Rides that never moved are not saved.
+- `RideRecorder` writes `user://rides/<track id>_<date>.csv` during the ride, one line per second: `time_s, distance_m, speed_mps, power_w` (average of that second)`, heart_rate_bpm, cadence_rpm, grade_percent, fps`. Unknown values are empty; power is empty while the meter has no signal, and counts as 0 in the curve. Each line is on disk at once. The ride in the JSON file names it in `seconds_file`.
+- `PowerCurve`: highest average power for fixed lengths from 1 s to 4 h, from the seconds above. Saved with the ride as `power_curve_w`, with `power_source` (`power_meter` or `keyboard`). The best of earlier rides is over all tracks, and only over rides with the same source, so keyboard power never counts as a record. Rides saved before this was added have no curve.
 - Save per track as JSON in `user://rides/<track id>.json`; settings are in `user://settings.json`.
 
 ## Code structure

@@ -51,7 +51,7 @@ func _run() -> void:
 		var ride := await _ride_until_building()
 		_check(ride._track_view._loader._building != null, "a section is being built")
 		ride.end_ride()
-		while _main._screen is not TrackDetailsScreen:
+		while _main._screen is not RideSummaryScreen:
 			await process_frame
 		_check(_main.storage.load_rides(TRACK).size() == i + 1, "left the ride, and it is saved")
 

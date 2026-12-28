@@ -23,10 +23,15 @@ var heart_history: ValueHistory  # null without a paired heart rate strap
 var storage := RideStorage.new()
 var settings := GameSettings.new()
 var sensors: BleSensors          # may be null
+## Filled in when the ride is saved.
+var saved_ride := {}
+var power_curve: Dictionary[int, float] = {}
+var earlier_best: Dictionary[int, float] = {}
 
 var _previous_s := 0.0
 var _best_lap := INF           # s, from earlier rides
 var _saved := false
+var _recorder: RideRecorder
 var _daylight: Daylight
 var _fade: ColorRect           # null on a loop
 
@@ -45,6 +50,7 @@ func _ready() -> void:
 	physics = BikePhysics.new(track)
 	stats = RideStats.new(track.length)
 	power_history = ValueHistory.new(settings.power_history_s)
+	_recorder = storage.new_recorder(track.id)
 	if sensors != null and BleSensors.HEART in sensors.paired:
 		heart_history = ValueHistory.new(settings.power_history_s)
 	if sensors != null and BleSensors.POWER in sensors.paired:
@@ -75,6 +81,7 @@ func _physics_process(delta: float) -> void:
 		clock_started.emit()
 	if stats.started:
 		power_history.add_tick(power, delta)
+		_recorder.add_tick(power, delta, _values_now)
 		if heart_history != null:
 			heart_history.add_tick(heart_rate if heart_rate > 0 else NAN, delta)
 
@@ -107,6 +114,21 @@ func _use_power_meter() -> void:
 	_power = SensorPowerSource.new(sensors)
 	_power.name = "Power"
 	add_child(_power)
+
+
+## For the recorder; NAN if unknown.
+func _values_now() -> Dictionary:
+	var has_meter := _power is SensorPowerSource
+	var heart_rate := _heart_rate()
+	return {
+		"distance_m": stats.distance,
+		"speed_mps": physics.v,
+		"has_power": not has_meter or _power.is_connected_to_sensor(),
+		"heart_rate_bpm": float(heart_rate) if heart_rate > 0 else NAN,
+		"cadence_rpm": sensors.get_cadence() if has_meter and _power.is_connected_to_sensor() else NAN,
+		"grade_percent": TrackData.grade_from_sin(track.sin_slope(physics.s)) * 100.0,
+		"fps": Engine.get_frames_per_second(),
+	}
 
 
 ## bpm, 0 if unknown.
@@ -164,7 +186,16 @@ func _save_ride() -> void:
 	if _saved or stats.distance <= 0.0:
 		return
 	_saved = true
-	var error := storage.add_ride(track.id, stats)
+	_recorder.finish()
+	power_curve = PowerCurve.from_powers(_recorder.powers)
+	var source := PowerCurve.METER if _power is SensorPowerSource else PowerCurve.KEYBOARD
+	earlier_best = PowerCurve.best_of(storage.load_all_rides(), source)
+	saved_ride = stats.to_dictionary()
+	saved_ride["power_source"] = source
+	saved_ride["power_curve_w"] = PowerCurve.to_saved(power_curve)
+	if not _recorder.powers.is_empty():
+		saved_ride["seconds_file"] = _recorder.path.get_file()
+	var error := storage.add_ride(track.id, saved_ride)
 	GameLog.write("ride", "saved: %.0f m in %.0f s, %.0f W on average, %d laps" % [stats.distance,
 			stats.duration, stats.average_power(false), stats.lap_times.size()])
 	if error != OK:

@@ -1,0 +1,62 @@
+class_name RideRecorder
+extends RefCounted
+## Writes one line per second of a ride to a CSV file, in SI units. Each line is on disk at
+## once, so a crash loses at most a second. Also keeps the power for the power curve.
+
+const HEADINGS: Array[String] = ["time_s", "distance_m", "speed_mps", "power_w", "heart_rate_bpm",
+		"cadence_rpm", "grade_percent", "fps"]
+
+var powers := PackedFloat64Array()  # W, average of each second
+var path: String
+
+var _file: FileAccess
+var _has_failed := false
+var _time := 0.0                    # s, in the current second
+var _energy := 0.0                  # J
+
+
+func _init(p_path: String) -> void:
+	path = p_path
+
+
+## One physics tick, from the start of the clock. The other values are those at the end of a
+## second. NAN leaves a value empty: it is unknown.
+func add_tick(power: float, dt: float, now: Callable) -> void:
+	_time += dt
+	_energy += power * dt
+	if _time < 1.0 - 0.5 * dt:
+		return
+	powers.append(_energy / _time)
+	_time = 0.0
+	_energy = 0.0
+	_write(now.call())
+
+
+func finish() -> void:
+	if _file != null:
+		_file.close()
+		_file = null
+
+
+## values: by heading, without time_s and power_w.
+func _write(values: Dictionary) -> void:
+	if _file == null:
+		if _has_failed:
+			return
+		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+		_file = FileAccess.open(path, FileAccess.WRITE)
+		if _file == null:
+			_has_failed = true
+			push_warning("Could not make %s: %s" % [path, error_string(FileAccess.get_open_error())])
+			return
+		_file.store_line(",".join(HEADINGS))
+	var has_power: bool = values.get("has_power", true)
+	var cells := PackedStringArray([str(powers.size()), _text(values["distance_m"], 2), _text(values["speed_mps"], 3),
+			_text(powers[-1] if has_power else NAN, 1), _text(values["heart_rate_bpm"], 0),
+			_text(values["cadence_rpm"], 0), _text(values["grade_percent"], 2), _text(values["fps"], 0)])
+	_file.store_line(",".join(cells))
+	_file.flush()
+
+
+static func _text(value: float, decimals: int) -> String:
+	return "" if is_nan(value) else String.num(value, decimals)
