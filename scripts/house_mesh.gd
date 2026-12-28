@@ -21,6 +21,32 @@ const BASES: Dictionary[int, Vector2] = {3: Vector2(7.2, 5.2), 4: Vector2(6.0, 5
 		10: Vector2(6.0, 15.0), 11: Vector2(4.2, 4.2), 12: Vector2(8.8, 9.8)}
 const WINDMILL := 11
 const SAILS_AT := Vector3(0, 8.25, -3.03)
+## Windows on the front of the models: left, bottom, right and top in m. They are lit in the
+## evening. Those of DARK_PANES are darker than their frame.
+const WINDOWS: Dictionary[String, Array] = {
+	"english_cottage": [Vector4(1.56, 3.28, 2.52, 4.08), Vector4(-2.56, 3.28, -1.56, 4.08),
+			Vector4(1.56, 1.24, 2.52, 2.12), Vector4(-2.56, 1.24, -1.56, 2.12)],
+	"rose_cottage": [Vector4(1.36, 3.32, 2.00, 4.16), Vector4(-1.96, 3.32, -1.32, 4.20),
+			Vector4(1.20, 1.04, 2.08, 2.16), Vector4(-2.04, 1.04, -1.08, 2.16)],
+	"timbered_house": [Vector4(-0.52, 8.32, 0.60, 9.16), Vector4(0.84, 6.00, 1.52, 6.92),
+			Vector4(-1.52, 6.00, -0.84, 6.92), Vector4(0.84, 3.68, 1.52, 4.60),
+			Vector4(-1.52, 3.68, -0.84, 4.60), Vector4(0.64, 1.12, 1.40, 2.04),
+			Vector4(-1.40, 1.12, -0.64, 2.04)],
+	"manor": [Vector4(3.72, 4.04, 4.52, 5.80), Vector4(-0.44, 4.04, 0.40, 5.80),
+			Vector4(-4.48, 4.04, -3.68, 5.80), Vector4(3.72, 0.96, 4.52, 2.80),
+			Vector4(-4.48, 0.96, -3.68, 2.80), Vector4(3.68, 7.12, 4.40, 8.12),
+			Vector4(-0.36, 7.12, 0.36, 8.12), Vector4(-4.40, 7.12, -3.68, 8.12)],
+	"italian_farmhouse": [Vector4(2.88, 7.48, 3.60, 8.36), Vector4(2.40, 4.12, 3.28, 5.12),
+			Vector4(-0.92, 4.12, -0.28, 5.12), Vector4(-3.36, 3.76, -2.48, 5.12)],
+	"yellow_house": [Vector4(1.96, 4.68, 2.84, 5.80), Vector4(-2.84, 4.68, -1.92, 5.80),
+			Vector4(-0.40, 3.92, 0.44, 5.80), Vector4(1.96, 1.76, 2.84, 3.00),
+			Vector4(-2.84, 1.76, -1.92, 3.00)],
+	"brick_farmhouse": [Vector4(0.36, 3.28, 0.88, 4.44), Vector4(-1.64, 3.28, -1.12, 4.44),
+			Vector4(-3.60, 3.28, -3.04, 4.44), Vector4(0.36, 1.12, 0.88, 2.20),
+			Vector4(-3.60, 1.12, -3.04, 2.20)],
+	"church": [Vector4(-0.28, 9.00, 0.28, 10.52)],
+}
+const DARK_PANES: Array[String] = ["manor", "church", "brick_farmhouse"]
 const MODEL_TINT := Color(0.80, 0.79, 0.77)  # or white walls are too bright in the sun
 const WOOD_TINT := Color(1.5, 1.4, 1.3)      # the wood of the windmill is very dark
 
@@ -42,6 +68,8 @@ const WHITE := Color(1, 1, 1)
 
 static var _meshes: Dictionary[int, ArrayMesh] = {}
 static var _materials: Dictionary[int, Material] = {}
+static var _window_light := 0.0
+static var _with_windows: Array[ShaderMaterial] = []  # of the models
 
 var _tools: Dictionary[int, SurfaceTool] = {}
 var _at := Transform3D.IDENTITY  # where the next parts go
@@ -71,6 +99,19 @@ static func create(shape: int) -> ArrayMesh:
 
 static func model(name: String, picture: String) -> ArrayMesh:
 	var mesh: ArrayMesh = load("res://models/buildings/%s.res" % name)
+	if name in WINDOWS:
+		var lit := ShaderMaterial.new()
+		lit.shader = preload("res://shaders/building.gdshader")
+		lit.set_shader_parameter("color_map", load("res://textures/buildings/%s_color.jpg" % picture))
+		lit.set_shader_parameter("normal_map", load("res://textures/buildings/%s_normal.jpg" % picture))
+		lit.set_shader_parameter("tint", MODEL_TINT)
+		lit.set_shader_parameter("windows", WINDOWS[name])
+		lit.set_shader_parameter("window_count", WINDOWS[name].size())
+		lit.set_shader_parameter("dark_panes", name in DARK_PANES)
+		lit.set_shader_parameter("window_light", _window_light)
+		_with_windows.append(lit)
+		mesh.surface_set_material(0, lit)
+		return mesh
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = load("res://textures/buildings/%s_color.jpg" % picture)
 	material.albedo_color = MODEL_TINT if picture != KINDS[WINDMILL] else WOOD_TINT
@@ -279,7 +320,10 @@ func _commit(mesh := ArrayMesh.new()) -> ArrayMesh:
 
 ## Warm light behind some of the windows.
 static func light_windows(lit: bool) -> void:
-	(_material(DETAILS) as ShaderMaterial).set_shader_parameter("window_light", 1.0 if lit else 0.0)
+	_window_light = 1.0 if lit else 0.0
+	(_material(DETAILS) as ShaderMaterial).set_shader_parameter("window_light", _window_light)
+	for material in _with_windows:
+		material.set_shader_parameter("window_light", _window_light)
 
 
 static func _material(kind: int) -> Material:

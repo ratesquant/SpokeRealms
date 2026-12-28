@@ -90,7 +90,7 @@ func _test_section(track: TrackData, view: TrackView, section: TrackSection, oth
 			if absf(at.y) > ROAD_EDGE:  # exact, also inside hairpins
 				ground = view.on_ground(patch.origin).y
 			lift = maxf(lift, absf(patch.origin.y - ground))
-		_check((is_repeated or leaves.fallen.size() > (200 if section.count == 1 else 50)) and lift < 0.1,
+		_check((is_repeated or leaves.fallen.size() > (200 if section.count == 1 else 50) * track.falling_leaves) and lift < 0.1,
 				"%d patches of leaves on the ground (within %.3f m)" % [leaves.fallen.size(), lift])
 	if not is_repeated:
 		_test_birds(track, section)

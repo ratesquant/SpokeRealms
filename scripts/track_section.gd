@@ -55,7 +55,7 @@ func build(track: TrackData, view: TrackView) -> void:
 	countryside = Countryside.new()
 	add_child(countryside)
 	countryside.build(track, view, scenery.trees, scenery, self)
-	if track.falling_leaves > 0.0 and scenery.trees != null:
+	if track.has_falling_leaves() and scenery.trees != null:
 		leaves = AutumnLeaves.new()
 		add_child(leaves)
 		leaves.build(track, view, scenery.trees, self)

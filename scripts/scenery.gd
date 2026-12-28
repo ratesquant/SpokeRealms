@@ -22,6 +22,7 @@ var house_shapes: Array[int] = []  # HouseMesh shape of each house
 var chosen := 0              # the first houses are in the places given by the track
 var trees: Trees             # null without realistic trees
 var shrubs: Shrubs           # null on long tracks without stretches
+var pumpkins: Pumpkins       # the same
 var sails: Array[Node3D] = []  # of windmills
 
 var _houses := PlaceGrid.new()
@@ -59,6 +60,9 @@ func build(track: TrackData, view: TrackView, part: TrackSection) -> void:
 		shrubs = Shrubs.new()
 		add_child(shrubs)
 		shrubs.build(track, view, self, part)
+		pumpkins = Pumpkins.new()
+		add_child(pumpkins)
+		pumpkins.build(track, view, self, part)
 	var roadside := Roadside.new()
 	add_child(roadside)
 	roadside.build(track, view, trees, self, part)

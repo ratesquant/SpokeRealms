@@ -45,7 +45,7 @@ func build(track: TrackData, fog_color := Daylight.DAY_FOG, everywhere := false)
 	_add_gate(0)
 	if not track.is_loop and _rail_point(0).distance_to(_rail_point(samples)) > 5.0:
 		_add_gate(samples)
-	if track.falling_leaves > 0.0:
+	if track.has_falling_leaves():
 		_leaves = FallingLeaves.new()
 		_leaves.build()
 		_leaf_amount = track.falling_leaves

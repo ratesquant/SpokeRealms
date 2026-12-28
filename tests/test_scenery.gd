@@ -13,6 +13,8 @@ func _initialize() -> void:
 	for track in preload("res://tests/chosen_tracks.gd").load_all():
 		_test_scenery(track)
 	_test_houses()
+	_test_windows()
+	_test_pumpkin()
 	_test_bike()
 	print("PASS" if _failures == 0 else "FAIL: %d check(s)" % _failures)
 	quit(0 if _failures == 0 else 1)
@@ -106,6 +108,37 @@ func _test_houses() -> void:
 	_test_windmill()
 
 
+## Every building with windows lights them in the evening, and they are inside its front.
+func _test_windows() -> void:
+	var is_right := true
+	for kind: String in HouseMesh.WINDOWS:
+		var shape := HouseMesh.KINDS.find(kind)
+		var box := HouseMesh.create(shape).get_aabb()
+		for w: Vector4 in HouseMesh.WINDOWS[kind]:
+			is_right = is_right and w.x < w.z and w.y < w.w and w.x > box.position.x and w.z < box.end.x \
+					and w.y > 0.0 and w.w < box.end.y
+		var material := HouseMesh.create(shape).surface_get_material(0) as ShaderMaterial
+		for lit: bool in [true, false]:
+			HouseMesh.light_windows(lit)
+			is_right = is_right and material.get_shader_parameter("window_light") == (1.0 if lit else 0.0)
+	_check(is_right, "%d kinds of buildings light their windows in the evening" % HouseMesh.WINDOWS.size())
+
+
+## Godot draws triangles whose corners go clockwise, so the other way round looks hollow.
+func _test_pumpkin() -> void:
+	var arrays := Pumpkins._mesh(0).surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var inward := 0
+	for t in range(0, index.size(), 3):
+		var a := points[index[t]]
+		var out := (points[index[t + 2]] - a).cross(points[index[t + 1]] - a)
+		var middle := (a + points[index[t + 1]] + points[index[t + 2]]) / 3.0
+		if middle.y < 1.1 and out.dot(middle - Vector3(0, 0.6, 0)) < 0.0:  # without the dent and stalk
+			inward += 1
+	_check(inward == 0 and index.size() / 3 < 300, "a pumpkin has %d triangles, all facing out" % (index.size() / 3))
+
+
 ## Only the sails turn, around their middle, and they never touch the tower.
 func _test_windmill() -> void:
 	var sails := HouseMesh.model("windmill_sails", "windmill")
@@ -144,6 +177,7 @@ func _test_zones(track: TrackData, view: TrackView) -> void:
 	var chosen := 0
 	var shrubs: Array[Transform3D] = []
 	var flags: Array[Transform3D] = []
+	var pumpkins: Array[Transform3D] = []
 	var zone_flowers := 0
 	for section in view.sections():
 		chosen += section.scenery.chosen
@@ -152,31 +186,41 @@ func _test_zones(track: TrackData, view: TrackView) -> void:
 			for at in section.scenery.shrubs.placed:
 				if section.scenery.is_at_house(at.origin, true):
 					_check(false, "a shrub stands in a house")
+			pumpkins.append_array(section.scenery.pumpkins.placed)
+			for at in section.scenery.pumpkins.placed:
+				if section.scenery.is_at_house(at.origin, true):
+					_check(false, "a pumpkin lies in a house")
 		var roadside: Roadside = section.find_children("*", "Roadside", true, false)[0]
 		flags.append_array(roadside.flags)
 		zone_flowers += roadside.zone_flowers
 	_check(chosen == track.places.size(), "%d of %d chosen places are free" % [chosen, track.places.size()])
 	var wanted_shrubs := 0
 	var wanted_flowers := 0
+	var wanted_pumpkins := 0
 	var until := 0.0
 	for zone in track.zones:
 		wanted_shrubs += zone.shrub_count
 		wanted_flowers += zone.flower_count
+		wanted_pumpkins += zone.pumpkin_count
 		_check(zone.from >= until and zone.to > zone.from and (zone.flower_count == 0 or not zone.flowers.is_empty())
 				and Array(zone.flowers).all(func(kind: String) -> bool: return kind in TrackZone.FLOWERS)
-				and Array(zone.shrubs).all(func(kind: String) -> bool: return kind in TrackZone.SHRUBS),
+				and Array(zone.shrubs).all(func(kind: String) -> bool: return kind in TrackZone.SHRUBS)
+				and (zone.tree_kind.is_empty() or zone.tree_kind in Trees.SPECIES),
 				"stretch \"%s\" is in order" % zone.title)
 		until = zone.to
 	if track.zones.is_empty():
 		return
-	_check(shrubs.size() >= 0.9 * wanted_shrubs and zone_flowers >= 0.9 * wanted_flowers,
-			"%d shrubs and %d flowers in the stretches" % [shrubs.size(), zone_flowers])
+	_check(shrubs.size() >= 0.9 * wanted_shrubs and zone_flowers >= 0.9 * wanted_flowers
+			and pumpkins.size() >= 0.9 * wanted_pumpkins,
+			"%d shrubs, %d flowers and %d pumpkins in the stretches" % [shrubs.size(), zone_flowers, pumpkins.size()])
 	var nearest := INF
 	for at in shrubs:
 		nearest = minf(nearest, view.road_distance(at.origin) - 0.95 * at.basis.get_scale().x)
+	for at in pumpkins:
+		nearest = minf(nearest, view.road_distance(at.origin) - at.basis.get_scale().x)
 	for at in flags:
 		nearest = minf(nearest, view.road_distance(at.origin))
-	_check(nearest > ROAD_EDGE + 0.5, "shrubs and flags stay off the road (%.1f m from the centre line)" % nearest)
+	_check(nearest > ROAD_EDGE + 0.5, "shrubs, pumpkins and flags stay off the road (%.1f m from the centre line)" % nearest)
 	var markers := view.find_children("*", "StartMarker", true, false)
 	_check(markers.size() == (1 if track.is_loop else 2), "the start marker is there")
 

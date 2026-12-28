@@ -80,6 +80,11 @@ func zone_at(share: float) -> TrackZone:
 	return null
 
 
+## True if leaves fall anywhere on the lap.
+func has_falling_leaves() -> bool:
+	return falling_leaves > 0.0 or zones.any(func(zone: TrackZone) -> bool: return zone.falling_leaves > 0.0)
+
+
 ## Height of the land far away from the road, m.
 func level() -> float:
 	return 0.0
