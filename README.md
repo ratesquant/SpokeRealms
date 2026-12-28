@@ -31,7 +31,7 @@ git clone https://github.com/ratesquant/SpokeRealms.git
 |---|---|---|
 | Update and start | `update.bat` | `update_mac.command` |
 | Start without updating | `play.bat` | `play_mac.command` |
-| Full screen | `play_fullscreen.bat` | `./play_mac.command --fullscreen` in Terminal |
+| Full screen | `play_fullscreen.bat` | `play_mac_fullscreen.command` |
 | Try it without a power meter | `play_debug.bat` | `./play_mac.command --debug-mode` in Terminal |
 
 Double-click the file. The first start takes a minute or two. The version is shown next to the title on the main screen.
