@@ -34,6 +34,8 @@ class Sensor:
 	var wait := 0.0                     # s until the next try
 	var since_step := 0.0               # s since connecting began
 	var silent := 0.0                   # s since the last value
+	var values := 0                     # since it was connected
+	var unreadable := 0
 	var device: Object
 
 var manager: Node
@@ -98,6 +100,7 @@ func _start() -> void:
 	if manager == null:
 		if not ClassDB.class_exists("BluetoothManager"):
 			problem = "Bluetooth sensors do not work on this computer."
+			GameLog.write("bluetooth", "the GDBLE plugin is not loaded")
 			changed.emit()
 			return
 		manager = ClassDB.instantiate("BluetoothManager")
@@ -105,6 +108,7 @@ func _start() -> void:
 		add_child(manager)
 		manager.adapter_initialized.connect(_on_adapter)
 		manager.ble_event.connect(_on_event)
+	GameLog.write("bluetooth", "starting")
 	manager.initialize()
 
 
@@ -113,6 +117,7 @@ func pair(kind: String, address: String) -> void:
 	var sensor := sensors[address]
 	unpair(kind)
 	paired[kind] = {"address": address, "name": sensor.name}
+	GameLog.write("bluetooth", "paired %s as %s" % [sensor.name, kind])
 	_save()
 	_want(kind, sensor)
 
@@ -121,6 +126,7 @@ func unpair(kind: String) -> void:
 	if kind not in paired:
 		return
 	var address: String = paired[kind]["address"]
+	GameLog.write("bluetooth", "unpaired %s as %s" % [paired[kind]["name"], kind])
 	paired.erase(kind)
 	_save()
 	if address in sensors and kind in sensors[address].wanted:
@@ -188,16 +194,19 @@ func _process(delta: float) -> void:
 			State.CONNECTING:
 				sensor.since_step += delta
 				if sensor.since_step > STEP_TIMEOUT:
+					GameLog.write("bluetooth", "%s: connecting took too long" % sensor.name)
 					manager.disconnect_device(sensor.address)
 					_lose(sensor)
 			State.READY:
 				sensor.silent += delta
 				if sensor.silent > SILENT_AFTER:
+					GameLog.write("bluetooth", "%s: connected, but no value for %.0f s" % [sensor.name, SILENT_AFTER])
 					manager.disconnect_device(sensor.address)
 					_lose(sensor)
 
 
-func _on_adapter(success: bool, _error: String) -> void:
+func _on_adapter(success: bool, error: String) -> void:
+	GameLog.write("bluetooth", "ready" if success else "not available: " + error)
 	is_ready = success
 	problem = "" if success else "Bluetooth is off or not available."
 	if success and (_wants_scan or not paired.is_empty()):
@@ -206,6 +215,8 @@ func _on_adapter(success: bool, _error: String) -> void:
 
 
 func _on_event(event: Dictionary) -> void:
+	if event.operation in [&"scan", &"initialize"] and event.phase != &"progress":
+		_log_event("search" if event.operation == &"scan" else "adapter", event)
 	match event.operation:
 		&"scan":
 			if event.phase == &"progress":
@@ -243,6 +254,8 @@ func _found(info: Dictionary) -> void:
 			if paired[kind]["address"] == address:
 				added.name = paired[kind]["name"]
 		sensors[address] = added
+		GameLog.write("bluetooth", "found %s, signal %s dBm%s%s" % [info.get("name"), info.get("rssi"),
+				", power" if has_power else "", ", heart rate" if has_heart else ""])
 	var sensor := sensors[address]
 	sensor.has_power = sensor.has_power or has_power
 	sensor.has_heart = sensor.has_heart or has_heart
@@ -260,6 +273,7 @@ func _found(info: Dictionary) -> void:
 
 
 func _connect(sensor: Sensor) -> void:
+	GameLog.write("bluetooth", "%s: connecting, try %d" % [sensor.name, sensor.tries + 1])
 	sensor.state = State.CONNECTING
 	sensor.since_step = 0.0
 	if sensor.device == null:
@@ -275,6 +289,8 @@ func _connect(sensor: Sensor) -> void:
 func _on_device_event(event: Dictionary, sensor: Sensor) -> void:
 	if sensor.wanted.is_empty():
 		return
+	if event.phase not in [&"started", &"received"] or event.operation == &"disconnect":
+		_log_event(sensor.name, event)
 	match [event.operation, event.phase]:
 		[&"connect", &"succeeded"]:
 			sensor.device.discover_services()
@@ -284,6 +300,8 @@ func _on_device_event(event: Dictionary, sensor: Sensor) -> void:
 			sensor.state = State.READY
 			sensor.silent = 0.0
 			sensor.tries = 0
+			sensor.values = 0
+			sensor.unreadable = 0
 			changed.emit()
 		[&"notification", &"received"]:
 			sensor.silent = 0.0
@@ -317,6 +335,7 @@ func _lose(sensor: Sensor) -> void:
 	sensor.state = State.LOST
 	sensor.wait = RETRY_AFTER[mini(sensor.tries, RETRY_AFTER.size() - 1)]
 	sensor.tries += 1
+	GameLog.write("bluetooth", "%s: lost, next try in %.0f s" % [sensor.name, sensor.wait])
 	_forget_values(sensor.address)
 	changed.emit()
 
@@ -333,6 +352,7 @@ func _forget_values(address: String) -> void:
 func _receive(sensor: Sensor, kind: String, data: PackedByteArray) -> void:
 	if kind == SensorData.POWER_VALUE:
 		var values := SensorData.read_power(data)
+		_log_value(sensor, data, values)
 		if values.is_empty():
 			return
 		_power = maxf(0.0, values["power_w"])
@@ -341,6 +361,7 @@ func _receive(sensor: Sensor, kind: String, data: PackedByteArray) -> void:
 		_count_turns(values)
 	elif kind == SensorData.HEART_VALUE:
 		var values := SensorData.read_heart_rate(data)
+		_log_value(sensor, data, values)
 		if values.is_empty():
 			return
 		_heart = values["heart_rate_bpm"]
@@ -359,3 +380,35 @@ func _count_turns(values: Dictionary) -> void:
 		_cadence = cadence if _turn_age < 10.0 and cadence < 250.0 else 0.0
 		_turn_age = 0.0
 	_last_turn = values
+
+
+## State and newest values of the paired sensors, for the log.
+func describe() -> String:
+	var parts := PackedStringArray()
+	for kind in paired:
+		var sensor := paired_sensor(kind)
+		var state: String = "not found" if sensor == null else State.keys()[sensor.state].to_lower()
+		var age := _power_age if kind == POWER else _heart_age
+		var value := "%.0f W, %.0f rpm" % [_power, get_cadence()] if kind == POWER else "%d bpm" % _heart
+		parts.append("%s %s, %s" % [paired[kind]["name"], state,
+				"no value" if is_inf(age) else "%s, %.1f s ago" % [value, age]])
+	return "; ".join(parts)
+
+
+func _log_event(who: String, event: Dictionary) -> void:
+	var error: Dictionary = event.error
+	var why := ""
+	if error.get("code", "") != "" or error.get("message", "") != "":
+		why = ": %s %s %s" % [error.get("code"), error.get("message"), error.get("details", {})]
+	GameLog.write("bluetooth", "%s: %s %s%s" % [who, event.operation, event.phase, why])
+
+
+## The first value after connecting and the first few that make no sense, with their bytes.
+func _log_value(sensor: Sensor, data: PackedByteArray, values: Dictionary) -> void:
+	sensor.values += 1
+	if values.is_empty():
+		sensor.unreadable += 1
+		if sensor.unreadable <= 3:
+			GameLog.write("bluetooth", "%s: cannot read %s" % [sensor.name, data.hex_encode()])
+	elif sensor.values == 1:
+		GameLog.write("bluetooth", "%s: first value %s, bytes %s" % [sensor.name, values, data.hex_encode()])

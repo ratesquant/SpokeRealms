@@ -34,11 +34,13 @@ All five steps of the first test version are built, and the GPS converter. Sound
   - `test_music`: files, no gap where Pure Raceway repeats, what plays on which screen, pause
   - `test_sensors`: sensor data, pairing, reconnecting, remembered strap, with made-up sensors (`tests/made_up_sensors.gd`)
   - `test_details`: lamps, power line, hay, sheep, flowers, stones and leaves are in their places, no fog at the start line, birds fly up and come back
+  - `test_leave_early`: leaving a ride and closing the game while a section of a long track is being built; ends itself if the game freezes
+  - `test_log`: log file with made-up sensors, a warning and a freeze
 - After adding a script with `class_name`, run Godot once with `--headless --import` so the class is found. Commit the `.uid` files.
 - Tests must never touch real ride history: give `RideStorage`, `GameSettings` and `BleSensors` a temporary path. Tests that open `main.tscn` must also set `sensors.path`, or they connect to the real strap.
 
 ## Mac
-Started on 27 December 2026 on a MacBook Air (Intel i3-1000NG4, Iris Plus, macOS 15.8.5). The game itself is to be tested and played on an M4 Mac mini; nothing has been run there yet.
+Started on 27 December 2026 on a MacBook Air (Intel i3-1000NG4, Iris Plus, macOS 15.8.5). The game itself is tested and played on an M4 Mac mini.
 
 - Setup: Apple's Command Line Tools for git, and the GitHub CLI (`gh auth login`) because the repository is private. Godot 4.8 stable goes next to the project folder, as `../Godot.app`: use the `macos.arm64` build on the Mac mini, `macos.x86_64` on an Intel Mac.
 - In a fresh copy, import once: `../Godot.app/Contents/MacOS/Godot --headless --path . --import` (1.5 minutes on the MacBook).
@@ -47,13 +49,14 @@ Started on 27 December 2026 on a MacBook Air (Intel i3-1000NG4, Iris Plus, macOS
 - **Do not start the 3D ride on the Intel MacBook with the normal Mobile renderer.** The menus worked, but a compute shader did not compile ("AIR builtin function was called but no definition was found"; the project has none, so it is one of Godot's), the ride took 47 s to load, and then the graphics driver (`AppleIntelICLGraphics`) hung when the test was killed while drawing. That froze the display and the Mac restarted.
 - `--rendering-method gl_compatibility` on that MacBook: the menu runs at 60 fps in a 960x600 window. The ride has not been tested with it.
 - Testing with a real window: let the script end with `quit()`, never kill the game while it draws, and start with a small window. Do not wait for `RenderingServer.frame_post_draw` without a time limit: a test hung there, probably because macOS does not draw a window that is covered.
-- Bluetooth does not work on a Mac yet, because the Mac libraries of GDBLE are missing. This gives "Can't open dynamic library" errors at every start; the rest of the game works. To add them, copy `libgdble.macos.arm64.dylib` and `libgdble.macos.x86_64.dylib` from the GDBLE 0.6.0 download (link and checksum in `addons/gdble/SOURCE.txt`) to `addons/gdble/`. macOS may also ask for permission to use Bluetooth.
+- The Mac libraries of GDBLE 0.6.0 are in `addons/gdble/` and load on the Mac mini. No real sensor has been tried on a Mac yet; macOS may ask for permission to use Bluetooth.
 
-Next on the Mac mini:
-1. Import, then run all tests.
-2. Ride Flat Mile in a small window with the normal renderer. Look for shader errors in the output and check the picture.
-3. Then full screen, all tracks and all three views, and measure the frame rates.
-4. Add the Mac Bluetooth libraries and test the heart rate strap.
+Mac mini (M4, macOS 27.3.1, Metal), 27 December 2026:
+- Normal renderer, no shader errors. Full screen at 3840x2160: 60 fps on all five tracks. With the cap off 143 to 152 fps, Skyuka Climb 115 to 120. The bike was held at a fixed high speed, and of the long tracks only the first 600 m were ridden.
+- Rides load in 0.5 to 1 s. The very first one took 10.8 s, probably because shaders were compiled.
+- All tests take about 1.5 minutes, four at a time.
+
+Next: try the heart rate strap on the Mac mini.
 
 ## Screens
 1. **Track selection** (first screen): tabs across the top ("Flat", "Rolling", "Climbs"). Each tab shows a grid of hexagon track tiles. Tracks: "Flat Mile", "Rolling Mile", "Climb Mile", "University Loop" (under Rolling) and "Skyuka Climb" (under Climbs). A tab without tracks says "Coming soon". Back returns to the last tab. "Settings" and "Exit" buttons at the top right; Exit closes the game and is hidden on iPad.
@@ -124,12 +127,18 @@ Next on the Mac mini:
 - Sounds that belong to a place must be mono, on an `AudioStreamPlayer3D`, so they move from ear to ear.
 
 ## Sensors
-- `BleSensors` belongs to `main.gd`, so the connection stays between screens and while paused. It uses the GDBLE 0.6.0 plugin (MIT, `addons/gdble/`, only the Windows library so far; no iPad version exists).
+- `BleSensors` belongs to `main.gd`, so the connection stays between screens and while paused. It uses the GDBLE 0.6.0 plugin (MIT, `addons/gdble/`, libraries for Windows and Mac; no iPad version exists).
 - One sensor of each kind is paired. It is saved in `user://sensors.json`, connects by itself at every start, and again when it is lost. Bluetooth is not used at all until something is paired or "Pair" is pressed.
 - `SensorData` reads the public data formats, also of power meters with cadence. `BleSensors` handles power meters too, but the game does not use them yet.
 - Checked with the user's Polar H10: one value per second, connected about 6 s after the start, also while a phone uses it.
 - GDBLE cannot register `disconnect()` and `is_connected()` of `BleDevice`, because Godot's `Object` has them. This gives two harmless errors at every start. Use `disconnect_device()` of the manager.
 - A separate small test program is in `D:\Github\SensorTest`, with a version for the Mac.
+
+## Log
+- `GameLog` writes `user://logs/game_<date>.log` (on a Mac `~/Library/Application Support/Godot/app_userdata/SpokeRealms/logs/`, on Windows `%APPDATA%\Godot\app_userdata\SpokeRealms\logs\`) and keeps the newest 10. Read the newest one first when something goes wrong. A file that does not end with "closed normally" is from a crash or a force quit.
+- Use `GameLog.write(area, text)`. It does nothing unless the game itself was started, so tests are quiet; a test that wants a log sets `log_folder` of `main.tscn` to a temporary folder. Errors and warnings of Godot and the plugins are added by themselves.
+- `LogMonitor` writes the computer, graphics and window details at the start. During a ride, every 10 s: frame rate, graphics card time, memory, ride, and the state and values of paired sensors. Frames over 50 ms are listed one by one. Another thread writes "NOT RESPONDING" when the game stands still for 5 s.
+- `BleSensors` logs every step and error of a connection, and the first value of each sensor with its bytes. Other people's devices are left out, except cycling sensors found in a search.
 
 ## Controls
 - Riding is keyboard only. Touch is for menus: selecting a track, starting and ending a ride. Ending a ride by touch still needs a design, since the ride has no buttons.
@@ -173,6 +182,7 @@ Next on the Mac mini:
 - `RoadLine`: the road as evenly spaced samples, with a fast search for the nearest road. Use it (or `TrackView.along_road`, `road_distance`, `is_free`) for all placing; never assume a circle.
 - `Terrain`: the ground for any road, in square tiles that get finer near the road, plus a strip that joins the asphalt. Between two roads the ground is a mix of their heights.
 - Tracks longer than 2 km are built in sections of about 500 m (`TrackSection`) by another processor core, shortly before the rider arrives (`SectionLoader`). While it runs, nothing else may change the terrain data. New scenery must stay inside its own section and use `part.key` in its random seed.
+- Never only wait for a task that makes meshes: it hands them to the `RenderingServer`, which can need the main thread, so both wait forever. `SectionLoader.finish` calls `RenderingServer.force_sync()` while it waits. Before that, leaving or closing a long track while a section was being built froze the game.
 - Loading: about 3 s, and 7 s for a 47 km route, with "Loading" on the screen.
 - Known limit: on very steep hairpin roads the banks between the roads are nearly cliffs.
 

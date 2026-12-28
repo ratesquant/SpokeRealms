@@ -25,6 +25,7 @@ var _far_tiles: Array[MeshInstance3D] = []
 var _to_add: Array[Node3D] = []
 var _to_free: Array[Node] = []
 var _wait := 0.0
+var _started := 0                    # ms, when the task began
 
 
 func _init(track: TrackData, view: TrackView, everywhere: bool) -> void:
@@ -96,6 +97,13 @@ func section_at(sample: float) -> TrackSection:
 ## Waits for the other processor core. Call before the track is removed.
 func finish() -> void:
 	if _task >= 0:
+		GameLog.write("track", "waiting for %s" % _task_name())
+		# The other core hands its meshes to the RenderingServer, which can need this thread
+		# to accept them. Only waiting would freeze the game, so keep accepting them.
+		while not WorkerThreadPool.is_task_completed(_task):
+			RenderingServer.force_sync()
+			OS.delay_msec(1)
+		GameLog.write("track", "done waiting")
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
 		if _building != null:
@@ -129,7 +137,12 @@ func _add_far() -> void:
 	_far_tiles = []
 
 
+func _task_name() -> String:
+	return "section %d of %d" % [_building.number + 1, _count] if _building != null else "land far away"
+
+
 func _collect() -> void:
+	GameLog.write("track", "%s built in %d ms" % [_task_name(), Time.get_ticks_msec() - _started])
 	_view.add_child(_building)
 	_to_add = _building.pieces.duplicate()
 	for block in _building.blocks:
@@ -148,6 +161,7 @@ func _start_nearest(at: Vector2) -> void:
 	if found < 0:
 		return
 	_building = TrackSection.create(_track, found, _count)
+	_started = Time.get_ticks_msec()
 	_task = WorkerThreadPool.add_task(func() -> void:
 		_build(_building, false)
 		_building.cut_into_pieces())

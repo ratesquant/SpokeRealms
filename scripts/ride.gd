@@ -131,6 +131,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _set_view(view: FollowCamera.View) -> void:
+	GameLog.write("ride", "camera view %d" % (view + 1))
 	_camera.view = view
 	# In first person the camera is inside the rider, so only show the shadow.
 	_rider_model.set_shadow_only(view == FollowCamera.View.FIRST_PERSON)
@@ -151,5 +152,7 @@ func _save_ride() -> void:
 		return
 	_saved = true
 	var error := storage.add_ride(track.id, stats)
+	GameLog.write("ride", "saved: %.0f m in %.0f s, %.0f W on average, %d laps" % [stats.distance,
+			stats.duration, stats.average_power(false), stats.lap_times.size()])
 	if error != OK:
 		push_error("Could not save the ride: %s" % error_string(error))

@@ -2,8 +2,7 @@ GDBLE 0.6.0, Bluetooth Low Energy for Godot, MIT license (see LICENSE)
 https://github.com/Fantety/GDBLE/releases/tag/v0.6.0
 gdble-v0.6.0.zip, SHA-256 af11f727b7031a54b3348d47e461f6fa99912afd8bd0b134cf7396eeacd19c91
 
-Only the Windows library is here. The files for macOS are in the same download; copy them
-next to it for a macOS version. There is no iPad version.
+The Windows and macOS libraries are here, unchanged. There is no iPad version.
 
 Two "already has member" errors at the start of the game are harmless: BleDevice has the
 methods disconnect() and is_connected(), which Godot itself already uses. The game does not
