@@ -4,7 +4,7 @@ extends SceneTree
 ## the size on the screen. The sails of the windmill become a mesh of their own, around their
 ## axle. Only needed after changing this script:
 ## godot --headless --path <project> --script res://tools/convert_buildings.gd -- <folder>
-## <folder> holds the downloaded .glb files.
+## <folder> holds the downloaded .glb files. Add the name of a building to make only that one.
 
 const MESHES := "res://models/buildings/%s.res"
 const PICTURES := "res://textures/buildings/%s_%s.jpg"
@@ -24,15 +24,21 @@ const BUILDINGS: Dictionary[String, Array] = {
 	"windmill": ["dutch-wooden-windmill", 7.3],
 	"red_barn": ["red-wooden-barn", 5.8],
 }
-## Everything of the windmill in front of this is sails or axle (units of the file).
-const SAILS_FROM := 0.235
+## The windmill is one piece, and only its thin axle joins the sails to the roof. It is cut
+## there: middle of the axle, where the cut is, and how far around it (units of the file).
+const AXLE := Vector2(0.0, 0.178)
+const AXLE_CUT := 0.415
+const AXLE_AROUND := 0.06
 
 
 func _initialize() -> void:
-	var folder := OS.get_cmdline_user_args()[0]
+	var options := OS.get_cmdline_user_args()
+	var folder := options[0]
 	for made: String in [MESHES, PICTURES]:
 		DirAccess.make_dir_recursive_absolute(made.get_base_dir())
 	for name in BUILDINGS:
+		if options.size() > 1 and name != options[1]:
+			continue
 		var document := GLTFDocument.new()
 		var state := GLTFState.new()
 		if document.append_from_file("%s/%s.glb" % [folder, BUILDINGS[name][0]], state) != OK:
@@ -64,25 +70,55 @@ func _initialize() -> void:
 	quit()
 
 
-## Divides the triangles and returns the middle of the sails.
+## Divides the triangles and returns the middle of the sails. Starts at the tip of a sail and
+## takes everything that is joined to it, but does not go past the cut in the axle.
 func _split(arrays: Array, tower: Array, sails: Array) -> Vector3:
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-	var parts: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array()]
-	var box := AABB()
+	# Corners in the same place are one corner, also where the picture has a seam.
+	var corners: Dictionary[Vector3i, int] = {}
+	var corner_of := PackedInt32Array()
+	var joined: Array[PackedInt32Array] = []
+	var tip := 0
+	for i in points.size():
+		var place := Vector3i((points[i] * 20000.0).round())
+		if place not in corners:
+			corners[place] = joined.size()
+			joined.append(PackedInt32Array())
+		corner_of.append(corners[place])
+		if points[i].x > points[tip].x:
+			tip = i
+	var may_pass := PackedByteArray()
+	may_pass.resize(joined.size())
+	for i in points.size():
+		may_pass[corner_of[i]] = int(points[i].z > AXLE_CUT
+				or AXLE.distance_to(Vector2(points[i].x, points[i].y)) > AXLE_AROUND)
 	for t in range(0, index.size(), 3):
-		var is_sail := true
 		for k in 3:
-			is_sail = is_sail and points[index[t + k]].z > SAILS_FROM and points[index[t + k]].y > -0.75
+			for other in [1, 2]:
+				joined[corner_of[index[t + k]]].append(corner_of[index[t + (k + other) % 3]])
+	var is_sail := PackedByteArray()
+	is_sail.resize(joined.size())
+	is_sail[corner_of[tip]] = 1
+	var to_do := PackedInt32Array([corner_of[tip]])
+	while not to_do.is_empty():
+		var at := to_do[-1]
+		to_do.remove_at(to_do.size() - 1)
+		for next in joined[at]:
+			if may_pass[next] and not is_sail[next]:
+				is_sail[next] = 1
+				to_do.append(next)
+
+	var parts: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array()]
+	for t in range(0, index.size(), 3):
+		var part := 1
 		for k in 3:
-			parts[1 if is_sail else 0].append(index[t + k])
-			if is_sail:
-				var at := points[index[t + k]]
-				box = AABB(at, Vector3.ZERO) if not box.has_volume() and box.size == Vector3.ZERO and box.position == Vector3.ZERO \
-						else box.expand(at)
+			part = mini(part, is_sail[corner_of[index[t + k]]])
+		for k in 3:
+			parts[part].append(index[t + k])
 	tower[Mesh.ARRAY_INDEX] = parts[0]
 	sails[Mesh.ARRAY_INDEX] = parts[1]
-	return Vector3(box.get_center().x, box.get_center().y, box.position.z)
+	return Vector3(AXLE.x, AXLE.y, AXLE_CUT)
 
 
 func _save(arrays: Array, origin: Vector3, scale: float, path: String) -> void:

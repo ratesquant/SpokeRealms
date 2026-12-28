@@ -103,6 +103,40 @@ func _test_houses() -> void:
 		_check(triangles < 10500 and absf(box.size.x - HouseMesh.SIZES[shape].x) < (4.6 if shape == HouseMesh.WINDMILL else 0.3)
 				and box.position.y < -0.2, "%s: %d triangles, %.1f m wide, %.1f m high" % [
 				HouseMesh.KINDS[shape], triangles, box.size.x, box.end.y])
+	_test_windmill()
+
+
+## Only the sails turn, around their middle, and they never touch the tower.
+func _test_windmill() -> void:
+	var sails := HouseMesh.model("windmill_sails", "windmill")
+	var box := sails.get_aabb()
+	_check(box.size.z < 0.6 and box.size.x > 11.0 and absf(box.get_center().x) < 0.15 and absf(box.get_center().y) < 0.15,
+			"only the sails of the windmill turn, around their middle")
+	# How far the tower comes forward, for each 25 cm of height, and in the middle only.
+	var front := PackedFloat32Array()
+	front.resize(80)
+	var tower := HouseMesh.model("windmill", "windmill").surface_get_arrays(0)
+	var points: PackedVector3Array = tower[Mesh.ARRAY_VERTEX]
+	var index: PackedInt32Array = tower[Mesh.ARRAY_INDEX]
+	var is_axle := func(at: Vector3) -> bool:
+		return Vector2(at.x, at.y).distance_to(Vector2(HouseMesh.SAILS_AT.x, HouseMesh.SAILS_AT.y)) < 0.5
+	for t in range(0, index.size(), 3):
+		if [0, 1, 2].any(func(k: int) -> bool: return is_axle.call(points[index[t + k]])):
+			continue
+		for step in 21:  # along each edge
+			for k in 3:
+				var at := points[index[t + k]].lerp(points[index[t + (k + 1) % 3]], step / 20.0)
+				var row := clampi(int(at.y / 0.25), 0, 79)
+				front[row] = minf(front[row], at.z)
+	var room := INF
+	for at: Vector3 in sails.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		var reach := Vector2(at.x, at.y).length()
+		if reach > 0.6:
+			# Straight down is the closest to the wall, because the tower is wider there.
+			var row := clampi(int((HouseMesh.SAILS_AT.y - reach) / 0.25), 0, 79)
+			for higher in range(row, int(HouseMesh.SAILS_AT.y / 0.25)):
+				room = minf(room, front[higher] - (HouseMesh.SAILS_AT.z + at.z))
+	_check(room > 0.02, "the sails stay clear of the tower (%.2f m)" % room)
 
 
 ## The stretches of a lap, and the places chosen for buildings and tents.

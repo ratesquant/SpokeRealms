@@ -20,7 +20,7 @@ const BASES: Dictionary[int, Vector2] = {3: Vector2(7.2, 5.2), 4: Vector2(6.0, 5
 		6: Vector2(12.0, 5.6), 7: Vector2(8.6, 5.4), 8: Vector2(8.2, 8.2), 9: Vector2(7.0, 4.4),
 		10: Vector2(6.0, 15.0), 11: Vector2(4.2, 4.2), 12: Vector2(8.8, 9.8)}
 const WINDMILL := 11
-const SAILS_AT := Vector3(0, 7.72, -1.72)
+const SAILS_AT := Vector3(0, 8.25, -3.03)
 const MODEL_TINT := Color(0.80, 0.79, 0.77)  # or white walls are too bright in the sun
 const WOOD_TINT := Color(1.5, 1.4, 1.3)      # the wood of the windmill is very dark
 
