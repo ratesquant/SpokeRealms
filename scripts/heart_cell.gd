@@ -10,7 +10,7 @@ var _graph: HistoryGraph
 
 
 func _init(history: ValueHistory) -> void:
-	super("bpm")
+	super("bpm", HudIcon.new(HudIcon.Kind.HEART, HexTheme.RED, ICON_TOP))
 	_graph = HistoryGraph.new(history, graph_height, HexTheme.RED)
 	_area.add_child(_graph)
 

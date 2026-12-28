@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test of the road profile hexagon on the HUD.
+## Headless test of the hexagons on the HUD: road profile, graphs and icons.
 ## godot --headless --path <project> --script res://tests/test_profile.gd
 
 var _failures := 0
@@ -10,6 +10,7 @@ func _initialize() -> void:
 	_test_progress()
 	_test_power_scale()
 	_test_heart_graph()
+	_test_icon_cells()
 	print("PASS" if _failures == 0 else "FAIL: %d check(s)" % _failures)
 	quit(0 if _failures == 0 else 1)
 
@@ -114,3 +115,30 @@ func _test_heart_graph() -> void:
 	lines = graph.lines()
 	_check(lines.size() == 1 and lines[0][0].x >= 0.0, "10 minutes fill the width")
 	graph.free()
+
+
+func _test_icon_cells() -> void:
+	print("Icons")
+	var hud: Node = load("res://scripts/hud.gd").new()
+	hud.setup(GameSettings.new("user://no_such_settings.json"), load("res://tracks/flat_mile.tres"),
+			ValueHistory.new(600.0), ValueHistory.new(600.0))
+	var cells: Dictionary[String, Control] = {"power": hud._cells["power"], "grade": hud._cells["grade"],
+			"lap time": hud._cells["time"], "best lap": hud._cells["best"],
+			"power history": hud._power_graph, "heart rate": hud._heart_graph}
+	for key in cells:
+		_check(cells[key].get_children().any(func(part: Node) -> bool: return part is HudIcon), "%s has an icon" % key)
+	_check(hud._power_graph._number.get_theme_font_size("font_size") == hud._heart_graph._number.get_theme_font_size("font_size"),
+			"power and heart rate are equally large")
+	for key: String in ["power", "power history"]:
+		var font_size: int = cells[key]._number.get_theme_font_size("font_size")
+		var width := HudCell.UNIT_GAP + HudCell.FONT.get_string_size("1000", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x \
+				+ HudCell.FONT.get_string_size("W", HORIZONTAL_ALIGNMENT_LEFT, -1, HudCell.UNIT_SIZE).x
+		# The digits reach furthest out at their edge away from the middle of the hexagon.
+		var middle := HudCell.SIZE.y / 2.0
+		if key == "power history":
+			middle = GraphCell.ICON_AREA_TOP + GraphCell.AREA.y + HudCell.FONT.get_height(font_size) / 2.0
+		var away := absf(middle - HudCell.SIZE.y / 2.0) + 0.37 * font_size
+		var room := HudCell.SIZE.x - 2.0 * away / sqrt(3.0)
+		_check(width < room, "1000 W fits in the hexagon of %s (%.0f of %.0f px)" % [key, width, room])
+	_check("fps" not in hud._cells, "no frame rate by default")
+	hud.free()

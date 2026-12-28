@@ -8,7 +8,7 @@ var _graph: HistoryGraph
 
 
 func _init(history: ValueHistory) -> void:
-	super("W")
+	super("W", HudIcon.new(HudIcon.Kind.POWER, HexTheme.YELLOW, ICON_TOP))
 	_graph = HistoryGraph.new(history, graph_height, HexTheme.ORANGE)
 	_area.add_child(_graph)
 

@@ -24,6 +24,7 @@ var storage := RideStorage.new()
 var settings := GameSettings.new()
 var sensors: BleSensors          # may be null
 var keyboard_power := false      # only for testing, and only without a paired power meter
+var show_fps := false            # only for testing
 ## Filled in when the ride is saved.
 var saved_ride := {}
 var power_curve: Dictionary[int, float] = {}
@@ -69,7 +70,7 @@ func _ready() -> void:
 		$Clouds.set_evening()
 	if not track.is_loop:
 		_add_fade()
-	_hud.setup(settings, track, power_history, heart_history)
+	_hud.setup(settings, track, power_history, heart_history, show_fps)
 	$LeaveDialog.leave_confirmed.connect(end_ride)
 
 

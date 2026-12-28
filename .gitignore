@@ -14,3 +14,6 @@ sounds/music/pure_raceway*.mp3.import
 
 # Working copies of plugins made by the editor
 addons/**/~*
+
+# Logs and rides copied here to look into
+/logs/

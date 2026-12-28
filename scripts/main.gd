@@ -98,6 +98,7 @@ func start_ride(track: TrackData) -> void:
 	ride.settings = settings
 	ride.sensors = sensors
 	ride.keyboard_power = debug_mode
+	ride.show_fps = debug_mode
 	ride.clock_started.connect(_music.play_riding.bind(track.music))
 	ride.ride_ended.connect(_after_ride.bind(ride))
 	_switch_to(ride)

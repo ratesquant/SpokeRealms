@@ -171,6 +171,7 @@ func _test_power_meter() -> void:
 	_check(ride._power is SensorPowerSource and ride._power.get_power() == 200.0, "the meter drives the bike, not the keys")
 	_check(ride.physics.s > 1.0 and ride.stats.started, "bike moves (%.1f m)" % ride.physics.s)
 	_check(ride._hud._cells["power"]._number.text == "200", "measured power is on the HUD")
+	_check("fps" in ride._hud._cells, "debug mode shows the frame rate")
 	made_up.drop()
 	await create_timer(0.3).timeout
 	_check(ride._hud._cells["power"]._number.text == "--" and ride._power.get_power() == 0.0, "lost meter: -- and no drive")
@@ -239,6 +240,7 @@ func _test_without_debug_mode() -> void:
 	var ride: Node = _main._screen
 	_check(ride._power.get_power() == 0.0 and not ride.stats.started, "the keys give no power")
 	_check(ride._hud._cells["power"]._number.text == "--", "and the HUD says that it is unknown")
+	_check("fps" not in ride._hud._cells, "no frame rate on the HUD")
 	ride.end_ride()
 	await _wait()
 	_check(_main._screen is TrackDetailsScreen, "nothing to save")

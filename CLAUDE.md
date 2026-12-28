@@ -42,6 +42,7 @@ All five steps of the first test version are built, and the GPS converter. Sound
   - `test_leave_early`: leaving a ride and closing the game while a section of a long track is being built; ends itself if the game freezes
   - `test_power_curve`: power curve, FTP estimate, best of earlier rides, file with a line per second
   - `test_log`: log file with made-up sensors, a warning and a freeze
+- `logs/` is for logs and rides that the user copies there for review. Git ignores it, and the empty `.gdignore` in it stops Godot from importing the CSV files as translations.
 - After adding a script with `class_name`, run Godot once with `--headless --import` so the class is found. Commit the `.uid` files.
 - Tests must never touch real ride history: give `RideStorage`, `GameSettings` and `BleSensors` a temporary path. Tests that open `main.tscn` must also set `sensors.path`, or they connect to the real strap.
 
@@ -63,13 +64,13 @@ Mac mini (M4, macOS 27.3.1, Metal), 27 December 2026:
 - Rides load in 0.5 to 1 s. The first ride of a new app stood still for about 10 s (once in `Godot.app`, once in `SpokeRealms.app`, there also 1 s later on), and not on the next start: macOS keeps compiled shaders per app. If it comes back, compile them behind the "Loading" text.
 - All tests take about 1.5 minutes, four at a time.
 
-Next: a long ride with the Assioma pedals, with coasting (the first one, 27 s, had no dropouts), and the heart rate strap on the Mac mini.
+First long ride, 28 December 2026: Flat Mile, 40 minutes, 24.2 km, Assioma pedals and Polar H10, full screen at 3840x2160. 60 fps all the time, no second without power, cadence or heart rate, no reconnects. Only the start stood still for 3.8 s, with the rider still at 0 m (probably shaders, as above). The rider never coasted, so that is still to be checked.
 
 ## Screens
 1. **Track selection** (first screen): tabs across the top ("Flat", "Rolling", "Climbs"). Each tab shows hexagon track tiles on a hex grid. Tracks: "Flat Mile", "Rolling Mile", "Climb Mile", "University Loop" (under Rolling) and "Skyuka Climb" (under Climbs). A tab without tracks says "Coming soon". Back returns to the last tab. "Ride Stats", "Settings" and "Exit" buttons at the top right; Exit closes the game and is hidden on iPad.
 2. **Settings**: units (miles and mph, or km and km/h) and average power (include or leave out zero power), sound effects (off, low, normal, loud; choosing one plays a sample), music (the same four), and the power meter and heart rate strap: the paired one with its state and value, and a button "Pair" or "Change" that lists the straps found (`SensorPicker`). Saved right away.
 3. **Track details** (opens on clicking a tile): name, length, max grade, total climb, elevation profile, best lap, best standing-start lap, ride history, "Ride" and "Back" buttons. Without a paired power meter "Ride" is off and a line says to pair one (not in debug mode).
-4. **Ride**: 3D view with a follow camera. HUD shows power (W), speed, grade (%), distance, average power, lap number, current lap time, last lap, best lap, road profile with distance to go in the lap, power history with current power, heart rate history with current heart rate (only with a paired strap), and FPS (for testing). The best first lap is only on the details screen. **No buttons during the ride.** Esc pauses and asks whether to leave. Leaving saves the ride and shows the summary. Closing the window also saves.
+4. **Ride**: 3D view with a follow camera. HUD shows power (W), speed, grade (%), distance, average power, lap number, current lap time, last lap, best lap, road profile with distance to go in the lap, power history with current power, heart rate history with current heart rate (only with a paired strap), and FPS (only in debug mode). The best first lap is only on the details screen. **No buttons during the ride.** Esc pauses and asks whether to leave. Leaving saves the ride and shows the summary. Closing the window also saves.
 5. **Ride summary** (`RideSummaryScreen`, after a saved ride): time, distance, averages, laps, power curve with the best of earlier rides as a second line, and the best 5 s, 1, 5 and 20 min (yellow if better than all earlier rides), and the FTP estimate. "Continue" goes to details.
 6. **Ride Stats** (`RideStatsScreen`): number of rides, distance and time on all tracks, max power (1 s), best 20 min, FTP estimate with the ride it comes from, a list of all rides, and the power curve of the chosen ride with the best of all rides.
 
@@ -83,7 +84,7 @@ Next: a long ride with the Assioma pedals, with coasting (the first one, 27 s, h
   - Orange `#F07D2E` (primary buttons, selection)
   - Light gray `#E6E8EA` (text on dark, cards)
   - Dark gray `#2B2F33` (text on light, road)
-- Ride HUD: semi-transparent dark gray regular hexagons on a hex grid with a gap, in both top corners so the road stays clear. Bold numbers with the unit in small text below (`HudCell`).
+- Ride HUD: semi-transparent dark gray regular hexagons on a hex grid with a gap, in both top corners so the road stays clear. Bold numbers with the unit in small text below (`HudCell`). Power and heart rate have the unit small beside a larger number. Icons (`HudIcon`, drawn in code) stand at the top: yellow lightning for power, red heart, stopwatch for the lap time, yellow cup for the best lap, a slope for the grade.
 - Road profile hexagon (`ProfileCell`): teal behind the rider, gray ahead, a thin orange line from the road down to the bottom at the rider, with a small triangle standing on it (no large point: it hid the road ahead); gray again at the start of each lap. Its height is `sqrt(max grade / 20%)` of the space, so flat roads look flat and steep tracks look taller, whatever the climb in meters.
 - Power history hexagon (`PowerCell`): the last 10 minutes in 60 slots of average power, newest on the right, zeros included. Drawn by `HistoryGraph` as a thin orange line with the area below filled. Height is `sqrt(power / 1000 W)`, capped at 1000 W, so 150 to 250 W stays readable and sprints still fit. The length is `power_history_s` in `user://settings.json`; it has no menu yet. The plain power number is kept too until we decide which is better.
 - Heart rate hexagon (`HeartCell`), below the power with the same time scale: red (`#F2545B`), fixed scale from 50 to 190 bpm, so the same height always means the same effort. A lost connection leaves a gap.
