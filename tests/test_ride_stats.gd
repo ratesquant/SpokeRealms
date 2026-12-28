@@ -103,13 +103,14 @@ func _test_clock_and_averages() -> void:
 func _test_storage() -> void:
 	print("Ride history")
 	var storage := RideStorage.new(FOLDER)
+	storage.with_keyboard_rides = true
 	_check(storage.load_rides("t").is_empty(), "no history at first")
 	var first := _ride_laps(2)
 	var second := RideStats.new(10.0)
 	second.add_tick(0.0, 5.0, 100.0, 1.0)
 	_check(storage.add_ride("t", first.to_dictionary()) == OK, "first ride saved")
 	_check(storage.add_ride("t", second.to_dictionary()) == OK, "second ride saved")
-	var rides := RideStorage.new(FOLDER).load_rides("t")
+	var rides := storage.load_rides("t")
 	_check(rides.size() == 2, "both rides load")
 	_check(storage.load_rides("other").is_empty(), "tracks are separate")
 	_check(rides[0]["lap_times_s"] == first.lap_times, "lap times are exact after loading")
@@ -117,6 +118,16 @@ func _test_storage() -> void:
 	_check((rides[1]["lap_times_s"] as Array).is_empty(), "unfinished lap is not a lap time")
 	_check(RideStorage.best_lap(rides) == first.lap_times[1], "best lap from history")
 	_check(RideStorage.best_standing_lap(rides) == first.lap_times[0], "best first lap from history")
+
+	# Only power from a power meter counts, but nothing is ever lost from the file.
+	var strict := RideStorage.new(FOLDER)
+	_check(strict.load_rides("t").is_empty() and strict.load_all_rides().is_empty(), "keyboard rides do not count")
+	var third := _ride_laps(2).to_dictionary()
+	third["power_source"] = PowerCurve.METER
+	strict.add_ride("t", third)
+	_check(strict.load_rides("t").size() == 1, "a ride with a power meter counts")
+	_check(storage.load_rides("t").size() == 3, "keyboard rides stay in the file")
+	_check(strict.load_all_rides()[0]["track_id"] == "t", "rides of all tracks know their track")
 
 	print("  (a warning about a .bad file is expected here)")
 	var path := FOLDER.path_join("broken.json")

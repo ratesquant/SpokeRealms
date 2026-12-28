@@ -74,6 +74,9 @@ func _ready() -> void:
 		_add_cell(bests, "Best %s%s" % [PowerCurve.length_text(length), ", new best!" if is_new else ""],
 				"%.0f W" % _curve[length] if length in _curve else "--",
 				HexTheme.YELLOW if is_new else HexTheme.LIGHT_GRAY)
+	var ftp := PowerCurve.ftp(_curve)
+	_add_cell(bests, "FTP estimate", "%.0f W" % ftp if ftp > 0.0 else "--",
+			HexTheme.YELLOW if is_new_best(PowerCurve.FTP_LENGTH) else HexTheme.LIGHT_GRAY)
 	button.grab_focus()
 
 

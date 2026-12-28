@@ -3,6 +3,7 @@ extends MarginContainer
 ## First screen: tabs by track type, each with hexagon tiles on a hex grid.
 
 signal track_selected(track: TrackData)
+signal stats_pressed
 signal settings_pressed
 signal exit_pressed
 signal category_shown(category: String)
@@ -15,16 +16,18 @@ var _tracks: Array[TrackData]
 var _storage: RideStorage
 var _settings: GameSettings
 var _category: String        # tab to open first
+var _debug_mode: bool
 var _content: CenterContainer
 var _tabs: Dictionary[String, Button] = {}
 
 
 func _init(tracks: Array[TrackData], storage: RideStorage, settings: GameSettings,
-		category: String) -> void:
+		category: String, debug_mode := false) -> void:
 	_tracks = tracks
 	_storage = storage
 	_settings = settings
 	_category = category
+	_debug_mode = debug_mode
 
 
 func _ready() -> void:
@@ -38,16 +41,15 @@ func _ready() -> void:
 	var titles := VBoxContainer.new()
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	titles.add_child(HexTheme.make_label("SpokeRealms", 40))
-	titles.add_child(HexTheme.make_label("Choose your realm. Ride your route. Beat your record.", 16))
+	if _debug_mode:
+		titles.add_child(HexTheme.make_label("Debug mode: keyboard power is allowed and counts", 16, HexTheme.YELLOW))
+	else:
+		titles.add_child(HexTheme.make_label("Choose your realm. Ride your route. Beat your record.", 16))
 	header.add_child(titles)
-	var settings_button := HexTheme.make_button(
-			"Settings", HexTheme.SECONDARY, settings_pressed.emit)
-	settings_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	header.add_child(settings_button)
+	_add_button(header, "Ride Stats", stats_pressed)
+	_add_button(header, "Settings", settings_pressed)
 	if not OS.has_feature("mobile"):  # iPad apps are closed by the system
-		var exit_button := HexTheme.make_button("Exit", HexTheme.SECONDARY, exit_pressed.emit)
-		exit_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		header.add_child(exit_button)
+		_add_button(header, "Exit", exit_pressed)
 
 	var tab_row := HBoxContainer.new()
 	tab_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -72,6 +74,12 @@ func _ready() -> void:
 	scroll.add_child(_content)
 
 	_show_category(_category)
+
+
+func _add_button(header: Control, text: String, pressed: Signal) -> void:
+	var button := HexTheme.make_button(text, HexTheme.SECONDARY, pressed.emit)
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	header.add_child(button)
 
 
 func _show_category(category: String) -> void:

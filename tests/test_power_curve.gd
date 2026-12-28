@@ -17,6 +17,7 @@ func _run() -> void:
 	_clean_up()
 	_test_curve()
 	_test_best()
+	_test_ftp()
 	_test_recorder()
 	await _test_ride()
 	_clean_up()
@@ -62,6 +63,18 @@ func _test_best() -> void:
 	_check(PowerCurve.best_of(rides, PowerCurve.KEYBOARD)[1] == 1000.0, "keyboard rides have their own")
 
 
+func _test_ftp() -> void:
+	print("FTP estimate")
+	var powers := PackedFloat64Array()
+	for i in 3000:  # 20 minutes at 250 W inside an easier ride, with a sprint outside of them
+		powers.append(250.0 if i >= 900 and i < 2100 else 900.0 if i < 5 else 150.0)
+	var curve := PowerCurve.from_powers(powers)
+	_near(PowerCurve.ftp(curve), 237.5, "95% of the best 20 minutes")
+	_near(PowerCurve.ftp(PowerCurve.from_saved({"power_curve_w": PowerCurve.to_saved(curve)})), 237.5, "same from a saved ride")
+	powers.resize(1199)
+	_near(PowerCurve.ftp(PowerCurve.from_powers(powers)), 0.0, "none for less than 20 minutes")
+
+
 func _test_recorder() -> void:
 	print("File")
 	var recorder := RideStorage.new(FOLDER).new_recorder("t")
@@ -84,6 +97,7 @@ func _test_recorder() -> void:
 func _test_ride() -> void:
 	print("Ride")
 	var main: Control = load("res://scenes/main.tscn").instantiate()
+	main.debug_mode = true  # power from the keyboard
 	main.storage = RideStorage.new(FOLDER)
 	main.settings = GameSettings.new(FOLDER.path_join("settings.json"))
 	main.sensors.path = FOLDER.path_join("sensors.json")

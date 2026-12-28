@@ -9,20 +9,21 @@ A free, single-player, offline cycling game. The rider's power moves a bike alon
 - Bluetooth: heart rate strap (service 0x180D, characteristic 0x2A37) and power meter (0x1818, 0x2A63) are in the game.
 
 ## Scope of this first test version
-Three circular one-mile tracks, keyboard power, track selection, track details and settings screens, and saved ride history. Added since: tracks of any shape made from GPS files.
+Three circular one-mile tracks, power from a power meter (from the keyboard in debug mode), track selection, track details and settings screens, and saved ride history. Added since: tracks of any shape made from GPS files.
 
 ## Status
-All five steps of the first test version are built, and the GPS converter. Sound is being added in three steps: bike sounds and volume (done), countryside with cows and other passing sounds (done), then music (done). After that, in the order the user gave: connect sensors (heart rate and power, done); power curve on the end-of-ride screen (done); then a "Ride Stats" screen on the main screen.
+All five steps of the first test version are built, and the GPS converter. Sound is being added in three steps: bike sounds and volume (done), countryside with cows and other passing sounds (done), then music (done). After that, in the order the user gave: connect sensors (heart rate and power, done); power curve on the end-of-ride screen (done); then a "Ride Stats" screen on the main screen (done).
 
 ## Running and testing
 - `play.bat` starts the game in a window, `play_fullscreen.bat` in full screen at the resolution of the monitor. It expects the Godot folder next to this one; the path is at the top of the file.
+- `play_debug.bat` starts it in **debug mode**, the option `--debug-mode` (also for `play.bat`, `play_mac.command` and the update scripts; `main.debug_mode` in tests). Only then can the keyboard set the power, and only without a paired power meter; keyboard rides are then shown and count for the records. Not to be confused with Godot's own `--debug`.
 - `update.bat` (Windows) and `update_mac.command` (Mac) pull the latest version, import if needed and start the game through `play.bat` or `play_mac.command`; options such as `--fullscreen` are passed on. Without internet, or with own changes in the way, they start the version that is there. The commit imported last is in `.godot/imported_version.txt`. Pulling can replace the script while it runs, so it starts itself again after the pull.
 - `convert_gpx.bat <file.gpx> "<track name>" [--mood summer|autumn|evening] [--loop yes|no] [--smooth <m>] [--smooth-height <m>] [--from <min>] [--to <min>] [--skip <min>-<min>] [--laps average [--turn clockwise|counterclockwise]] [--public yes]` makes a track from a GPS file. Dropping a GPX file on it asks for the name.
 - Run each test with `Godot_v4.8-stable_win64_console.exe --headless --path <project> --script res://tests/<name>.gd`. Exit code 0 means pass. `test_track`, `test_ground`, `test_scenery`, `test_details` and `test_trees` go through whole tracks; add `-- <track id>` to test one track, and run tracks at the same time (at most four), because Skyuka Climb alone takes up to 2.5 minutes. Give each run a time limit: a test that stops on a script error does not quit by itself.
   - `test_physics`: lap times, no rolling back, braking
   - `test_track`: every track (20% limit, slope matches height, starting on the steepest point, visible rail), keyboard power
   - `test_ride_stats`: laps, averages, saved files, settings, units
-  - `test_screens`: goes through every screen, including leaving a ride
+  - `test_screens`: goes through every screen, including leaving a ride, Ride Stats, and no keyboard power without debug mode
   - `test_camera`: rider framing and level horizon
   - `test_profile`: road profile scaling, progress and lap reset, power graph scale
   - `test_clouds`: cloud image has no seam and matches the cloud amount
@@ -36,7 +37,7 @@ All five steps of the first test version are built, and the GPS converter. Sound
   - `test_sensors`: sensor data, pairing, reconnecting, remembered strap, with made-up sensors (`tests/made_up_sensors.gd`)
   - `test_details`: animals have a breed and levels of detail, lamps, power line, hay, sheep, flowers, stones and leaves are in their places, no fog at the start line, birds fly up and come back
   - `test_leave_early`: leaving a ride and closing the game while a section of a long track is being built; ends itself if the game freezes
-  - `test_power_curve`: power curve, best of earlier rides, file with a line per second
+  - `test_power_curve`: power curve, FTP estimate, best of earlier rides, file with a line per second
   - `test_log`: log file with made-up sensors, a warning and a freeze
 - After adding a script with `class_name`, run Godot once with `--headless --import` so the class is found. Commit the `.uid` files.
 - Tests must never touch real ride history: give `RideStorage`, `GameSettings` and `BleSensors` a temporary path. Tests that open `main.tscn` must also set `sensors.path`, or they connect to the real strap.
@@ -62,11 +63,12 @@ Mac mini (M4, macOS 27.3.1, Metal), 27 December 2026:
 Next: a long ride with the Assioma pedals, with coasting (the first one, 27 s, had no dropouts), and the heart rate strap on the Mac mini.
 
 ## Screens
-1. **Track selection** (first screen): tabs across the top ("Flat", "Rolling", "Climbs"). Each tab shows hexagon track tiles on a hex grid. Tracks: "Flat Mile", "Rolling Mile", "Climb Mile", "University Loop" (under Rolling) and "Skyuka Climb" (under Climbs). A tab without tracks says "Coming soon". Back returns to the last tab. "Settings" and "Exit" buttons at the top right; Exit closes the game and is hidden on iPad.
+1. **Track selection** (first screen): tabs across the top ("Flat", "Rolling", "Climbs"). Each tab shows hexagon track tiles on a hex grid. Tracks: "Flat Mile", "Rolling Mile", "Climb Mile", "University Loop" (under Rolling) and "Skyuka Climb" (under Climbs). A tab without tracks says "Coming soon". Back returns to the last tab. "Ride Stats", "Settings" and "Exit" buttons at the top right; Exit closes the game and is hidden on iPad.
 2. **Settings**: units (miles and mph, or km and km/h) and average power (include or leave out zero power), sound effects (off, low, normal, loud; choosing one plays a sample), music (the same four), and the power meter and heart rate strap: the paired one with its state and value, and a button "Pair" or "Change" that lists the straps found (`SensorPicker`). Saved right away.
-3. **Track details** (opens on clicking a tile): name, length, max grade, total climb, elevation profile, best lap, best standing-start lap, ride history, "Ride" and "Back" buttons.
+3. **Track details** (opens on clicking a tile): name, length, max grade, total climb, elevation profile, best lap, best standing-start lap, ride history, "Ride" and "Back" buttons. Without a paired power meter "Ride" is off and a line says to pair one (not in debug mode).
 4. **Ride**: 3D view with a follow camera. HUD shows power (W), speed, grade (%), distance, average power, lap number, current lap time, last lap, best lap, road profile with distance to go in the lap, power history with current power, heart rate history with current heart rate (only with a paired strap), and FPS (for testing). The best first lap is only on the details screen. **No buttons during the ride.** Esc pauses and asks whether to leave. Leaving saves the ride and shows the summary. Closing the window also saves.
-5. **Ride summary** (`RideSummaryScreen`, after a saved ride): time, distance, averages, laps, power curve with the best of earlier rides as a second line, and the best 5 s, 1, 5 and 20 min (yellow if better than all earlier rides). "Continue" goes to details.
+5. **Ride summary** (`RideSummaryScreen`, after a saved ride): time, distance, averages, laps, power curve with the best of earlier rides as a second line, and the best 5 s, 1, 5 and 20 min (yellow if better than all earlier rides), and the FTP estimate. "Continue" goes to details.
+6. **Ride Stats** (`RideStatsScreen`): number of rides, distance and time on all tracks, max power (1 s), best 20 min, FTP estimate with the ride it comes from, a list of all rides, and the power curve of the chosen ride with the best of all rides.
 
 ## Visual style
 - Hexagons with a **flat side on top** (flat-topped) for track tiles and HUD panels, drawn by `HexStyleBox`. Both stand on a hex grid with an 8 px gap (`HexGrid`). The rectangles of neighboring tiles overlap, so `TrackTile` accepts clicks only inside its hexagon.
@@ -139,7 +141,7 @@ Next: a long ride with the Assioma pedals, with coasting (the first one, 27 s, h
 - `BleSensors` belongs to `main.gd`, so the connection stays between screens and while paused. It uses the GDBLE 0.6.0 plugin (MIT, `addons/gdble/`, libraries for Windows and Mac; no iPad version exists).
 - One sensor of each kind is paired. It is saved in `user://sensors.json`, connects by itself at every start, and again when it is lost. Bluetooth is not used at all until something is paired or "Pair" is pressed.
 - `SensorData` reads the public data formats, also of power meters with cadence.
-- Power meter: if one is paired when a ride starts, `SensorPowerSource` replaces the keyboard for the whole ride, also while there is no signal (0 W, "--" on the HUD), so a ride never mixes measured and keyboard power. Unpair it to ride with the keyboard. Cadence is read and logged, but not shown yet.
+- Power meter: if one is paired when a ride starts, `SensorPowerSource` gives the power for the whole ride, also while there is no signal (0 W, "--" on the HUD) and in debug mode, so a ride never mixes measured and keyboard power. To ride with the keyboard, unpair it and use debug mode. Cadence is read and logged, but not shown yet.
 - Checked with the user's Polar H10: one value per second, connected about 6 s after the start, also while a phone uses it.
 - GDBLE cannot register `disconnect()` and `is_connected()` of `BleDevice`, because Godot's `Object` has them. This gives two harmless errors at every start. Use `disconnect_device()` of the manager.
 - A separate small test program is in `D:\Github\SensorTest`, with a version for the Mac.
@@ -151,8 +153,8 @@ Next: a long ride with the Assioma pedals, with coasting (the first one, 27 s, h
 - `BleSensors` logs every step and error of a connection, and the first value of each sensor with its bytes. Other people's devices are left out, except cycling sensors found in a search.
 
 ## Controls
-- Without a paired power meter, riding is keyboard only. Touch is for menus: selecting a track, starting and ending a ride. Ending a ride by touch still needs a design, since the ride has no buttons.
-- Up / Down: power +10 / -10 W (holding repeats). Range 0 to 1000 W, starts at 0.
+- Power comes only from the power meter. The keyboard can set it only in debug mode, for testing. Touch is for menus: selecting a track, starting and ending a ride. Ending a ride by touch still needs a design, since the ride has no buttons.
+- Up / Down (debug mode only): power +10 / -10 W (holding repeats). Range 0 to 1000 W, starts at 0.
 - Space (hold): brake, 200 N.
 - 1 / 2 / 3: camera view (a touch menu may come later).
 - Esc: pause and ask to leave the ride. Esc again resumes.
@@ -227,6 +229,8 @@ ds/dt = v
 - Per ride, save: date, duration, distance, both average powers, average speed, lap times, and average and highest heart rate if a strap was connected (only over the time the heart rate was known). Rides that never moved are not saved.
 - `RideRecorder` writes `user://rides/<track id>_<date>.csv` during the ride, one line per second: `time_s, distance_m, speed_mps, power_w` (average of that second)`, heart_rate_bpm, cadence_rpm, grade_percent, fps`. Unknown values are empty; power is empty while the meter has no signal, and counts as 0 in the curve. Each line is on disk at once. The ride in the JSON file names it in `seconds_file`.
 - `PowerCurve`: highest average power for fixed lengths from 1 s to 4 h, from the seconds above. Saved with the ride as `power_curve_w`, with `power_source` (`power_meter` or `keyboard`). The best of earlier rides is over all tracks, and only over rides with the same source, so keyboard power never counts as a record. Rides saved before this was added have no curve.
+- **Only rides with a power meter count**: history, best laps, max power, power curves and FTP leave out keyboard rides, except in debug mode (`RideStorage.with_keyboard_rides`). Rides without a `power_source` are from before power meters, so they are keyboard rides. They always stay in the files: `add_ride` reads the file without the filter.
+- FTP (functional threshold power) is about the highest power a rider can hold for an hour. `PowerCurve.ftp` uses the usual estimate: 95% of the best 20-minute average (the highest one, not a 95th percentile), over all rides. It is not saved, because it follows from the power curve. The real share differs per rider, roughly 86 to 96%, so call it an estimate.
 - Save per track as JSON in `user://rides/<track id>.json`; settings are in `user://settings.json`.
 
 ## Code structure

@@ -23,6 +23,7 @@ var heart_history: ValueHistory  # null without a paired heart rate strap
 var storage := RideStorage.new()
 var settings := GameSettings.new()
 var sensors: BleSensors          # may be null
+var keyboard_power := false      # only for testing, and only without a paired power meter
 ## Filled in when the ride is saved.
 var saved_ride := {}
 var power_curve: Dictionary[int, float] = {}
@@ -40,7 +41,7 @@ var _fade: ColorRect           # null on a loop
 @onready var _rider: Node3D = $Track/Bike/Rider
 @onready var _rider_model: BikeModel = $Track/Bike/Rider/Model
 @onready var _camera: FollowCamera = $Camera
-@onready var _power: PowerSource = $Power  # keyboard, unless a power meter is paired
+@onready var _power: PowerSource = $Power  # the keyboard, replaced if it may not be used
 @onready var _hud := $Hud
 @onready var _sound: BikeSound = $Sound
 @onready var _nature: NatureSound = $Nature
@@ -54,8 +55,11 @@ func _ready() -> void:
 	if sensors != null and BleSensors.HEART in sensors.paired:
 		heart_history = ValueHistory.new(settings.power_history_s)
 	if sensors != null and BleSensors.POWER in sensors.paired:
-		_use_power_meter()
-	GameLog.write("ride", "power from the %s" % ("power meter" if _power is SensorPowerSource else "keyboard"))
+		_use_power_from(SensorPowerSource.new(sensors))
+	elif not keyboard_power:
+		_use_power_from(PowerSource.new())  # always 0 W
+	GameLog.write("ride", "power from the power meter" if _power is SensorPowerSource
+			else "power from the keyboard" if keyboard_power else "no power meter is paired, so there is no power")
 	_best_lap = RideStorage.best_lap(storage.load_rides(track.id))
 	_daylight = Daylight.new(track, $Environment, $Sun)
 	_track_view.build(track, _daylight.fog_color)
@@ -107,11 +111,11 @@ func _process(delta: float) -> void:
 	_hud.show_stats(stats, minf(_best_lap, RideStats.best_lap(stats.lap_times)))
 
 
-## For the whole ride, also while the meter is not connected: a ride never mixes measured
+## For the whole ride, also while a meter is not connected: a ride never mixes measured
 ## power with power from the keyboard.
-func _use_power_meter() -> void:
+func _use_power_from(source: PowerSource) -> void:
 	_power.free()
-	_power = SensorPowerSource.new(sensors)
+	_power = source
 	_power.name = "Power"
 	add_child(_power)
 

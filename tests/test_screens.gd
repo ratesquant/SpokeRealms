@@ -16,6 +16,7 @@ func _initialize() -> void:
 func _run() -> void:
 	_clean_up()
 	_main = load("res://scenes/main.tscn").instantiate()
+	_main.debug_mode = true  # first with power from the keyboard
 	_main.storage = RideStorage.new(FOLDER)
 	_main.settings = GameSettings.new(FOLDER.path_join("settings.json"))
 	_main.sensors.path = FOLDER.path_join("sensors.json")
@@ -136,6 +137,8 @@ func _run() -> void:
 	_check(_has_text("300 W") and _has_text("130 bpm"), "ride is in the history, with heart rate")
 
 	await _test_power_meter()
+	await _test_ride_stats()
+	await _test_without_debug_mode()
 
 	_main.free()
 	await create_timer(0.2).timeout  # lets the audio thread let go of the sounds
@@ -179,6 +182,64 @@ func _test_power_meter() -> void:
 	await _wait()
 	_check(_main._screen is RideSummaryScreen and _has_text("Power curve"), "summary of a ride with the meter")
 	_check(_main._screen._best.is_empty(), "keyboard rides are not the best of the meter")
+
+
+func _test_ride_stats() -> void:
+	print("Ride stats")
+	# A long ride with a power meter, on another track.
+	var powers := PackedFloat64Array()
+	powers.resize(1500)
+	powers.fill(260.0)
+	_main.storage.add_ride("old_track", {"date": "2020-01-02T03:04:05", "duration_s": 1500.0, "distance_m": 15000.0,
+			"average_power_w": 260.0, "average_power_excluding_zero_w": 260.0, "lap_times_s": [],
+			"power_source": "power_meter", "power_curve_w": PowerCurve.to_saved(PowerCurve.from_powers(powers))})
+	_main.show_selection()
+	await _wait()
+	_check(_has_text("Debug mode: keyboard power is allowed and counts"), "the first screen says that it is debug mode")
+	_click("Ride Stats")
+	await _wait()
+	_check(_main._screen is RideStatsScreen and _main._screen._rides.size() == 3, "debug mode shows all 3 rides")
+	_main.debug_mode = false
+	_main.storage.with_keyboard_rides = false
+	_main.show_ride_stats()
+	await _wait()
+	var screen: RideStatsScreen = _main._screen
+	_check(screen._rides.size() == 2, "otherwise only the 2 with a power meter")
+	_check(_has_text("260 W") and _has_text("247 W"), "best 20 minutes and FTP estimate")
+	_check("Old Track on 2020-01-02" in screen.ftp_text(), "tells where the FTP estimate comes from")
+	var rows := screen._table.get_root().get_children()
+	_check(rows[0].get_text(1) == "Rolling Mile" and rows[0].is_selected(0) and rows[1].get_text(5) == "247 W",
+			"newest ride is first and selected, FTP in the row")
+	rows[1].select(0)
+	await _wait()
+	_check(_has_text("Old Track, 2020-01-02 03:04") and screen._graph_place.get_child_count() == 1, "choosing a ride shows its curve")
+	_key(KEY_ESCAPE)
+	await _wait()
+	_check(_main._screen is TrackSelectionScreen, "Esc goes back")
+	_check(_has_text("Choose your realm. Ride your route. Beat your record."), "no word about debug mode")
+
+
+func _test_without_debug_mode() -> void:
+	print("Without debug mode")
+	_find_tile().pressed.emit()
+	await _wait()
+	var can_ride := func() -> bool: return _visible_buttons().any(func(b: Button) -> bool: return b.text == "Ride" and not b.disabled)
+	_check(can_ride.call() and _main._screen._rides.size() == 1, "paired meter: may ride, keyboard rides are not in the history")
+	_main.sensors.unpair(BleSensors.POWER)
+	_main.show_details(_main._screen._track)
+	await _wait()
+	_check(not can_ride.call() and _has_text("To ride, pair your power meter in Settings."), "without a meter the game asks for one")
+	_main.start_ride(_main._screen._track)
+	await _wait()
+	for i in 10:
+		_key(KEY_UP)
+	await create_timer(0.5).timeout
+	var ride: Node = _main._screen
+	_check(ride._power.get_power() == 0.0 and not ride.stats.started, "the keys give no power")
+	_check(ride._hud._cells["power"]._number.text == "--", "and the HUD says that it is unknown")
+	ride.end_ride()
+	await _wait()
+	_check(_main._screen is TrackDetailsScreen, "nothing to save")
 
 
 func _check(ok: bool, text: String) -> void:

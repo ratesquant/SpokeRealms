@@ -64,6 +64,7 @@ func _test_screens() -> void:
 	print("Screens")
 	_clean_up()
 	_main = load("res://scenes/main.tscn").instantiate()
+	_main.debug_mode = true  # power from the keyboard
 	_main.storage = RideStorage.new(FOLDER)
 	_main.settings = GameSettings.new(FOLDER.path_join("settings.json"))
 	_main.sensors.path = FOLDER.path_join("sensors.json")

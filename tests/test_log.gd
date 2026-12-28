@@ -20,6 +20,7 @@ func _run() -> void:
 	FileAccess.open(FOLDER.path_join("other.log"), FileAccess.WRITE).store_line("not ours")
 
 	var main: Control = load("res://scenes/main.tscn").instantiate()
+	main.debug_mode = true  # power from the keyboard
 	main.storage = RideStorage.new(FOLDER)
 	main.settings = GameSettings.new(FOLDER.path_join("settings.json"))
 	main.sensors.path = FOLDER.path_join("sensors.json")

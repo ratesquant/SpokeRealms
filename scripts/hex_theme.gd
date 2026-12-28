@@ -25,6 +25,7 @@ static func create() -> Theme:
 	_add_button(theme, CHOICE, DARK_TEAL, ORANGE, LIGHT_GRAY, DARK_GRAY)
 	_add_button(theme, TILE, LIGHT_GRAY, LIGHT_GRAY, DARK_GRAY, DARK_GRAY)
 	theme.set_stylebox("panel", "PanelContainer", card(DARK_TEAL, 24.0, 16.0))
+	_add_table(theme)
 	return theme
 
 
@@ -79,6 +80,7 @@ static func _add_button(theme: Theme, type: StringName, normal: Color, selected:
 			"pressed": RoundedStyleBox.new(pressed),
 			"hover_pressed": RoundedStyleBox.new(selected, YELLOW, 3),
 			"focus": RoundedStyleBox.new(Color.TRANSPARENT, YELLOW, 3),
+			"disabled": RoundedStyleBox.new(Color(DARK_TEAL, 0.6)),
 		}
 	for state in boxes:
 		_set_margins(boxes[state], 24.0, 9.0)
@@ -87,7 +89,37 @@ static func _add_button(theme: Theme, type: StringName, normal: Color, selected:
 		theme.set_color(state, type, text)
 	for state: String in ["font_pressed_color", "font_hover_pressed_color"]:
 		theme.set_color(state, type, selected_text)
+	theme.set_color("font_disabled_color", type, Color(LIGHT_GRAY, 0.45))
 	theme.set_font_size("font_size", type, 18)
+
+
+## Tables with rows to choose from (Tree).
+static func _add_table(theme: Theme) -> void:
+	for state: String in ["panel", "focus", "title_button_normal", "title_button_hover", "title_button_pressed"]:
+		theme.set_stylebox(state, "Tree", StyleBoxEmpty.new())
+	for state: String in ["selected", "selected_focus", "hovered_selected", "hovered_selected_focus"]:
+		theme.set_stylebox(state, "Tree", _row(ORANGE))
+	for state: String in ["hovered", "hovered_dimmed"]:
+		theme.set_stylebox(state, "Tree", _row(Color(LIGHT_GRAY, 0.12)))
+	for state: String in ["cursor", "cursor_unfocused"]:
+		theme.set_stylebox(state, "Tree", StyleBoxEmpty.new())
+	theme.set_color("font_color", "Tree", LIGHT_GRAY)
+	theme.set_color("font_hovered_color", "Tree", LIGHT_GRAY)
+	theme.set_color("font_selected_color", "Tree", DARK_GRAY)
+	theme.set_color("font_hovered_selected_color", "Tree", DARK_GRAY)
+	theme.set_color("title_button_color", "Tree", YELLOW)
+	theme.set_color("guide_color", "Tree", Color(LIGHT_GRAY, 0.1))
+	theme.set_font_size("font_size", "Tree", 15)
+	theme.set_font_size("title_button_font_size", "Tree", 15)
+	theme.set_constant("v_separation", "Tree", 8)
+	theme.set_constant("item_margin", "Tree", 0)  # no space for the arrows of a real tree
+
+
+static func _row(color: Color) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.set_corner_radius_all(4)
+	return box
 
 
 static func _set_margins(box: StyleBox, side: float, top: float) -> void:

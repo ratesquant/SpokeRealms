@@ -10,12 +10,15 @@ const MAX_ROWS := 100
 var _track: TrackData
 var _rides: Array[Dictionary]
 var _settings: GameSettings
+var _can_ride: bool          # there is something to get the power from
 
 
-func _init(track: TrackData, rides: Array[Dictionary], settings: GameSettings) -> void:
+func _init(track: TrackData, rides: Array[Dictionary], settings: GameSettings,
+		can_ride := true) -> void:
 	_track = track
 	_rides = rides
 	_settings = settings
+	_can_ride = can_ride
 
 
 func _ready() -> void:
@@ -25,7 +28,8 @@ func _ready() -> void:
 
 	var header := HBoxContainer.new()
 	page.add_child(header)
-	header.add_child(HexTheme.make_button("Back", HexTheme.SECONDARY, back_pressed.emit))
+	var back_button := HexTheme.make_button("Back", HexTheme.SECONDARY, back_pressed.emit)
+	header.add_child(back_button)
 	var title := HexTheme.make_label(_track.display_name, 36)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -34,6 +38,11 @@ func _ready() -> void:
 	ride_button.custom_minimum_size.x = 170
 	ride_button.add_theme_font_size_override("font_size", 24)
 	header.add_child(ride_button)
+	if not _can_ride:
+		ride_button.disabled = true
+		var hint := HexTheme.make_label("To ride, pair your power meter in Settings.", 18, HexTheme.YELLOW)
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		page.add_child(hint)
 
 	var facts := HBoxContainer.new()
 	facts.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -55,7 +64,7 @@ func _ready() -> void:
 	profile_panel.add_child(profile)
 
 	page.add_child(_make_history())
-	ride_button.grab_focus()
+	(ride_button if _can_ride else back_button).grab_focus()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

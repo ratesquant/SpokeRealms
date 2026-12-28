@@ -8,6 +8,11 @@ const LENGTHS: Array[int] = [1, 2, 3, 5, 7, 10, 15, 20, 30, 45, 60, 90, 120, 180
 const METER := "power_meter"
 const KEYBOARD := "keyboard"
 
+## Functional threshold power: about the highest power a rider can hold for an hour. The usual
+## estimate is 95% of the best average power over 20 minutes.
+const FTP_LENGTH := 1200  # s
+const FTP_SHARE := 0.95
+
 
 ## powers: average power of each second, W.
 static func from_powers(powers: PackedFloat64Array) -> Dictionary[int, float]:
@@ -33,18 +38,33 @@ static func to_saved(curve: Dictionary[int, float]) -> Dictionary:
 	return saved
 
 
-## Best of all rides whose power came from `source`. Power from the keyboard is not real, so
-## it never counts as the best of a power meter.
-static func best_of(rides: Array[Dictionary], source: String) -> Dictionary[int, float]:
-	var best: Dictionary[int, float] = {}
-	for ride in rides:
-		var saved: Variant = ride.get("power_curve_w")
-		if ride.get("power_source") != source or saved is not Dictionary:
-			continue
+## Curve of a saved ride, empty if it has none.
+static func from_saved(ride: Dictionary) -> Dictionary[int, float]:
+	var curve: Dictionary[int, float] = {}
+	var saved: Variant = ride.get("power_curve_w")
+	if saved is Dictionary:
 		for length in LENGTHS:
 			var power: Variant = saved.get(str(length))
 			if power is float:
-				best[length] = maxf(best.get(length, 0.0), power)
+				curve[length] = power
+	return curve
+
+
+## W, 0 if the curve is shorter than 20 minutes.
+static func ftp(curve: Dictionary[int, float]) -> float:
+	return FTP_SHARE * curve.get(FTP_LENGTH, 0.0)
+
+
+## Best of all rides whose power came from `source`. Power from the keyboard is not real, so
+## it never counts as the best of a power meter. Without a source: best of all given rides.
+static func best_of(rides: Array[Dictionary], source := "") -> Dictionary[int, float]:
+	var best: Dictionary[int, float] = {}
+	for ride in rides:
+		if source != "" and ride.get("power_source") != source:
+			continue
+		var curve := from_saved(ride)
+		for length in curve:
+			best[length] = maxf(best.get(length, 0.0), curve[length])
 	return best
 
 

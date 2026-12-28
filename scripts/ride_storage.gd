@@ -2,6 +2,10 @@ class_name RideStorage
 extends RefCounted
 ## Ride history, one JSON file per track, and one CSV file per ride with a line per second.
 
+## Keyboard power is not real, so these rides count only in debug mode. Rides without a power
+## source were saved before there were power meters. All rides always stay in the files.
+var with_keyboard_rides := false
+
 var _folder: String
 
 
@@ -9,7 +13,13 @@ func _init(folder: String = "user://rides") -> void:
 	_folder = folder
 
 
+## Rides that count for the history and the records, oldest first.
 func load_rides(track_id: String) -> Array[Dictionary]:
+	return _read_rides(track_id).filter(func(ride: Dictionary) -> bool:
+		return with_keyboard_rides or ride.get("power_source") == PowerCurve.METER)
+
+
+func _read_rides(track_id: String) -> Array[Dictionary]:
 	var rides: Array[Dictionary] = []
 	var saved: Variant = JsonFile.read(_path(track_id)).get("rides")
 	if saved is Array:
@@ -19,13 +29,16 @@ func load_rides(track_id: String) -> Array[Dictionary]:
 	return rides
 
 
-## Rides on all tracks.
+## Rides that count on all tracks, oldest first, each with its "track_id".
 func load_all_rides() -> Array[Dictionary]:
 	var rides: Array[Dictionary] = []
 	if DirAccess.dir_exists_absolute(_folder):
 		for file in DirAccess.get_files_at(_folder):
 			if file.ends_with(".json"):
-				rides.append_array(load_rides(file.trim_suffix(".json")))
+				for ride in load_rides(file.trim_suffix(".json")):
+					ride["track_id"] = file.trim_suffix(".json")
+					rides.append(ride)
+	rides.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.get("date", "")) < str(b.get("date", "")))
 	return rides
 
 
@@ -42,7 +55,7 @@ func new_recorder(track_id: String) -> RideRecorder:
 
 
 func add_ride(track_id: String, ride: Dictionary) -> Error:
-	var rides := load_rides(track_id)
+	var rides := _read_rides(track_id)
 	rides.append(ride)
 	return JsonFile.write(_path(track_id), {"version": 1, "rides": rides})
 

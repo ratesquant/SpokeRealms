@@ -1,6 +1,6 @@
 class_name PowerCurveGraph
 extends Control
-## Power curve of a ride and the best of earlier rides. Time is on a logarithmic scale, so
+## Power curve of a ride and the best of other rides. Time is on a logarithmic scale, so
 ## sprints and long efforts are both readable. The mouse shows exact values.
 
 const FONT_SIZE := 13
@@ -11,17 +11,24 @@ const BEST_COLOR := Color(HexTheme.LIGHT_GRAY, 0.6)
 
 var _curve: Dictionary[int, float]
 var _best: Dictionary[int, float]
+var _best_name: String
+var _pointable: Array[int] = []  # s, lengths with a value
 var _longest := SHORTEST     # s
 var _top := 100.0            # W
 var _area := Rect2()
 var _pointed := 0            # s, under the mouse; 0 = none
 
 
-func _init(curve: Dictionary[int, float], best: Dictionary[int, float]) -> void:
+## to_end_of_best: show all of the best, also when it is longer than the ride.
+func _init(curve: Dictionary[int, float], best: Dictionary[int, float],
+		best_name := "Best of earlier rides", to_end_of_best := false) -> void:
 	_curve = curve
 	_best = best
-	if not curve.is_empty():
-		_longest = maxf(SHORTEST, curve.keys()[-1])
+	_best_name = best_name
+	for length in PowerCurve.LENGTHS:
+		if length in curve or (to_end_of_best and length in best):
+			_pointable.append(length)
+			_longest = maxf(_longest, length)
 	var highest := 0.0
 	for values: Dictionary[int, float] in [curve, best]:
 		for length in values:
@@ -34,7 +41,7 @@ func _init(curve: Dictionary[int, float], best: Dictionary[int, float]) -> void:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and _area.has_area():
 		var nearest := 0
-		for length in _curve:
+		for length in _pointable:
 			if nearest == 0 or absf(_x(length) - event.position.x) < absf(_x(nearest) - event.position.x):
 				nearest = length
 		_point_at(nearest)
@@ -88,7 +95,7 @@ func _draw_curve(curve: Dictionary[int, float], color: Color, width: float) -> v
 
 func _draw_legend(font: Font) -> void:
 	var x := _area.position.x
-	for entry: Array in [["This ride", RIDE_COLOR, _curve], ["Best of earlier rides", BEST_COLOR, _best]]:
+	for entry: Array in [["This ride", RIDE_COLOR, _curve], [_best_name, BEST_COLOR, _best]]:
 		if entry[2].is_empty():
 			continue
 		draw_line(Vector2(x, 10.0), Vector2(x + 22.0, 10.0), entry[1], 3.0)
@@ -99,10 +106,14 @@ func _draw_legend(font: Font) -> void:
 func _draw_pointed(font: Font) -> void:
 	var x := _x(_pointed)
 	draw_line(Vector2(x, _area.position.y), Vector2(x, _area.end.y), Color(HexTheme.LIGHT_GRAY, 0.5), 1.0)
-	draw_circle(Vector2(x, _y(_curve[_pointed])), 5.0, RIDE_COLOR, true, -1.0, true)
-	var text := "%s:  %.0f W" % [PowerCurve.length_text(_pointed), _curve[_pointed]]
+	var parts := PackedStringArray()
+	if _pointed in _curve:
+		draw_circle(Vector2(x, _y(_curve[_pointed])), 5.0, RIDE_COLOR, true, -1.0, true)
+		parts.append("this ride %.0f W" % _curve[_pointed])
 	if _pointed in _best:
-		text += ",  best of earlier rides %.0f W" % _best[_pointed]
+		draw_circle(Vector2(x, _y(_best[_pointed])), 4.0, BEST_COLOR, true, -1.0, true)
+		parts.append("%s %.0f W" % [_best_name.to_lower(), _best[_pointed]])
+	var text := "%s:  %s" % [PowerCurve.length_text(_pointed), ",  ".join(parts)]
 	_write(font, Vector2(_area.position.x, 15.0), text, 0.0)
 
 
