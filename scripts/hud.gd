@@ -82,7 +82,7 @@ func _time_cell(unit: String, color := HexTheme.LIGHT_GRAY) -> HudCell:
 
 func _add_cluster(corner: Control.LayoutPreset) -> Control:
 	var cluster := Control.new()
-	cluster.custom_minimum_size.x = HudCell.SIZE.x + (COLUMNS - 1) * _column_step()
+	cluster.custom_minimum_size.x = HudCell.SIZE.x + (COLUMNS - 1) * HexGrid.column_step(HudCell.SIZE, GAP)
 	cluster.set_anchors_and_offsets_preset(corner, Control.PRESET_MODE_MINSIZE, int(EDGE))
 	add_child(cluster)
 	return cluster
@@ -93,13 +93,6 @@ func _add_cell(cluster: Control, column: int, row: int, key: String, cell: HudCe
 	_cells[key] = cell
 
 
-## Flat-topped hex grid: every second column is half a row lower.
 func _place(cluster: Control, column: int, row: int, cell: Control) -> void:
-	var row_step := HudCell.SIZE.y + GAP
-	cell.position = Vector2(column * _column_step(), (row + 0.5 * (column % 2)) * row_step)
+	cell.position = HexGrid.cell_position(column, row, HudCell.SIZE, GAP)
 	cluster.add_child(cell)
-
-
-## Columns interlock; this keeps GAP between the slanted sides too.
-func _column_step() -> float:
-	return 0.75 * HudCell.SIZE.x + GAP * sqrt(3.0) / 2.0

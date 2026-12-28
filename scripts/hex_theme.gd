@@ -1,6 +1,7 @@
 class_name HexTheme
 extends RefCounted
-## Colors and the shared look of all screens.
+## Colors and the shared look of all screens. Track tiles and the ride HUD are hexagons;
+## buttons and menu panels are rectangles with rounded corners and a shadow.
 
 const TEAL := Color("0f8b8d")
 const DARK_TEAL := Color("0a5c5e")  # panels on teal, so light text is easy to read
@@ -13,7 +14,7 @@ const DARK_GRAY := Color("2b2f33")
 # Button looks. The default Button is the orange primary button.
 const SECONDARY := &"SecondaryButton"
 const CHOICE := &"ChoiceButton"      # tabs and options: orange when selected
-const TILE := &"TileButton"
+const TILE := &"TileButton"         # hexagon
 
 
 static func create() -> Theme:
@@ -23,10 +24,18 @@ static func create() -> Theme:
 	_add_button(theme, SECONDARY, DARK_TEAL, DARK_TEAL, LIGHT_GRAY, LIGHT_GRAY)
 	_add_button(theme, CHOICE, DARK_TEAL, ORANGE, LIGHT_GRAY, DARK_GRAY)
 	_add_button(theme, TILE, LIGHT_GRAY, LIGHT_GRAY, DARK_GRAY, DARK_GRAY)
-	theme.set_stylebox("panel", "PanelContainer", panel(DARK_TEAL, 64.0, 16.0))
+	theme.set_stylebox("panel", "PanelContainer", card(DARK_TEAL, 24.0, 16.0))
 	return theme
 
 
+## Rounded rectangle for menu panels.
+static func card(color: Color, side_margin: float, top_margin: float) -> RoundedStyleBox:
+	var box := RoundedStyleBox.new(color)
+	_set_margins(box, side_margin, top_margin)
+	return box
+
+
+## Hexagon for the ride HUD.
 static func panel(color: Color, side_margin: float, top_margin: float) -> HexStyleBox:
 	var box := HexStyleBox.new(color)
 	_set_margins(box, side_margin, top_margin)
@@ -34,7 +43,7 @@ static func panel(color: Color, side_margin: float, top_margin: float) -> HexSty
 
 
 static func make_button(text: String, look: StringName, action: Callable) -> Button:
-	var button := Button.new()
+	var button: Button = TrackTile.new() if look == TILE else Button.new()
 	button.text = text
 	button.theme_type_variation = look
 	button.pressed.connect(action)
@@ -53,16 +62,26 @@ static func _add_button(theme: Theme, type: StringName, normal: Color, selected:
 		text: Color, selected_text: Color) -> void:
 	if type != &"Button":
 		theme.set_type_variation(type, &"Button")
-	var highlight := YELLOW if type != TILE else ORANGE
-	var boxes: Dictionary[String, HexStyleBox] = {
-		"normal": HexStyleBox.new(normal),
-		"hover": HexStyleBox.new(normal.lightened(0.12), highlight, 3.0),
-		"pressed": HexStyleBox.new(selected if selected != normal else normal.darkened(0.12)),
-		"hover_pressed": HexStyleBox.new(selected, highlight, 3.0),
-		"focus": HexStyleBox.new(Color.TRANSPARENT, highlight, 3.0),
-	}
+	var pressed := selected if selected != normal else normal.darkened(0.12)
+	var boxes: Dictionary[String, StyleBox] = {}
+	if type == TILE:
+		boxes = {
+			"normal": HexStyleBox.new(normal),
+			"hover": HexStyleBox.new(normal.lightened(0.12), ORANGE, 3.0),
+			"pressed": HexStyleBox.new(pressed),
+			"hover_pressed": HexStyleBox.new(selected, ORANGE, 3.0),
+			"focus": HexStyleBox.new(Color.TRANSPARENT, ORANGE, 3.0),
+		}
+	else:
+		boxes = {
+			"normal": RoundedStyleBox.new(normal),
+			"hover": RoundedStyleBox.new(normal.lightened(0.12), YELLOW, 3),
+			"pressed": RoundedStyleBox.new(pressed),
+			"hover_pressed": RoundedStyleBox.new(selected, YELLOW, 3),
+			"focus": RoundedStyleBox.new(Color.TRANSPARENT, YELLOW, 3),
+		}
 	for state in boxes:
-		_set_margins(boxes[state], 28.0, 9.0)
+		_set_margins(boxes[state], 24.0, 9.0)
 		theme.set_stylebox(state, type, boxes[state])
 	for state: String in ["font_color", "font_hover_color", "font_focus_color"]:
 		theme.set_color(state, type, text)

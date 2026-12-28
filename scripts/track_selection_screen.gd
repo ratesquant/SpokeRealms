@@ -1,6 +1,6 @@
 class_name TrackSelectionScreen
 extends MarginContainer
-## First screen: tabs by track type, each with a grid of hexagon tiles.
+## First screen: tabs by track type, each with hexagon tiles on a hex grid.
 
 signal track_selected(track: TrackData)
 signal settings_pressed
@@ -9,6 +9,7 @@ signal category_shown(category: String)
 
 const TILE_SIZE := Vector2(254, 220)
 const TILE_COLUMNS := 4
+const TILE_GAP := 8.0      # px, as on the ride HUD
 
 var _tracks: Array[TrackData]
 var _storage: RideStorage
@@ -79,13 +80,10 @@ func _show_category(category: String) -> void:
 	for child in _content.get_children():
 		_content.remove_child(child)
 		child.queue_free()
-	var grid := GridContainer.new()
-	grid.columns = TILE_COLUMNS
-	grid.add_theme_constant_override("h_separation", 14)
-	grid.add_theme_constant_override("v_separation", 14)
+	var grid := HexGrid.new(TILE_SIZE, TILE_GAP, TILE_COLUMNS)
 	for track in _tracks:
 		if track.category == category:
-			grid.add_child(_make_tile(track))
+			grid.add_cell(_make_tile(track))
 	if grid.get_child_count() > 0:
 		_content.add_child(grid)
 	else:
@@ -95,7 +93,6 @@ func _show_category(category: String) -> void:
 
 func _make_tile(track: TrackData) -> Button:
 	var tile := HexTheme.make_button("", HexTheme.TILE, track_selected.emit.bind(track))
-	tile.custom_minimum_size = TILE_SIZE
 	tile.accessibility_name = track.display_name
 	var column := VBoxContainer.new()
 	column.set_anchors_preset(Control.PRESET_FULL_RECT)

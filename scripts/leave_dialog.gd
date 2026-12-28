@@ -23,7 +23,7 @@ func _ready() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(center)
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", HexTheme.panel(HexTheme.TEAL, 80.0, 36.0))
+	panel.add_theme_stylebox_override("panel", HexTheme.card(HexTheme.TEAL, 56.0, 32.0))
 	center.add_child(panel)
 
 	var column := VBoxContainer.new()

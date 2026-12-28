@@ -33,7 +33,7 @@ All five steps of the first test version are built, and the GPS converter. Sound
   - `test_nature_sound`: rides a lap and checks which animals, bells, birds, trees and bridge are heard, and from where
   - `test_music`: files, no gap where Pure Raceway repeats, what plays on which screen, pause
   - `test_sensors`: sensor data, pairing, reconnecting, remembered strap, with made-up sensors (`tests/made_up_sensors.gd`)
-  - `test_details`: lamps, power line, hay, sheep, flowers, stones and leaves are in their places, no fog at the start line, birds fly up and come back
+  - `test_details`: animals have a breed and levels of detail, lamps, power line, hay, sheep, flowers, stones and leaves are in their places, no fog at the start line, birds fly up and come back
   - `test_leave_early`: leaving a ride and closing the game while a section of a long track is being built; ends itself if the game freezes
   - `test_power_curve`: power curve, best of earlier rides, file with a line per second
   - `test_log`: log file with made-up sensors, a warning and a freeze
@@ -61,14 +61,15 @@ Mac mini (M4, macOS 27.3.1, Metal), 27 December 2026:
 Next: a long ride with the Assioma pedals, with coasting (the first one, 27 s, had no dropouts), and the heart rate strap on the Mac mini.
 
 ## Screens
-1. **Track selection** (first screen): tabs across the top ("Flat", "Rolling", "Climbs"). Each tab shows a grid of hexagon track tiles. Tracks: "Flat Mile", "Rolling Mile", "Climb Mile", "University Loop" (under Rolling) and "Skyuka Climb" (under Climbs). A tab without tracks says "Coming soon". Back returns to the last tab. "Settings" and "Exit" buttons at the top right; Exit closes the game and is hidden on iPad.
+1. **Track selection** (first screen): tabs across the top ("Flat", "Rolling", "Climbs"). Each tab shows hexagon track tiles on a hex grid. Tracks: "Flat Mile", "Rolling Mile", "Climb Mile", "University Loop" (under Rolling) and "Skyuka Climb" (under Climbs). A tab without tracks says "Coming soon". Back returns to the last tab. "Settings" and "Exit" buttons at the top right; Exit closes the game and is hidden on iPad.
 2. **Settings**: units (miles and mph, or km and km/h) and average power (include or leave out zero power), sound effects (off, low, normal, loud; choosing one plays a sample), music (the same four), and the power meter and heart rate strap: the paired one with its state and value, and a button "Pair" or "Change" that lists the straps found (`SensorPicker`). Saved right away.
 3. **Track details** (opens on clicking a tile): name, length, max grade, total climb, elevation profile, best lap, best standing-start lap, ride history, "Ride" and "Back" buttons.
 4. **Ride**: 3D view with a follow camera. HUD shows power (W), speed, grade (%), distance, average power, lap number, current lap time, last lap, best lap, road profile with distance to go in the lap, power history with current power, heart rate history with current heart rate (only with a paired strap), and FPS (for testing). The best first lap is only on the details screen. **No buttons during the ride.** Esc pauses and asks whether to leave. Leaving saves the ride and shows the summary. Closing the window also saves.
 5. **Ride summary** (`RideSummaryScreen`, after a saved ride): time, distance, averages, laps, power curve with the best of earlier rides as a second line, and the best 5 s, 1, 5 and 20 min (yellow if better than all earlier rides). "Continue" goes to details.
 
 ## Visual style
-- Hexagons with a **flat side on top** (flat-topped) for tiles, buttons and HUD panels. Drawn by `HexStyleBox`; colors and button looks are in `HexTheme`.
+- Hexagons with a **flat side on top** (flat-topped) for track tiles and HUD panels, drawn by `HexStyleBox`. Both stand on a hex grid with an 8 px gap (`HexGrid`). The rectangles of neighboring tiles overlap, so `TrackTile` accepts clicks only inside its hexagon.
+- Buttons and menu panels are rectangles with slightly rounded corners and a soft shadow (`RoundedStyleBox`). Colors and button looks are in `HexTheme`.
 - Teal is dominant. Suggested colors (adjustable):
   - Teal `#0F8B8D` (backgrounds)
   - Dark teal `#0A5C5E` (panels and secondary buttons, so light text is easy to read)
@@ -102,7 +103,7 @@ Next: a long ride with the Assioma pedals, with coasting (the first one, 27 s, h
 - Light and fog (`Daylight`, `RoadFog`): a thin haze everywhere, plus `fog_banks` that the rider passes through, never at the start line. The Mobile renderer has no volumetric fog, so a bank is ordinary fog that gets thicker plus a few drifting mist sheets.
 - Street lamps (`StreetLamps`): every 26 m in the evening, only near houses by day. The Mobile renderer allows few lights per object and the road is one mesh, so the light on the road is a drawn glow; one real light follows the rider and lights only the rider.
 - Birds (`Birds`): `bird_groups` sit by the road and fly up across it when the rider comes within 13 m, and are back for the next lap; `bird_flocks` circle in the sky.
-- Fields (`Countryside`): `power_line`, `hay_bale_count`, `sheep_count`, `cow_count`. Cows stand 12 to 24 m from the centre line, about 2,200 triangles each: grazing cream Charolais and standing red and white Montbéliardes. The wires stop near houses.
+- Fields (`Countryside`): `power_line`, `hay_bale_count`, `sheep_count`, `cow_count`. Cows stand 12 to 24 m from the centre line. Animals are realistic CC0 models by Mint (AI-generated, `models/animals/SOURCE.txt`): Simmental and Holstein cows, a Charolais bull in every third herd, white and black-faced sheep; one breed per herd. `tools/convert_animals.gd` gives them their real size, makes the grazing pose by bending the neck, and saves 10,000 triangles with lighter levels that Godot picks by size on the screen. All animals of a track together cost about 0.04 ms. The wires stop near houses.
 - The ground and road are drawn last (`TrackView.DRAW_LAST`), so hidden parts cost nothing: saves about 0.4 ms.
 - Anything moving in a shader must repeat a whole number of times per hour, because shader `TIME` restarts every hour. Flat pictures seen at a shallow angle (fallen leaves) need a mipmap bias and stronger alpha, or they vanish.
 - In headless tests a MultiMesh does not give back its transforms. Keep the places in an array (`placed`, `fence`, `tufts`) for tests to read.

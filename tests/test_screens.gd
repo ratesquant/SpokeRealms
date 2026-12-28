@@ -69,6 +69,8 @@ func _run() -> void:
 
 	_check(_has_text("Rolling Mile"), "Back returns to the same tab")
 
+	_check_tile_grid()
+
 	print("Details")
 	_find_tile().pressed.emit()
 	await _wait()
@@ -223,6 +225,22 @@ func _click_last(text: String) -> void:
 	_check(not buttons.is_empty(), "button '%s' is there" % text)
 	if not buttons.is_empty():
 		buttons[-1].pressed.emit()
+
+
+## Tiles interlock, so each point must belong to one tile at most.
+func _check_tile_grid() -> void:
+	var grid := HexGrid.new(TrackSelectionScreen.TILE_SIZE, TrackSelectionScreen.TILE_GAP, 4)
+	for i in 8:
+		grid.add_cell(TrackTile.new())
+	var most := 0
+	for x in range(0, int(grid.custom_minimum_size.x), 5):
+		for y in range(0, int(grid.custom_minimum_size.y), 5):
+			var point := Vector2(x, y)
+			var owners := grid.get_children().filter(func(tile: TrackTile) -> bool:
+				return tile._has_point(point - tile.position))
+			most = maxi(most, owners.size())
+	_check(most == 1, "tiles on the hex grid do not overlap")
+	grid.free()
 
 
 func _find_tile() -> Button:
