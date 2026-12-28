@@ -108,6 +108,7 @@ func _process(delta: float) -> void:
 		_fade.color.a = fade_at(s, physics.v, track.length)
 	_hud.show_motion(_power.get_power(), physics.v, track.sin_slope(s), s)
 	_hud.show_power_signal(_power is KeyboardPowerSource or _power.is_connected_to_sensor())
+	_hud.show_cadence(_cadence())
 	_hud.show_heart_rate(_heart_rate())
 	_hud.show_stats(stats, minf(_best_lap, RideStats.best_lap(stats.lap_times)))
 
@@ -130,10 +131,16 @@ func _values_now() -> Dictionary:
 		"speed_mps": physics.v,
 		"has_power": not has_meter or _power.is_connected_to_sensor(),
 		"heart_rate_bpm": float(heart_rate) if heart_rate > 0 else NAN,
-		"cadence_rpm": sensors.get_cadence() if has_meter and _power.is_connected_to_sensor() else NAN,
+		"cadence_rpm": _cadence(),
 		"grade_percent": TrackData.grade_from_sin(track.sin_slope(physics.s)) * 100.0,
 		"fps": Engine.get_frames_per_second(),
 	}
+
+
+## rpm, NAN if unknown: only the power meter measures it.
+func _cadence() -> float:
+	var is_measured := _power is SensorPowerSource and _power.is_connected_to_sensor()
+	return sensors.get_cadence() if is_measured else NAN
 
 
 ## bpm, 0 if unknown.

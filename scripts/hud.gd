@@ -24,12 +24,15 @@ func setup(settings: GameSettings, track: TrackData, power_history: ValueHistory
 	var left := _add_cluster(Control.PRESET_TOP_LEFT)
 	_add_cell(left, 0, 0, "power", HudCell.new("W", HexTheme.LIGHT_GRAY, POWER_SIZE, true)
 			.with_icon(HudIcon.Kind.POWER, HexTheme.YELLOW))
-	_add_cell(left, 1, 0, "speed", HudCell.new(Units.speed_name(settings.metric)))
+	_add_cell(left, 1, 0, "speed", HudCell.new(Units.speed_name(settings.metric))
+			.with_icon(HudIcon.Kind.SPEED))
 	_add_cell(left, 2, 0, "grade", HudCell.new("% grade").with_icon(HudIcon.Kind.GRADE))
 	_add_cell(left, 0, 1, "average", HudCell.new("avg W"))
-	_add_cell(left, 1, 1, "distance", HudCell.new(Units.distance_name(settings.metric)))
+	_add_cell(left, 1, 1, "distance", HudCell.new(Units.distance_name(settings.metric))
+			.with_icon(HudIcon.Kind.DISTANCE))
+	_add_cell(left, 2, 1, "cadence", HudCell.new("rpm").with_icon(HudIcon.Kind.CADENCE))
 	if show_fps:
-		_add_cell(left, 2, 1, "fps", HudCell.new("fps"))
+		_add_cell(left, 0, 2, "fps", HudCell.new("fps"))
 
 	var right := _add_cluster(Control.PRESET_TOP_RIGHT)
 	_add_cell(right, 0, 0, "lap", HudCell.new("lap"))
@@ -64,6 +67,11 @@ func show_power_signal(has_signal: bool) -> void:
 	if not has_signal:
 		_cells["power"].set_number("--")
 		_power_graph.set_number("--")
+
+
+## rpm: NAN if unknown.
+func show_cadence(rpm: float) -> void:
+	_cells["cadence"].set_number("--" if is_nan(rpm) else "%.0f" % rpm)
 
 
 ## bpm: 0 if unknown.

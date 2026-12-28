@@ -172,9 +172,15 @@ func _test_power_meter() -> void:
 	_check(ride.physics.s > 1.0 and ride.stats.started, "bike moves (%.1f m)" % ride.physics.s)
 	_check(ride._hud._cells["power"]._number.text == "200", "measured power is on the HUD")
 	_check("fps" in ride._hud._cells, "debug mode shows the frame rate")
+	_check(absf(float(ride._hud._cells["cadence"]._number.text) - 90.0) < 3.0, "cadence is on the HUD")
+	_check(ride._hud._cells.values().all(func(cell: HudCell) -> bool: return _is_centered(cell)), "numbers are in the middle of their hexagons")
+	ride._hud._cells["power"].set_number("290")
+	await _wait()
+	_check(_is_centered(ride._hud._cells["power"]), "also with the unit beside it")
 	made_up.drop()
 	await create_timer(0.3).timeout
 	_check(ride._hud._cells["power"]._number.text == "--" and ride._power.get_power() == 0.0, "lost meter: -- and no drive")
+	_check(ride._hud._cells["cadence"]._number.text == "--", "and no cadence")
 	_key(KEY_UP)
 	await _wait()
 	_check(ride._power.get_power() == 0.0, "keys do not replace a lost meter")
@@ -244,6 +250,11 @@ func _test_without_debug_mode() -> void:
 	ride.end_ride()
 	await _wait()
 	_check(_main._screen is TrackDetailsScreen, "nothing to save")
+
+
+func _is_centered(cell: HudCell) -> bool:
+	var number := cell._number.get_global_rect().get_center()
+	return number.distance_to(cell.get_global_rect().get_center()) < 1.5
 
 
 func _check(ok: bool, text: String) -> void:

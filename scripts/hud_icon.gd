@@ -2,7 +2,7 @@ class_name HudIcon
 extends Control
 ## Small icon at the top of a hexagon on the ride HUD, drawn in code so it is sharp at any size.
 
-enum Kind { POWER, HEART, STOPWATCH, CUP, GRADE }
+enum Kind { POWER, HEART, STOPWATCH, CUP, GRADE, SPEED, DISTANCE, CADENCE }
 
 const SIZE := 15.0           # px, height
 const EDGE := 0.8            # px, smooth line around the shapes
@@ -47,6 +47,24 @@ func _draw() -> void:
 						Vector2(0.22 * side, -0.04) * SIZE]), _color, 1.4, true)
 		Kind.GRADE:  # a road going up
 			_shape([Vector2(-0.62, 0.4), Vector2(0.62, 0.4), Vector2(0.62, -0.4)])
+		Kind.SPEED:  # speedometer
+			var middle := Vector2(0.0, 0.2)
+			draw_arc(middle * SIZE, 0.55 * SIZE, 0.95 * PI, 2.05 * PI, 32, _color, 1.8, true)
+			_line(middle, Vector2(0.24, -0.12), 1.8)
+			draw_circle(middle * SIZE, 0.11 * SIZE, _color, true, -1.0, true)
+		Kind.DISTANCE:  # a road to the horizon, with a dashed middle line
+			for side: float in [-1.0, 1.0]:
+				_shape([Vector2(0.6 * side, 0.48), Vector2(0.16 * side, -0.48), Vector2(0.05 * side, -0.48),
+						Vector2(0.09 * side, 0.48)])
+			_line(Vector2(0.0, -0.22), Vector2(0.0, -0.08), 2.0)
+			_line(Vector2(0.0, 0.14), Vector2(0.0, 0.3), 2.4)
+		Kind.CADENCE:  # turning around
+			var end := 1.35 * PI
+			draw_arc(Vector2.ZERO, 0.4 * SIZE, -0.2 * PI, end, 32, _color, 1.9, true)
+			var tip := Vector2.from_angle(end) * 0.4
+			var ahead := Vector2.from_angle(end + 0.58 * PI)
+			var beside := ahead.orthogonal() * 0.21
+			_shape([tip + ahead * 0.34, tip + beside, tip - beside])
 
 
 func _shape(points: Array[Vector2]) -> void:

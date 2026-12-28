@@ -123,6 +123,7 @@ func _test_icon_cells() -> void:
 	hud.setup(GameSettings.new("user://no_such_settings.json"), load("res://tracks/flat_mile.tres"),
 			ValueHistory.new(600.0), ValueHistory.new(600.0))
 	var cells: Dictionary[String, Control] = {"power": hud._cells["power"], "grade": hud._cells["grade"],
+			"speed": hud._cells["speed"], "distance": hud._cells["distance"], "cadence": hud._cells["cadence"],
 			"lap time": hud._cells["time"], "best lap": hud._cells["best"],
 			"power history": hud._power_graph, "heart rate": hud._heart_graph}
 	for key in cells:
@@ -141,4 +142,8 @@ func _test_icon_cells() -> void:
 		var room := HudCell.SIZE.x - 2.0 * away / sqrt(3.0)
 		_check(width < room, "1000 W fits in the hexagon of %s (%.0f of %.0f px)" % [key, width, room])
 	_check("fps" not in hud._cells, "no frame rate by default")
+	hud.show_cadence(86.4)
+	_check(hud._cells["cadence"]._number.text == "86", "cadence in whole turns per minute")
+	hud.show_cadence(NAN)
+	_check(hud._cells["cadence"]._number.text == "--", "unknown cadence is not 0")
 	hud.free()
