@@ -16,6 +16,7 @@ All five steps of the first test version are built, and the GPS converter. Sound
 
 ## Running and testing
 - `play.bat` starts the game in a window, `play_fullscreen.bat` in full screen at the resolution of the monitor. It expects the Godot folder next to this one; the path is at the top of the file.
+- `update.bat` (Windows) and `update_mac.command` (Mac) pull the latest version, import if needed and start the game through `play.bat` or `play_mac.command`; options such as `--fullscreen` are passed on. Without internet, or with own changes in the way, they start the version that is there. The commit imported last is in `.godot/imported_version.txt`. Pulling can replace the script while it runs, so it starts itself again after the pull.
 - `convert_gpx.bat <file.gpx> "<track name>" [--mood summer|autumn|evening] [--loop yes|no] [--smooth <m>] [--smooth-height <m>] [--from <min>] [--to <min>] [--skip <min>-<min>] [--laps average [--turn clockwise|counterclockwise]] [--public yes]` makes a track from a GPS file. Dropping a GPX file on it asks for the name.
 - Run each test with `Godot_v4.8-stable_win64_console.exe --headless --path <project> --script res://tests/<name>.gd`. Exit code 0 means pass. `test_track`, `test_ground`, `test_scenery`, `test_details` and `test_trees` go through whole tracks; add `-- <track id>` to test one track, and run tracks at the same time (at most four), because Skyuka Climb alone takes up to 2.5 minutes.
   - `test_physics`: lap times, no rolling back, braking
