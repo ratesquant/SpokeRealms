@@ -97,8 +97,11 @@ func _test_bike() -> void:
 	var bike := BikeModel.new()
 	bike._ready()
 	var box := AABB()
-	for part: MeshInstance3D in bike.get_children():
-		box = box.merge(part.transform * part.get_aabb())
+	for part in bike.get_children():
+		if part is MeshInstance3D:
+			box = box.merge(part.transform * part.get_aabb())
+	for point in bike.bent_points():
+		box = box.expand(point)
 	_check(box.end.y <= 1.56 and box.position.z >= -0.86 and box.end.z <= 0.86,
 			"fits the size used by the camera test (%.2f m high, %.2f m long)" % [
 			box.end.y, box.size.z])
@@ -110,13 +113,28 @@ func _test_bike() -> void:
 		for side in 2:
 			var foot := bike.ankle_position(side)
 			var knee := bike.knee_position(side)
-			var hip := Vector3(foot.x, BikeModel.HIP.y, BikeModel.HIP.z)
+			var hip := bike.hip_position(side)
 			worst = maxf(worst, absf(hip.distance_to(knee) - BikeModel.THIGH))
 			worst = maxf(worst, absf(knee.distance_to(foot) - BikeModel.SHIN))
 			knees_forward = knees_forward and knee.z < (hip.z + foot.z) / 2.0
 	_check(worst < 0.001, "legs keep their length through the pedal turn")
 	_check(knees_forward, "knees bend forward")
+	_test_skin(bike)
 	var before := bike.pedal_position(0)
 	bike.animate(8.0, 0.0, 0.1)
 	_check(bike.pedal_position(0) == before, "pedals stop when coasting")
 	bike.free()
+
+
+## A corner that belongs to the wrong bone pulls a long triangle out of the skin.
+func _test_skin(bike: BikeModel) -> void:
+	var arrays := preload("res://models/rider/rider.res").surface_get_arrays(0)
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var longest := 0.0
+	for phase in 16:
+		bike.animate(8.0, 200.0, 1.0 / BikeModel.MAX_CADENCE / 16.0)
+		var points := bike.bent_points()
+		for t in range(0, index.size(), 3):
+			for k in 3:
+				longest = maxf(longest, points[index[t + k]].distance_to(points[index[t + (k + 1) % 3]]))
+	_check(longest < 0.075, "skin stays whole through the pedal turn (longest edge %.0f mm)" % (longest * 1000.0))

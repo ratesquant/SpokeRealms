@@ -95,16 +95,15 @@ func _run() -> void:
 	_check(ride.physics.s > 1.0, "bike moves (%.1f m)" % ride.physics.s)
 	_check(_has_text("130"), "heart rate is on the HUD")
 	_check(ride._camera.view == FollowCamera.View.CHASE, "ride starts in view 1")
-	var model: GeometryInstance3D = ride._rider_model.get_child(0)
 	_key(KEY_3)
 	await _wait()
 	_check(ride._camera.view == FollowCamera.View.FIRST_PERSON
-			and model.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY,
+			and _rider_parts_with(ride, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY),
 			"key 3 is first person and hides the rider")
 	_key(KEY_2)
 	await _wait()
 	_check(ride._camera.view == FollowCamera.View.CLOSE
-			and model.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON,
+			and _rider_parts_with(ride, GeometryInstance3D.SHADOW_CASTING_SETTING_ON),
 			"key 2 is the closer view and shows the rider")
 
 	_key(KEY_ESCAPE)
@@ -263,3 +262,12 @@ func _clean_up() -> void:
 	for file in DirAccess.get_files_at(FOLDER):
 		DirAccess.remove_absolute(FOLDER.path_join(file))
 	DirAccess.remove_absolute(FOLDER)
+
+
+## Whether every part of the bike and rider has this shadow setting.
+func _rider_parts_with(ride: Node, setting: GeometryInstance3D.ShadowCastingSetting) -> bool:
+	var parts: Array[Node] = ride._rider_model.find_children("*", "MeshInstance3D", true, false)
+	for part: MeshInstance3D in parts:
+		if part.cast_shadow != setting:
+			return false
+	return parts.size() > 5

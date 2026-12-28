@@ -14,6 +14,8 @@ config/name="SpokeRealms"
 run/main_scene="res://scenes/main.tscn"
 run/max_fps=60
 config/features=PackedStringArray("4.8", "Mobile")
+boot_splash/bg_color=Color(0.0392157, 0.360784, 0.368627, 1)
+boot_splash/image="res://images/title.png"
 config/icon="res://icon.svg"
 
 [display]
