@@ -92,8 +92,10 @@ func _run() -> void:
 	var ride: Node = _main._screen
 	_check(ride.scene_file_path == "res://scenes/ride.tscn", "Ride starts the ride")
 	_check(_visible_buttons().is_empty(), "no buttons during the ride")
+	_check(ride.is_covered and _has_text("Loading"), "Loading stays over the first frames")
 	for i in 30:
 		_key(KEY_UP)
+	await _test_cover(ride)
 	await create_timer(1.5).timeout
 	_check(ride.physics.s > 1.0, "bike moves (%.1f m)" % ride.physics.s)
 	_check(_has_text("130"), "heart rate is on the HUD")
@@ -138,6 +140,7 @@ func _run() -> void:
 	_check(_main.storage.load_rides("rolling_mile").size() == 1, "ride is saved once")
 	_check(_has_text("300 W") and _has_text("130 bpm"), "ride is in the history, with heart rate")
 
+	await _test_leaving_while_covered()
 	await _test_power_meter()
 	await _test_ride_stats()
 	await _test_without_debug_mode()
@@ -147,6 +150,31 @@ func _run() -> void:
 	_clean_up()
 	print("PASS" if _failures == 0 else "FAIL: %d check(s)" % _failures)
 	quit(0 if _failures == 0 else 1)
+
+
+## Power is on already, but nothing may happen behind the cover.
+func _test_cover(ride: Node) -> void:
+	var limit := Time.get_ticks_msec() + LoadingCover.TIME_LIMIT + 5000
+	var has_started := false
+	while ride.is_covered and Time.get_ticks_msec() < limit:
+		has_started = has_started or ride.stats.started or ride.physics.s > 0.0
+		await process_frame
+	_check(ride._power.get_power() == 300.0 and not has_started, "ride and clock wait for it, also with power")
+	await _wait()
+	_check(not ride.is_covered and not _has_text("Loading"), "Loading goes away by itself")
+
+
+func _test_leaving_while_covered() -> void:
+	_click("Ride")
+	await _wait()
+	var ride: Node = _main._screen
+	_key(KEY_ESCAPE)
+	await process_frame
+	_check(ride.is_covered and _has_text("Leave the ride?"), "Esc also asks while loading")
+	_click("Leave ride")
+	await _wait()
+	_check(_main._screen is TrackDetailsScreen and not paused and not _has_text("Loading"), "and leaves, with nothing to save")
+	_check(_main.storage.load_rides("rolling_mile").size() == 1, "and nothing saved")
 
 
 func _test_power_meter() -> void:

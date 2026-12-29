@@ -54,7 +54,7 @@ func _run() -> void:
 	_check(files.size() == GameLog.KEEP, "keeps the newest %d files" % GameLog.KEEP)
 	_check(FileAccess.file_exists(FOLDER.path_join("other.log")), "leaves other files alone")
 	var text := FileAccess.get_file_as_string(FOLDER.path_join(files[-1]))
-	for part: String in ["computer: ", "graphics: ", "window ", "screen: ride on flat_mile ready after",
+	for part: String in ["computer: ", "graphics: ", "window ", "screen: ride on flat_mile ready after", "screen: ride is smooth after",
 			"found Made-up power meter, signal -60 dBm, power", "paired Made-up strap 2 as heart_rate",
 			"Made-up power meter: subscribe succeeded", "first value", "WARNING: made-up warning",
 			"speed: ", "power from the power meter", "200 W used", "200 W, 90 rpm", "131 bpm", "NOT RESPONDING", "responding again after",

@@ -61,7 +61,7 @@ Started on 27 December 2026 on a MacBook Air (Intel i3-1000NG4, Iris Plus, macOS
 
 Mac mini (M4, macOS 27.3.1, Metal), 27 December 2026:
 - Normal renderer, no shader errors. Full screen at 3840x2160: 60 fps on all five tracks. With the cap off 143 to 152 fps, Skyuka Climb 115 to 120. The bike was held at a fixed high speed, and of the long tracks only the first 600 m were ridden.
-- Rides load in 0.5 to 1 s. The first ride of a new app stood still for about 10 s (once in `Godot.app`, once in `SpokeRealms.app`, there also 1 s later on), and not on the next start: macOS keeps compiled shaders per app. If it comes back, compile them behind the "Loading" text.
+- Rides load in 0.5 to 1 s. The first ride of a new app stood still for about 10 s (once in `Godot.app`, once in `SpokeRealms.app`, there also 1 s later on), and not on the next start, probably because macOS keeps compiled shaders per app. A later ride (version 1.00) had one frame of 3.8 s at the start. Since then `LoadingCover` hides these frames (see Tracks); not checked on the Mac yet.
 - All tests take about 1.5 minutes, four at a time.
 
 First long ride, 28 December 2026: Flat Mile, 40 minutes, 24.2 km, Assioma pedals and Polar H10, full screen at 3840x2160. 60 fps all the time, no second without power, cadence or heart rate, no reconnects. Only the start stood still for 3.8 s, with the rider still at 0 m (probably shaders, as above). The rider never coasted, so that is still to be checked.
@@ -166,7 +166,7 @@ First long ride, 28 December 2026: Flat Mile, 40 minutes, 24.2 km, Assioma pedal
 ## Log
 - `GameLog` writes `user://logs/game_<date>.log` (on a Mac `~/Library/Application Support/Godot/app_userdata/SpokeRealms/logs/`, on Windows `%APPDATA%\Godot\app_userdata\SpokeRealms\logs\`) and keeps the newest 10. Read the newest one first when something goes wrong. A file that does not end with "closed normally" is from a crash or a force quit.
 - Use `GameLog.write(area, text)`. It does nothing unless the game itself was started, so tests are quiet; a test that wants a log sets `log_folder` of `main.tscn` to a temporary folder. Errors and warnings of Godot and the plugins are added by themselves.
-- `LogMonitor` writes the computer, graphics and window details at the start. During a ride, every 10 s: frame rate, graphics card time, memory, ride, and the state and values of paired sensors. Frames over 50 ms are listed one by one. Another thread writes "NOT RESPONDING" when the game stands still for 5 s.
+- `LogMonitor` writes the computer, graphics and window details at the start. During a ride, every 10 s: frame rate, graphics card time, memory, ride, and the state and values of paired sensors. Frames over 50 ms are listed one by one. Slow frames behind the "Loading" text are in the line "ride is smooth after", with the number of shader pipelines compiled. Another thread writes "NOT RESPONDING" when the game stands still for 5 s.
 - `BleSensors` logs every step and error of a connection, and the first value of each sensor with its bytes. Other people's devices are left out, except cycling sensors found in a search.
 
 ## Controls
@@ -213,6 +213,8 @@ First long ride, 28 December 2026: Flat Mile, 40 minutes, 24.2 km, Assioma pedal
 - Tracks longer than 2 km are built in sections of about 500 m (`TrackSection`) by another processor core, shortly before the rider arrives (`SectionLoader`). While it runs, nothing else may change the terrain data. New scenery must stay inside its own section and use `part.key` in its random seed.
 - Never only wait for a task that makes meshes: it hands them to the `RenderingServer`, which can need the main thread, so both wait forever. `SectionLoader.finish` calls `RenderingServer.force_sync()` while it waits. Before that, leaving or closing a long track while a section was being built froze the game.
 - Loading: about 3 s, and 7 s for a 47 km route, with "Loading" on the screen.
+- `LoadingCover` stays over a new ride until 8 frames in a row take at most 40 ms, or 5 s after the first drawn frame. Meanwhile `Ride.is_covered` holds the bike and the clock; keys and Esc work, and power counts from the moment the cover is gone. It only measures time between frames and never waits for a drawn one.
+- Why: Godot compiles about 50 to 65 shader pipelines while the first frame is drawn. On the GT 1030 (28 December 2026) that frame took 930 ms with empty caches, 250 to 300 ms with the caches of the driver, and 50 ms for a second ride in the same game, when nothing had to be compiled. Later in the lap and in the other views at most 5 more are compiled, in the background, without a slow frame, so nothing has to be drawn in advance. The cover costs 0.15 to 0.2 s.
 - Known limit: on very steep hairpin roads the banks between the roads are nearly cliffs.
 
 ## Physics

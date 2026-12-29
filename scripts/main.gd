@@ -19,6 +19,7 @@ var _monitor: LogMonitor
 var _music := Music.new()
 var _tracks := TrackLibrary.load_all()
 var _screen: Node
+var _cover: LoadingCover     # null unless a ride is loading
 var _category := TrackLibrary.CATEGORIES[0]  # last tab, so Back returns to it
 
 @onready var _background: ColorRect = $Background
@@ -99,6 +100,7 @@ func start_ride(track: TrackData) -> void:
 	ride.sensors = sensors
 	ride.keyboard_power = debug_mode
 	ride.show_fps = debug_mode
+	ride.is_covered = true
 	ride.clock_started.connect(_music.play_riding.bind(track.music))
 	ride.ride_ended.connect(_after_ride.bind(ride))
 	_switch_to(ride)
@@ -106,18 +108,18 @@ func start_ride(track: TrackData) -> void:
 
 ## A long track takes a few seconds to build, and nothing can be drawn during that time.
 func _show_loading() -> void:
-	var label := Label.new()
-	label.text = "Loading"
-	label.add_theme_font_size_override("font_size", 40)
-	label.add_theme_color_override("font_color", HexTheme.LIGHT_GRAY)
-	label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_background.visible = true
-	add_child(label)
+	_cover = LoadingCover.new()
+	add_child(_cover)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	label.queue_free()
+
+
+## The ride runs smoothly now, so the rider can see it and it may start.
+func _uncover(ride: Node) -> void:
+	_cover = null  # frees itself
+	ride.is_covered = false
+	if _monitor != null:
+		_monitor.ride = ride
 
 
 ## Waits until the current event is handled, because it came from the old screen.
@@ -133,6 +135,11 @@ func _replace_screen(screen: Node) -> void:
 	GameLog.write("screen", "opening " + title)
 	if _screen != null:
 		_screen.free()
+	if _cover != null:  # left while loading
+		_cover.free()
+		_cover = null
+	if _monitor != null:
+		_monitor.ride = null
 	_screen = screen
 	if screen is not Control:
 		await _show_loading()
@@ -147,5 +154,6 @@ func _replace_screen(screen: Node) -> void:
 			screen.add_theme_constant_override("margin_" + side, SCREEN_MARGIN)
 	add_child(screen)
 	GameLog.write("screen", "%s ready after %d ms" % [title, Time.get_ticks_msec() - start])
-	if _monitor != null:
-		_monitor.ride = null if screen is Control else screen
+	if screen is not Control:
+		_cover.lifted.connect(_uncover.bind(screen))
+		_cover.lift_when_smooth()

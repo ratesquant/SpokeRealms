@@ -25,6 +25,8 @@ var settings := GameSettings.new()
 var sensors: BleSensors          # may be null
 var keyboard_power := false      # only for testing, and only without a paired power meter
 var show_fps := false            # only for testing
+## Behind the "Loading" text. The ride is drawn, but the bike and the clock do not start.
+var is_covered := false
 ## Filled in when the ride is saved.
 var saved_ride := {}
 var power_curve: Dictionary[int, float] = {}
@@ -75,6 +77,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if is_covered:
+		return
 	_previous_s = physics.s
 	var power := _power.get_power()
 	var brake := BRAKE_FORCE if Input.is_key_pressed(KEY_SPACE) else 0.0

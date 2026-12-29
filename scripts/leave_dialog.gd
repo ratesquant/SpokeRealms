@@ -9,7 +9,7 @@ var _keep_button: Button
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # must work while the ride is paused
-	layer = 2
+	layer = 3  # above "Loading"
 	hide()
 	var root := Control.new()
 	root.theme = HexTheme.create()
