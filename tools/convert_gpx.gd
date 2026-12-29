@@ -3,7 +3,13 @@ extends SceneTree
 ##   convert_gpx.bat <file.gpx> "<track name>" [options]
 ## Options:
 ##   --mood summer|autumn|evening    look of the scenery (summer)
-##   --loop yes|no                   default: a loop if finish and start are within 300 m
+##   --loop yes|no|turn              default: a loop if finish and start are within 300 m;
+##                                   turn: the ride comes back to its start on the same road,
+##                                   and gets a turning circle there
+##   --start <min>                   where a lap of the loop starts, by time since the start
+##   --with <file.gpx>               another recording of the same ride, to average the
+##                                   positions (can be given more than once); heights come
+##                                   from the first file
 ##   --smooth <m>                    smoothing of positions (8)
 ##   --smooth-height <m>             smoothing of heights (40)
 ##   --from <min> --to <min>         use only this part of the ride, by time since its start
@@ -28,6 +34,8 @@ func _run(arguments: PackedStringArray) -> int:
 	var from := 0.0
 	var to := INF
 	var skip: Array[Vector2] = []
+	var start := NAN
+	var with := PackedStringArray()
 	var plain := PackedStringArray()
 	var i := 0
 	while i < arguments.size():
@@ -47,6 +55,10 @@ func _run(arguments: PackedStringArray) -> int:
 				to = value.to_float()
 			"--skip":
 				skip.append(Vector2(value.get_slice("-", 0).to_float(), value.get_slice("-", 1).to_float()))
+			"--start":
+				start = value.to_float()
+			"--with":
+				with.append(value)
 			"--laps":
 				laps = value
 			"--turn":
@@ -57,13 +69,14 @@ func _run(arguments: PackedStringArray) -> int:
 				plain.append(arguments[i])
 				i -= 1
 		i += 2
-	if plain.size() != 2 or mood not in GpxConverter.MOODS or converter.loop not in ["auto", "yes", "no"] \
+	if plain.size() != 2 or mood not in GpxConverter.MOODS or converter.loop not in ["auto", "yes", "no", "turn"] \
 			or converter.smooth_height_m < 4.0 or laps not in ["", "average"] or is_public not in ["", "yes"] \
 			or converter.turn not in ["as_ridden", "clockwise", "counterclockwise"] \
 			or (converter.turn != "as_ridden" and laps == ""):
 		print("Use: convert_gpx.bat <file.gpx> \"<track name>\" [--mood summer|autumn|evening]"
-				+ " [--loop yes|no] [--smooth <m>] [--smooth-height <m>]"
-				+ " [--from <min>] [--to <min>] [--skip <min>-<min>]"
+				+ " [--loop yes|no|turn] [--smooth <m>] [--smooth-height <m>]"
+				+ " [--from <min>] [--to <min>] [--skip <min>-<min>] [--start <min>]"
+				+ " [--with <file.gpx>]"
 				+ " [--laps average [--turn clockwise|counterclockwise]] [--public yes]")
 		return 1
 	converter.average_laps = laps == "average"
@@ -75,6 +88,18 @@ func _run(arguments: PackedStringArray) -> int:
 	if points.is_empty():
 		print("No GPS points found in %s" % plain[0])
 		return 1
+	for path in with:
+		var other := GpxConverter.read_points(path)
+		if other.is_empty():
+			print("No GPS points found in %s" % path)
+			return 1
+		converter.others.append(other)
+	if not is_nan(start):
+		var times := GpxConverter.cut(points, start, INF)
+		if times.is_empty():
+			print("No GPS point at the time of --start.")
+			return 1
+		converter.start_at = times[0]
 	if from > 0.0 or to < INF or not skip.is_empty():
 		points = GpxConverter.cut(points, from, to, skip)
 		if points.is_empty():

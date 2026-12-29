@@ -15,6 +15,10 @@ const STRONGER := 3.0                 # times smooth_m, away from bends
 const NOISE := 4.0                    # m, GPS errors left after light smoothing
 const SAME_WITHIN := 18.0             # m between two recordings of one road
 const SAME_LEAST := 300.0             # m of road, shorter stretches can be a hairpin
+const SAME_LEAST_TURN := 150.0        # m, the same with loop = "turn", where shared road is expected
+const TURN_RADIUS := 12.0             # m, of the turning circle
+const TOGETHER_S := 15.0              # s between points of two recordings that can be one place
+const TOGETHER_WIDTH := 20.0          # m along the road over which another recording is averaged
 const TRACE_STEP := 0.5               # m
 const LOOK_AHEAD := 8.0               # m
 
@@ -36,7 +40,10 @@ const MOODS: Dictionary[String, Dictionary] = {
 ## Settings, changed by the options of the program.
 var smooth_m := 8.0                   # how far positions are smoothed
 var smooth_height_m := 40.0
-var loop := "auto"                    # or "yes" or "no"
+var loop := "auto"                    # or "yes", "no" or "turn": a turning circle where the ride
+                                      # comes back to its start on the same road
+var others: Array[Array] = []         # more recordings of the same ride, for the positions only
+var start_at := PackedFloat64Array()  # a GPS point: where the lap starts, on a loop
 var average_laps := false             # one lap from a recording of several, see GpxLaps
 var turn := "as_ridden"               # or "clockwise" or "counterclockwise", with average_laps
 
@@ -121,7 +128,9 @@ func convert(points: Array[PackedFloat64Array], track_name: String, mood := "sum
 	if without_height > points.size() / 2.0:
 		error = "The file has no heights, so it cannot become a track."
 		return null
-	var raw := _clean(_to_metres(points))
+	for other in others:
+		points = _combine(points, other)
+	var raw := _clean(_to_metres(points, points))
 	if raw.size() < 5:
 		error = "The GPS points are all in one place."
 		return null
@@ -136,6 +145,8 @@ func convert(points: Array[PackedFloat64Array], track_name: String, mood := "sum
 			error = "The recording has no complete lap."
 			return null
 	else:
+		if loop == "turn":
+			raw = _without_turn(raw)
 		is_loop = _close(raw)
 	var line := _resample(raw, is_loop)
 	line = _smooth_plan(line, is_loop)
@@ -144,6 +155,18 @@ func convert(points: Array[PackedFloat64Array], track_name: String, mood := "sum
 		return null
 	if not is_loop:
 		_join_shared_road(line, heights)
+	if loop == "turn":
+		if line.size() < 200 or _apart(line[0], line[-1]) > 0.01:
+			error = "The ride does not come back to its start on the same road, so it cannot turn there."
+			return null
+		_add_turn(line, heights)
+		is_loop = true
+	if is_loop and not start_at.is_empty():
+		var place := _to_metres([start_at], points)[0]
+		var first := _nearest_index(line, place, 0, line.size() - 1)
+		report.append("the lap starts %.0f m from the chosen place" % _apart(line[first], place))
+		line = line.slice(first) + line.slice(0, first)
+		heights = heights.slice(first) + heights.slice(0, first)
 
 	var track := RouteTrack.new()
 	track.is_loop = is_loop
@@ -155,11 +178,60 @@ func convert(points: Array[PackedFloat64Array], track_name: String, mood := "sum
 	return track
 
 
-## x = east, y = height, z = south, in m from the middle.
-func _to_metres(points: Array[PackedFloat64Array]) -> PackedVector3Array:
+## Moves the points sideways to the middle of two recordings of one ride, which matches them
+## by the clock. Only real points of the other one count, so where it has few points it
+## changes little.
+func _combine(points: Array[PackedFloat64Array], other: Array[PackedFloat64Array]) -> Array[PackedFloat64Array]:
+	var line := _to_metres(points, points)
+	var there := _to_metres(other, points)
+	var along := PackedFloat64Array([0.0])
+	for i in line.size() - 1:
+		along.append(along[i] + _apart(line[i], line[i + 1]))
+	var places := PackedFloat64Array()  # along the line
+	var moves := PackedVector2Array()
+	var first := 0
+	for i in other.size():
+		if is_nan(other[i][3]) or (i > 0 and _apart(there[i], there[i - 1]) < 0.5):
+			continue
+		while first < line.size() - 2 and points[first + 1][3] < other[i][3] - TOGETHER_S:
+			first += 1
+		var last := first
+		while last < line.size() - 1 and points[last][3] <= other[i][3] + TOGETHER_S:
+			last += 1
+		var at := _project(line, there[i], first, last)
+		var move := Vector2(there[i].x - at.x, there[i].z - at.z)
+		if move.length() < SAME_WITHIN and at.y > 0.0 and at.y < line.size() - 1:
+			places.append(_at(along, at.y))
+			moves.append(move)
+	var result: Array[PackedFloat64Array] = []
+	var scale := Vector2.ZERO  # degrees of longitude and latitude per m
+	var origin := _to_metres([points[0], PackedFloat64Array([points[0][0] + 0.001, points[0][1] + 0.001, 0.0, 0.0])], points)
+	scale = Vector2(0.001 / (origin[1].x - origin[0].x), 0.001 / (origin[1].z - origin[0].z))
+	var squares := 0.0
+	for move in moves:
+		squares += move.length_squared()
+	for i in points.size():
+		var sum := Vector2.ZERO
+		var total := 0.0
+		for k in places.size():
+			var weight := exp(-0.5 * ((places[k] - along[i]) / TOGETHER_WIDTH) ** 2)
+			sum += moves[k] * weight
+			total += weight
+		var move := sum / (total + 1.0) / 2.0 if total > 0.0 else Vector2.ZERO
+		var point := points[i].duplicate()
+		point[0] += move.y * scale.y
+		point[1] += move.x * scale.x
+		result.append(point)
+	report.append("combined with %d points of another recording, %.1f m to the side (typical)" % [
+			places.size(), sqrt(squares / maxi(places.size(), 1))])
+	return result
+
+
+## x = east, y = height, z = south, in m from the middle of `area`.
+func _to_metres(points: Array[PackedFloat64Array], area: Array[PackedFloat64Array]) -> PackedVector3Array:
 	var low := Vector2(INF, INF)
 	var high := -low
-	for point in points:
+	for point in area:
 		low = low.min(Vector2(point[0], point[1]))
 		high = high.max(Vector2(point[0], point[1]))
 	var latitude := (low.x + high.x) / 2.0
@@ -202,13 +274,33 @@ func _clean(points: PackedVector3Array) -> PackedVector3Array:
 	return result
 
 
+## Leaves out the turn itself at both ends of a ride out and back: what comes before the
+## farthest place at the start, and what comes after it at the finish.
+func _without_turn(points: PackedVector3Array) -> PackedVector3Array:
+	var result := points
+	for end in 2:
+		result.reverse()  # first the finish, then the start
+		var passed := 0.0
+		var later := 0
+		while later < result.size() - 1 and passed < 150.0:
+			passed += _apart(result[later], result[later + 1])
+			later += 1
+		var farthest := 0
+		for i in later:
+			if _apart(result[i], result[later]) > _apart(result[farthest], result[later]):
+				farthest = i
+		result = result.slice(farthest)
+	return result
+
+
 ## Joins the finish to the start if they are near each other. Returns true for a loop.
 func _close(points: PackedVector3Array) -> bool:
 	var gap := _apart(points[0], points[-1])
 	var is_loop := loop == "yes" or (loop == "auto" and gap <= LOOP_GAP
 			and _length(points) > 6.0 * maxf(gap, 50.0))
 	if not is_loop:
-		report.append("one way: finish and start are %.0f m apart" % gap)
+		if loop != "turn":
+			report.append("one way: finish and start are %.0f m apart" % gap)
 		return false
 	# A recording that goes on past the start would have to turn back.
 	var ahead := _direction(points, 0)
@@ -394,6 +486,7 @@ func _smooth_heights(line: PackedVector3Array, is_loop: bool) -> PackedFloat64Ar
 ## the same line and heights. If the ride ends on the road where it began, it ends exactly
 ## at the start. Changes both arrays.
 func _join_shared_road(line: PackedVector3Array, heights: PackedFloat64Array) -> void:
+	var least := SAME_LEAST_TURN if loop == "turn" else SAME_LEAST
 	var cells: Dictionary[Vector2i, PackedInt32Array] = {}
 	for i in line.size():
 		var cell := Vector2i((Vector2(line[i].x, line[i].z) / 32.0).floor())
@@ -402,7 +495,7 @@ func _join_shared_road(line: PackedVector3Array, heights: PackedFloat64Array) ->
 		cells[cell].append(i)
 	var partners := PackedInt32Array()
 	for i in line.size():
-		partners.append(_partner(line, heights, cells, i))
+		partners.append(_partner(line, heights, cells, i, least))
 	# Long stretches, as first and last point.
 	var first := -1
 	var missing := 0
@@ -415,14 +508,17 @@ func _join_shared_road(line: PackedVector3Array, heights: PackedFloat64Array) ->
 			missing += 1
 			if missing > 10 or i == line.size():
 				var last := i - missing
-				if (last - first) * STEP > SAME_LEAST:
+				if (last - first) * STEP > least:
 					runs.append(Vector2i(first, last))
 				first = -1
 	var original := line.duplicate()
 	var original_heights := heights.duplicate()
+	var stretches: Array[Vector4i] = []  # first and last point on the way out and on the way back
 	for run in runs:
 		var from := run.x
 		var to := run.y
+		if stretches.any(func(known: Vector4i) -> bool: return from < known.w and to > known.z):
+			continue  # the way back of a stretch that is known already
 		# Where the roads part, they are one road only as long as they are as close as usual.
 		var gaps := PackedFloat64Array()
 		for i in range(from, to + 1):
@@ -435,15 +531,30 @@ func _join_shared_road(line: PackedVector3Array, heights: PackedFloat64Array) ->
 			from += 1
 		while to > from and (partners[to] < 0 or _apart(line[to], line[partners[to]]) > usual):
 			to -= 1
-		if (to - from) * STEP < SAME_LEAST:
+		if loop == "turn":  # and a little less, because one of them already turns away there
+			to -= 6
+			from += 0 if from <= 30 else 6
+			while partners[to] < 0:
+				to -= 1
+			while partners[from] < 0:
+				from += 1
+		if (to - from) * STEP < least:
 			continue
 		var back_from := partners[to]
 		var back_to := partners[from]
-		if from <= 10:  # the ride ends where it began, so leave out what goes on past it
+		if from <= (30 if loop == "turn" else 10):  # the ride ends where it began, so leave out what goes on past it
 			from = 0
 			back_to = _nearest_index(original, original[0], back_from, original.size() - 1)
 			line.resize(back_to + 1)
 			heights.resize(back_to + 1)
+		stretches.append(Vector4i(from, to, back_from, back_to))
+		if loop != "turn":
+			break  # one shared road is enough on other tracks
+	for stretch in stretches:
+		var from := stretch.x
+		var to := stretch.y
+		var back_from := stretch.z
+		var back_to := stretch.w
 		# The middle of both.
 		var moves := PackedVector2Array()
 		var lifts := PackedFloat64Array()
@@ -451,7 +562,7 @@ func _join_shared_road(line: PackedVector3Array, heights: PackedFloat64Array) ->
 			var at := _project(original, original[i], back_from, back_to)
 			moves.append(Vector2(at.x - original[i].x, at.z - original[i].z) / 2.0)
 			lifts.append((_at(original_heights, at.y) - original_heights[i]) / 2.0)
-		_move_part(line, heights, from, to, moves, lifts)
+		_move_part(line, heights, from, to, moves, lifts, stretches)
 		# The way back follows that line exactly.
 		moves.clear()
 		lifts.clear()
@@ -459,25 +570,98 @@ func _join_shared_road(line: PackedVector3Array, heights: PackedFloat64Array) ->
 			var at := _project(line, original[i], from, to)
 			moves.append(Vector2(at.x - original[i].x, at.z - original[i].z))
 			lifts.append(_at(heights, at.y) - original_heights[i])
-		_move_part(line, heights, back_from, back_to, moves, lifts)
+		_move_part(line, heights, back_from, back_to, moves, lifts, stretches)
 		if from == 0:
 			line[-1] = line[0]
 			heights[-1] = heights[0]
 		report.append("%.2f km of road are used in both directions, and are now one road%s" % [
 				(to - from) * STEP / 1000.0, "; start and finish are in one place" if from == 0 else ""])
-		return  # one shared road is enough for now
+	if loop == "turn":
+		_round_junctions(line, stretches)
+
+
+## Takes out the kinks where one road becomes two. The shared road itself stays as it is.
+func _round_junctions(line: PackedVector3Array, stretches: Array[Vector4i]) -> void:
+	var xs := PackedFloat64Array()
+	var zs := PackedFloat64Array()
+	for point in line:
+		xs.append(point.x)
+		zs.append(point.z)
+	xs = _keep_shape(xs, 4.0, false)
+	zs = _keep_shape(zs, 4.0, false)
+	for i in line.size():
+		var away := 1000000
+		for stretch in stretches:
+			away = mini(away, maxi(maxi(stretch.x - i, i - stretch.y), 0))
+			away = mini(away, maxi(maxi(stretch.z - i, i - stretch.w), 0))
+		var share := smoothstep(0.0, 6.0, away * STEP) * (1.0 - smoothstep(30.0, 60.0, away * STEP))
+		line[i].x = lerpf(line[i].x, xs[i], share)
+		line[i].z = lerpf(line[i].z, zs[i], share)
+
+
+## The ride ends where it began, on the same road. Replaces the end of that road by a turning
+## circle of the same length, ridden counterclockwise. Changes both arrays.
+func _add_turn(line: PackedVector3Array, heights: PackedFloat64Array) -> void:
+	# To the right for 60 degrees, to the left for 300, to the right for 60.
+	var turns := PackedVector2Array()
+	var heading := 0.0
+	var at := Vector2.ZERO
+	var step := 0.05
+	var sixth := TURN_RADIUS * PI / 3.0
+	for i in roundi(7.0 * sixth / step):
+		heading += (1.0 if i * step < sixth or i * step >= 6.0 * sixth else -1.0) * step / TURN_RADIUS
+		at += Vector2.from_angle(heading) * step
+		if (i + 1) % roundi(STEP / step) == 0:
+			turns.append(at)
+	var cut := roundi(TURN_RADIUS * (1.0 + sqrt(3.0)) / STEP)  # so its far side is where the ride turned
+	var last := line.size() - 1 - cut
+	var from := line[last]
+	var ahead := Vector2(from.x - line[last - 8].x, from.z - line[last - 8].z).normalized()
+	var slope := (heights[last] - heights[last - 8]) / (8.0 * STEP)
+	var drop := PackedVector3Array()
+	var levels := PackedFloat64Array()
+	var height := heights[last]
+	var half := turns.size() / 2.0
+	for i in turns.size():
+		var place := turns[i].rotated(ahead.angle())
+		drop.append(Vector3(from.x + place.x, 0.0, from.z + place.y))
+		# The slope goes to zero halfway around and comes back the other way.
+		var share := 1.0 - (i + 0.5) / half
+		height += slope * STEP * signf(share) * smoothstep(0.0, 1.0, absf(share))
+		levels.append(height)
+	# The same place on the way out. The points of the two ways do not lie side by side.
+	var first := int(_project(line, from, 0, 2 * cut).y) + 1
+	var road := line.slice(first, last + 1)
+	var road_heights := heights.slice(first, last + 1)
+	# Rounds the places where the road begins to bend. The road itself stays exactly as it is.
+	var around := 20
+	var near := road.slice(-around) + drop + road.slice(0, around)
+	var xs := PackedFloat64Array()
+	var zs := PackedFloat64Array()
+	for point in near:
+		xs.append(point.x)
+		zs.append(point.z)
+	xs = _keep_shape(xs, 3.0, false)
+	zs = _keep_shape(zs, 3.0, false)
+	for i in drop.size():
+		drop[i] = Vector3(xs[around + i], 0.0, zs[around + i])
+	line.clear()
+	line.append_array(road + drop)
+	heights.clear()
+	heights.append_array(road_heights + levels)
+	report.append("turning circle of %.0f m radius where the ride comes back to its start" % TURN_RADIUS)
 
 
 ## The nearest point of another part of the ride in the opposite direction, or -1.
 func _partner(line: PackedVector3Array, heights: PackedFloat64Array,
-		cells: Dictionary[Vector2i, PackedInt32Array], i: int) -> int:
+		cells: Dictionary[Vector2i, PackedInt32Array], i: int, least: float) -> int:
 	var best := SAME_WITHIN
 	var found := -1
 	var middle := Vector2i((Vector2(line[i].x, line[i].z) / 32.0).floor())
 	for x in range(-1, 2):
 		for y in range(-1, 2):
 			for other in cells.get(middle + Vector2i(x, y), PackedInt32Array()):
-				if absi(other - i) * STEP < SAME_LEAST or absf(heights[i] - heights[other]) > 12.0:
+				if absi(other - i) * STEP < least or absf(heights[i] - heights[other]) > 12.0:
 					continue
 				var away := _apart(line[i], line[other])
 				if away < best and _along(line, i).dot(_along(line, other)) < -0.7:
@@ -521,18 +705,28 @@ func _at(values: PackedFloat64Array, index: float) -> float:
 	return lerpf(values[i], values[i + 1], index - i)
 
 
-## Moves a part of the line. Beyond its ends the move fades out, slowly for heights.
+## Moves a part of the line. Beyond its ends the move fades out, slowly for heights, but
+## before the next road that is used in both directions.
 func _move_part(line: PackedVector3Array, heights: PackedFloat64Array, from: int, to: int,
-		moves: PackedVector2Array, lifts: PackedFloat64Array) -> void:
+		moves: PackedVector2Array, lifts: PackedFloat64Array, stretches: Array[Vector4i]) -> void:
+	var fade_before := 300.0
+	var fade_after := 300.0
+	for stretch in stretches:
+		for part: Vector2i in [Vector2i(stretch.x, stretch.y), Vector2i(stretch.z, stretch.w)]:
+			if part.y < from:
+				fade_before = minf(fade_before, (from - part.y) * STEP)
+			if part.x > to:
+				fade_after = minf(fade_after, (part.x - to) * STEP)
 	for i in line.size():
 		var beyond := maxi(maxi(from - i, i - to), 0) * STEP
-		if beyond > 300.0:
+		var fade := fade_before if i < from else fade_after
+		if beyond > fade:
 			continue
 		var k := clampi(i - from, 0, moves.size() - 1)
-		var share := 1.0 - smoothstep(0.0, 60.0, beyond)
+		var share := 1.0 - smoothstep(0.0, minf(60.0, fade), beyond)
 		line[i].x += moves[k].x * share
 		line[i].z += moves[k].y * share
-		heights[i] += lifts[k] * (1.0 - smoothstep(0.0, 300.0, beyond))
+		heights[i] += lifts[k] * (1.0 - smoothstep(0.0, fade, beyond))
 
 
 ## Stores the line as points at equal distances along the rail.
@@ -622,13 +816,19 @@ func _describe(track: RouteTrack) -> void:
 func _bridge_place(track: RouteTrack, road: RoadLine) -> float:
 	var best := -1.0
 	var reach := int(45.0 / road.spacing)
+	# Not on road that is used in both directions: the bridge would be there for one of them only.
+	var shared: Dictionary[int, bool] = {}
+	for i in road.samples:
+		if road.is_repeated(i):
+			shared[i] = true
+			shared[int(road.nearest(road.plan_at(i, 0.0)).x)] = true
 	for i in range(int(200.0 / road.spacing), road.samples - int(200.0 / road.spacing), 10):
 		var share := float(i) / road.samples
 		if best >= 0.0 and absf(share - 0.4) >= absf(best - 0.4):
 			continue
 		var is_good := true
 		for k in range(-reach, reach + 1, 3):
-			is_good = is_good and absf(road.curvatures[i + k + road.before]) < 1.0 / 180.0 \
+			is_good = is_good and i + k not in shared and absf(road.curvatures[i + k + road.before]) < 1.0 / 180.0 \
 					and absf(road.slopes[i + k + road.before]) < 0.025
 		if not is_good:
 			continue

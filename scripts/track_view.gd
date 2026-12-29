@@ -8,6 +8,7 @@ signal birds_flew(at: Vector3)
 
 const ROAD_HALF_WIDTH := 3.0 # m, asphalt
 const ROAD_EDGE := 0.6       # m beyond the asphalt, where gravel fades into grass
+const EDGE_DIP := 0.15       # m
 const GROUND_DROP := Terrain.DROP
 const DASH_EVERY := 6.3      # m, about
 const POST_EVERY := 50.0     # m, about
@@ -110,8 +111,7 @@ func build_road(section: TrackSection) -> void:
 	var from := road.first() if section.number == 0 else section.from_sample
 	var to := road.last() if section.number == section.count - 1 else section.to_sample
 	var edge := ROAD_HALF_WIDTH + ROAD_EDGE
-	_add_strip(section, from, to, [-edge, 0.0, edge],
-			func(i: int, _offset: float) -> float: return road.height_at(i), _road_material)
+	_add_strip(section, from, to, [-edge, 0.0, edge], _road_height, _road_material)
 	for side: float in [-1.0, 1.0]:
 		var rows: Array[float] = []
 		for offset in Terrain.VERGE:
@@ -119,6 +119,15 @@ func build_road(section: TrackSection) -> void:
 		rows.sort()
 		_add_strip(section, from, to, rows, _verge_height, _ground_material)
 	_add_posts(section)
+
+
+## The edge of the road dips where it lies on another part of the road, which then covers its
+## white line and grass. Where two roads part, they look like one wide road.
+func _road_height(i: int, offset: float) -> float:
+	var y := road.height_at(i)
+	if offset != 0.0 and road.is_narrow(i):
+		y -= EDGE_DIP * (1.0 - smoothstep(ROAD_HALF_WIDTH, absf(offset) - 0.02, road.distance(road.plan_at(i, offset))))
+	return y
 
 
 ## The strip of ground that joins the asphalt.
@@ -178,8 +187,11 @@ func road_distance(at: Vector3) -> float:
 ## False if a place `offset` m beside a sample is nearer to another part of the road,
 ## for example inside a tight bend. False on a repeated road, whose sides are already full.
 func is_free(sample: float, offset: float) -> bool:
-	return not road.is_repeated(sample) and not road.is_narrow(sample) \
-			or not road.is_repeated(sample) and road.distance(road.plan_at(sample, offset)) > absf(offset) - 0.4
+	if road.is_repeated(sample):
+		return false
+	# A little nearer to another part is fine, but not on its edge.
+	var least := maxf(absf(offset) - 0.4, minf(absf(offset) - 0.05, ROAD_HALF_WIDTH + ROAD_EDGE + 0.25))
+	return not road.is_narrow(sample) or road.distance(road.plan_at(sample, offset)) > least
 
 
 ## Like ground_at, but on top of the road where there is road.

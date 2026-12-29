@@ -264,7 +264,7 @@ func _extend() -> void:
 func _find_repeated() -> void:
 	var repeated := PackedByteArray()
 	repeated.resize(_points.size())
-	var apart_least := int(100.0 / spacing)
+	var apart_least := int(60.0 / spacing)  # less than a turning circle is long
 	var is_any := false
 	for i in _points.size():
 		var middle := Vector2i((_points[i] / CELL).floor())

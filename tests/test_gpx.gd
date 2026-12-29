@@ -16,6 +16,7 @@ func _initialize() -> void:
 	_test_open()
 	_test_laps()
 	_test_out_and_back()
+	_test_turning_circle()
 	_test_hairpins()
 	_test_refused()
 	_test_fade()
@@ -223,6 +224,69 @@ func _test_out_and_back() -> void:
 		repeated += 1 if road.is_repeated(i) else 0
 	_check(absf(repeated * road.spacing - 890.0) < 80.0, "%.0f m are one road" % (repeated * road.spacing))
 	_check(not road.is_repeated(100) and road.is_repeated(track.samples() - 100), "drawn on the way out only")
+
+
+## A loop at the far end of two roads that are both used in both directions, with another loop
+## between them, recorded by two devices.
+func _test_turning_circle() -> void:
+	print("Turning circle, two shared roads and a second recording")
+	var corners: Array[Vector3] = [Vector3(0, 0, 3), Vector3(300, 3, 3), Vector3(340, 3, -60), Vector3(500, 5, -60),
+			Vector3(540, 5, 3), Vector3(900, 9, 3), Vector3(940, 9, -100), Vector3(1200, 12, -100),
+			Vector3(1200, 12, -3), Vector3(940, 9, -3), Vector3(540, 5, -3), Vector3(500, 5, 80),
+			Vector3(340, 3, 80), Vector3(300, 3, -3), Vector3(0, 0, -3)]
+	var places := PackedVector3Array()
+	for i in corners.size() - 1:
+		var count := int(corners[i].distance_to(corners[i + 1]) / 8.0)
+		for k in count:
+			places.append(corners[i].lerp(corners[i + 1], float(k) / count))
+	places.append(corners[-1])
+	var recordings: Array = []
+	for aside: float in [2.0, -2.0]:  # each device is wrong by 2 m, to other sides
+		var moved := places.duplicate()
+		for i in moved.size():
+			moved[i].z += aside
+		# Heights are in the first file only.
+		var points := _read(moved, 0.3, recordings.is_empty())
+		for i in points.size():
+			points[i][3] = i
+		recordings.append(points)
+	var converter := GpxConverter.new()
+	converter.loop = "turn"
+	converter.smooth_m = 5.0
+	converter.others.append(recordings[1])
+	var start := 50
+	converter.start_at = recordings[0][start]
+	var track := converter.convert(recordings[0], "Test Turn")
+	_check(track != null and track.is_loop, "can be converted, as a loop %s" % converter.error)
+	if track == null:
+		return
+	_check_track(track)
+	var road := RoadLine.new(track)
+	var stretches := 0
+	var repeated := 0
+	var tightest := 0.0
+	for i in track.samples():
+		repeated += 1 if road.is_repeated(i) else 0
+		stretches += 1 if road.is_repeated(i) and not road.is_repeated(i + 1) else 0
+		tightest = maxf(tightest, absf(road.curvature_at(i)))
+	_check(stretches == 2 and repeated * road.spacing > 500.0, "%d roads, %.0f m, are used in both directions" % [
+			stretches, repeated * road.spacing])
+	_check(tightest < 1.0 / 8.0, "no kink where they part, tightest bend %.1f m" % (1.0 / tightest))
+	# The middle of the first road is at z = 0, whatever the two devices say.
+	var low := INF
+	for point in track.plan():
+		low = minf(low, point.x)
+	var off := 0.0
+	var middle := road.plan_at(road.nearest(Vector2(low + 700.0, 0.0)).x, 0.0).y
+	for x: float in [100.0, 150.0, 200.0]:
+		var at := Vector2(low + x, middle)
+		off = maxf(off, road.distance(at))
+	_check(off < 1.0, "the two shared roads are in one line within %.1f m, like the real ones" % off)
+	_check(absf(track.plan()[0].x - low - places[start].x) < 5.0, "the lap starts at the chosen place")
+	converter = GpxConverter.new()
+	converter.loop = "turn"
+	_check(converter.convert(_read(_circle(0.0, PI), 1.0), "Test") == null and "turn" in converter.error,
+			"a ride that ends elsewhere is refused: %s" % converter.error)
 
 
 func _test_hairpins() -> void:

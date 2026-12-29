@@ -343,11 +343,15 @@ func _check_tile_grid() -> void:
 	grid.free()
 
 
+## The tile of Rolling Mile if it is on the tab, otherwise the first one.
 func _find_tile() -> Button:
+	var first: Button = null
 	for button in _visible_buttons():
 		if button.theme_type_variation == HexTheme.TILE:
-			return button
-	return null
+			if button.find_children("*", "Label", true, false).any(func(label: Label) -> bool: return label.text == "Rolling Mile"):
+				return button
+			first = button if first == null else first
+	return first
 
 
 func _has_text(text: String) -> bool:
