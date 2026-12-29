@@ -8,7 +8,6 @@ signal birds_flew(at: Vector3)
 
 const ROAD_HALF_WIDTH := 3.0 # m, asphalt
 const ROAD_EDGE := 0.6       # m beyond the asphalt, where gravel fades into grass
-const EDGE_DIP := 0.15       # m
 const GROUND_DROP := Terrain.DROP
 const DASH_EVERY := 6.3      # m, about
 const POST_EVERY := 50.0     # m, about
@@ -33,6 +32,7 @@ var _leaf_amount := 0.0
 var _road_material: ShaderMaterial
 var _ground_material: ShaderMaterial
 var _loader: SectionLoader
+var _junctions: Array[MeshInstance3D] = []  # in the order of road.junctions
 
 
 func build(track: TrackData, fog_color := Daylight.DAY_FOG, everywhere := false) -> void:
@@ -41,6 +41,10 @@ func build(track: TrackData, fog_color := Daylight.DAY_FOG, everywhere := false)
 	samples = road.samples
 	_build_curve()
 	_make_road_material(track)
+	# Other processor cores work on the junctions meanwhile. They make no meshes, so waiting is safe.
+	var spacing := _dash_spacing(track)
+	var junctions := WorkerThreadPool.add_group_task(func(i: int) -> void:
+		road.junctions[i].prepare(spacing), road.junctions.size()) if not road.junctions.is_empty() else -1
 	_add_ground(track)
 	_add_bridge()
 	_add_gate(0)
@@ -56,6 +60,9 @@ func build(track: TrackData, fog_color := Daylight.DAY_FOG, everywhere := false)
 		_fireflies.build()
 		add_child(_fireflies)
 	_loader = SectionLoader.new(track, self, everywhere)
+	if junctions >= 0:
+		WorkerThreadPool.wait_for_group_task_completion(junctions)
+		_add_junctions(track)
 	fog = RoadFog.new()
 	add_child(fog)
 	fog.build(track, self, fog_color)
@@ -82,6 +89,10 @@ func animate(share: float, rider: Vector3, delta: float) -> void:
 		for at in section.birds.follow(rider, delta):
 			birds_flew.emit(at)
 	_loader.follow(rider, delta)
+	for i in _junctions.size():
+		var junction := road.junctions[i]
+		_junctions[i].visible = sections().any(func(section: TrackSection) -> bool:
+				return junction.is_on(section.from_sample, section.to_sample))
 
 
 ## The parts of the track that exist now.
@@ -111,7 +122,8 @@ func build_road(section: TrackSection) -> void:
 	var from := road.first() if section.number == 0 else section.from_sample
 	var to := road.last() if section.number == section.count - 1 else section.to_sample
 	var edge := ROAD_HALF_WIDTH + ROAD_EDGE
-	_add_strip(section, from, to, [-edge, 0.0, edge], _road_height, _road_material)
+	_add_strip(section, from, to, [-edge, 0.0, edge],
+			func(i: int, _offset: float) -> float: return road.height_at(i), _road_material, road.is_joined)
 	for side: float in [-1.0, 1.0]:
 		var rows: Array[float] = []
 		for offset in Terrain.VERGE:
@@ -121,13 +133,13 @@ func build_road(section: TrackSection) -> void:
 	_add_posts(section)
 
 
-## The edge of the road dips where it lies on another part of the road, which then covers its
-## white line and grass. Where two roads part, they look like one wide road.
-func _road_height(i: int, offset: float) -> float:
-	var y := road.height_at(i)
-	if offset != 0.0 and road.is_narrow(i):
-		y -= EDGE_DIP * (1.0 - smoothstep(ROAD_HALF_WIDTH, absf(offset) - 0.02, road.distance(road.plan_at(i, offset))))
-	return y
+## All of them are made at the start, but shown only together with the road around them.
+func _add_junctions(track: TrackData) -> void:
+	var one_road := _make_material(track, RoadSurface.JUNCTION)
+	var both := _make_material(track, RoadSurface.JUNCTION_MIX)
+	for junction in road.junctions:
+		_junctions.append(_add_mesh(self, junction.mesh(one_road, both, _ground_material), null))
+		_junctions[-1].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## The strip of ground that joins the asphalt.
@@ -135,7 +147,7 @@ func _verge_height(i: int, offset: float) -> float:
 	var y := road.height_at(i)
 	if road.is_narrow(i):
 		var at := road.plan_at(i, offset)
-		var away := road.distance(at)
+		var away := road.visible_distance(at)
 		if away < ROAD_HALF_WIDTH + ROAD_EDGE - 0.1:
 			return terrain.height(at) - 0.3  # under another part of the road
 		y = terrain.height(at) + GROUND_DROP
@@ -191,7 +203,7 @@ func is_free(sample: float, offset: float) -> bool:
 		return false
 	# A little nearer to another part is fine, but not on its edge.
 	var least := maxf(absf(offset) - 0.4, minf(absf(offset) - 0.05, ROAD_HALF_WIDTH + ROAD_EDGE + 0.25))
-	return not road.is_narrow(sample) or road.distance(road.plan_at(sample, offset)) > least
+	return not road.is_narrow(sample) or road.visible_distance(road.plan_at(sample, offset)) > least
 
 
 ## Like ground_at, but on top of the road where there is road.
@@ -263,9 +275,9 @@ func _build_curve() -> void:
 
 
 ## Strip along the road, in pieces, with one row of points per offset. The UVs are in
-## metres, for the road texture.
+## metres, for the road texture. Nothing is drawn where `is_hidden` is true.
 func _add_strip(section: TrackSection, from: int, to: int, offsets: Array[float], height_at: Callable,
-		material: Material) -> void:
+		material: Material, is_hidden := func(_i: float) -> bool: return false) -> void:
 	var step := maxi(8, roundi(CHUNK / road.spacing))
 	var rows := offsets.size()
 	for start in range(from, to, step):
@@ -287,7 +299,7 @@ func _add_strip(section: TrackSection, from: int, to: int, offsets: Array[float]
 				tangents.append_array([right.x, 0.0, right.y, 1.0])
 				uvs.append(Vector2(offset, i * road.spacing))
 		for i in end - start:
-			if road.is_repeated(start + i) and road.is_repeated(start + i + 1):
+			if (road.is_repeated(start + i) and road.is_repeated(start + i + 1)) or is_hidden.call(start + i):
 				continue
 			for k in rows - 1:
 				var a := i * rows + k
@@ -315,9 +327,19 @@ func _add_mesh(parent: Node3D, mesh: Mesh, material: Material) -> MeshInstance3D
 
 ## The lines are part of the road material.
 func _make_road_material(track: TrackData) -> void:
-	_road_material = RoadSurface.create(track.road_texture, track.length,
-			track.length / roundf(track.length / DASH_EVERY), ROAD_HALF_WIDTH, track.autumn)
-	_road_material.render_priority = DRAW_LAST
+	_road_material = _make_material(track, RoadSurface.SHADER)
+
+
+## A whole number of dashes per lap.
+func _dash_spacing(track: TrackData) -> float:
+	return track.length / roundf(track.length / DASH_EVERY)
+
+
+func _make_material(track: TrackData, shader: Shader) -> ShaderMaterial:
+	var material := RoadSurface.create(track.road_texture, track.length,
+			_dash_spacing(track), ROAD_HALF_WIDTH, track.autumn, shader)
+	material.render_priority = DRAW_LAST
+	return material
 
 
 func _add_posts(section: TrackSection) -> void:

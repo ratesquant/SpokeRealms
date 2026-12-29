@@ -12,6 +12,7 @@ const COARSE := 16           # samples
 const EXTENSION := 130.0     # m
 const NARROW := 28.0         # m between two parts of the road that need extra care
 const SAME := 0.3            # m, two parts of the road this near are one road
+const MEETS := 3.0         # m between two parts of the road that are nearly at one place
 const TIGHT := 1.0 / 17.0    # 1/m, the same for bends
 
 var samples := 0
@@ -24,11 +25,14 @@ var slopes := PackedFloat64Array()  # sin of the slope angle
 var yaws := PackedFloat64Array()    # direction, continuous (no jumps at a full turn)
 var curvatures := PackedFloat64Array()  # 1/m, positive when turning left
 
+var junctions: Array[Junction] = []     # where two parts of the road meet
+
 var _points := PackedVector2Array()
 var _cells: Dictionary[Vector2i, PackedInt32Array] = {}
 var _narrow := PackedByteArray()
 var _near_other := PackedByteArray()
 var _repeated := PackedByteArray()
+var _joined := PackedByteArray()
 
 
 func _init(track: TrackData) -> void:
@@ -49,6 +53,7 @@ func _init(track: TrackData) -> void:
 		_fill_cells()
 	_find_repeated()
 	_find_narrow()
+	_find_junctions()
 
 
 ## First and last sample, including the extra road.
@@ -109,6 +114,30 @@ func is_narrow(sample: float) -> bool:
 ## Such a part is drawn once, and `nearest` always gives the earlier part.
 func is_repeated(sample: float) -> bool:
 	return _repeated[clampi(int(sample) + before, 0, _repeated.size() - 1)] != 0
+
+
+## True where the road is drawn by a junction, and not as a strip.
+func is_joined(sample: float) -> bool:
+	return _joined[clampi(int(sample) + before, 0, _joined.size() - 1)] != 0
+
+
+## Like the distance to the nearest road, but from its visible edge, which is further out where
+## the corners of a junction are rounded.
+func visible_distance(at: Vector2) -> float:
+	var away := distance(at)
+	for junction in junctions:
+		away = minf(away, junction.across(at))
+	return away
+
+
+## Height of the road in a junction, NAN elsewhere.
+func junction_height(at: Vector2) -> float:
+	for junction in junctions:
+		if junction.box.has_point(at):
+			var height := junction.height(at)
+			if not is_nan(height):
+				return height
+	return NAN
 
 
 ## Sample (x) and distance in m, negative to the left (y), of the nearest road.
@@ -282,6 +311,44 @@ func _find_repeated() -> void:
 		_fill_cells()
 	else:
 		_repeated.resize(_points.size())
+
+
+## Two parts of the road that come close at the same height. Of a road that is used twice, only
+## the end of the shared part counts.
+func _find_junctions() -> void:
+	_joined.resize(_points.size())
+	_joined.fill(0)
+	var least := int(35.0 / spacing)
+	var best := INF
+	var pair := Vector2i.ZERO
+	var last := -1
+	for i in _points.size() + 1:
+		var away := INF
+		var found := 0
+		if i < _points.size() and _repeated[i] == 0 and _narrow[i] != 0:
+			var middle := Vector2i((_points[i] / CELL).floor())
+			for x in range(-1, 2):
+				for y in range(-1, 2):
+					for other in cell_points(middle + Vector2i(x, y)):
+						if i - other < least or (is_loop and samples - (i - other) < least):
+							continue
+						var distance_there := _points[i].distance_to(_points[other])
+						if distance_there < away:
+							away = distance_there
+							found = other
+		if away < MEETS and absf(heights[i] - heights[found]) < 0.5:
+			if away < best:
+				best = away
+				pair = Vector2i(found, i)
+			last = i
+		elif best < INF and (i - last > least or i == _points.size()):
+			junctions.append(Junction.new(self, pair.x - before, pair.y - before))
+			best = INF
+	for junction in junctions:
+		for part in 2:
+			# The strips go on for one sample, so there is no gap.
+			for sample in range(junction.from[part] + 1, junction.to[part] - 1):
+				_joined[(posmod(sample, samples) if is_loop else sample) + before] = 1
 
 
 func _find_narrow() -> void:

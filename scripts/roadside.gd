@@ -263,6 +263,7 @@ func _add_fences(track: TrackData, view: TrackView, trees: Trees) -> void:
 			var to := view.ground_at(s / track.length * view.samples, side * FENCE_OFFSET)
 			if stretches.get_noise_2d(s, side * 500.0) > 0.1 and not view.is_under_bridge(sample) \
 					and view.is_free(sample, side * FENCE_OFFSET) \
+					and view.is_free(s / track.length * view.samples, side * FENCE_OFFSET) \
 					and not _scenery.is_at_house((from + to) / 2.0, true) \
 					and (trees == null or trees.has_room_for_fence((from + to) / 2.0)):
 				# Skewed instead of turned, so the posts stay vertical on slopes.

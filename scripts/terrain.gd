@@ -97,6 +97,10 @@ func drawn_height(at: Vector2) -> float:
 ## Height of the road beside a place less than NEAR_ONLY m away.
 func _height_beside(at: Vector2, nearest: Vector2) -> float:
 	var away := absf(nearest.y)
+	if not _road.junctions.is_empty() and away <= LEVEL_BESIDE:
+		var joined := _road.junction_height(at)
+		if not is_nan(joined):
+			return joined
 	if away > LEVEL_BESIDE and _road.is_near_other(nearest.x):
 		return _mix_samples(at, away)
 	return _road.height_at(nearest.x)

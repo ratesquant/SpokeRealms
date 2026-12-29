@@ -3,6 +3,9 @@ extends RefCounted
 ## Road material: a seamless asphalt texture plus lines, wear and edges (road.gdshader).
 
 const SHADER := preload("res://shaders/road.gdshader")
+## The same look, see Junction.
+const JUNCTION := preload("res://shaders/junction.gdshader")
+const JUNCTION_MIX := preload("res://shaders/junction_mix.gdshader")
 const FOLDER := "res://textures/road"
 
 ## The choices for TrackData.road_texture. tile_size is the metres covered by one copy;
@@ -15,9 +18,9 @@ const TEXTURES: Dictionary[String, Dictionary] = {
 
 
 static func create(texture: String, lap_length: float, dash_spacing: float,
-		half_width: float, autumn: float) -> ShaderMaterial:
+		half_width: float, autumn: float, shader := SHADER) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
-	material.shader = SHADER
+	material.shader = shader
 	var parameters: Dictionary[String, Variant] = {
 		"lap_length": lap_length,
 		"dash_spacing": dash_spacing,

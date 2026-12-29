@@ -11,6 +11,7 @@ func _initialize() -> void:
 	for track in tracks:
 		_test_track(track)
 		_test_rail(track)
+		_test_junctions(track)
 	_test_grade_limit()
 	_test_keyboard_power()
 	print("PASS" if _failures == 0 else "FAIL: %d check(s)" % _failures)
@@ -64,6 +65,41 @@ func _test_track(track: TrackData) -> void:
 		ticks += 1
 	_check(bike.s >= track.length, "lap at 200 W takes %.1f s, top speed %.1f m/s" % [
 			ticks / 120.0, top_speed])
+
+
+## Where two parts of the road meet, one piece with rounded corners takes the place of both.
+func _test_junctions(track: TrackData) -> void:
+	var view := TrackView.new()
+	view.build(track, Daylight.DAY_FOG, track.length < 5000.0)  # everything beside it, unless that takes long
+	var road := view.road
+	var expected := {"morning_ride": 4, "skyuka_climb": 1}
+	_check(road.junctions.size() == expected.get(track.id, 0), "%d junctions" % road.junctions.size())
+	var narrowest := INF
+	var height_error := 0.0
+	var holes := 0
+	for junction in road.junctions:
+		for part in 2:
+			for i in range(junction.from[part] + 1, junction.to[part]):
+				var sample := road.wrap_sample(i)
+				var at := road.plan_at(sample, 0.0)
+				narrowest = minf(narrowest, TrackView.ROAD_HALF_WIDTH - junction.across(at))
+				height_error = maxf(height_error, absf(junction.height(at) - road.height_at(sample)))
+				for offset: float in [-2.9, -1.5, 1.5, 2.9]:
+					holes += int(junction.across(road.plan_at(sample, offset)) > TrackView.ROAD_HALF_WIDTH)
+	if not road.junctions.is_empty():
+		_check(narrowest > 2.8, "at least %.2f m of asphalt on both sides of the rider" % narrowest)
+		_check(holes == 0, "no grass on the road")
+		_check(height_error < 0.03, "the asphalt is at the height of the rail (%.3f m off)" % height_error)
+		_check(road.junctions.all(func(j: Junction) -> bool: return j.corners > 0), "every one has rounded corners")
+		var on_road := 0
+		var fences := 0
+		for section in view.sections():
+			for roadside: Node in section.scenery.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is Roadside):
+				fences += roadside.fence.size()
+				for place: Transform3D in roadside.fence:
+					on_road += int(road.visible_distance(Vector2(place.origin.x, place.origin.z)) < TrackView.ROAD_HALF_WIDTH + 0.5)
+		_check(on_road == 0, "no fence stands on it, of %d pieces nearby" % fences)
+	view.free()
 
 
 func _test_grade_limit() -> void:
