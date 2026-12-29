@@ -1,0 +1,16 @@
+SpokeRealms for Mac (Apple Silicon: M1 or newer, not for Intel Macs)
+
+1. Move SpokeRealms to the Applications folder.
+2. Double-click it. The first time, macOS says that it cannot check the game, because the game
+   is not registered with Apple. Close that message.
+3. Open System Settings > Privacy & Security, scroll down to Security, and click "Open Anyway"
+   next to SpokeRealms. The button is there for about an hour after step 2.
+
+Only do this if you downloaded the game from https://github.com/ratesquant/SpokeRealms/releases
+
+You need a Bluetooth power meter. Pair it in the game under Settings, and allow Bluetooth when
+macOS asks. A heart rate strap is optional.
+
+Your rides and settings are kept in ~/Library/Application Support/Godot/app_userdata/SpokeRealms,
+so they are still there after you update. To update, replace the game in Applications. macOS
+then asks steps 2 and 3 again, and maybe Bluetooth too.

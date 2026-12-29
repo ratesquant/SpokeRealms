@@ -17,6 +17,16 @@ All five steps of the first test version are built, and the GPS converter. Sound
 ## Version
 `config/version` in `project.godot`, started at 1.00 on 28 December 2026. Raise it by 0.01 in every push to `main` that changes the game (1.01, 1.02, ...), so the user can see on the Mac that the newest version is running. It is shown next to the title on the main screen and in the first line of the log. Name it in the report after a push.
 
+## Release
+- ZIP files for Windows (x86_64) and Mac (Apple Silicon only) at https://github.com/ratesquant/SpokeRealms/releases, for friends of the user, so marked as a pre-release. The repository is public since 29 December 2026: never commit anything private.
+- To publish: push the version to `main`, then the tag `v<version>`. `.github/workflows/release.yml` builds both packages on GitHub's computers, tries them and publishes them with `release/notes.md`. A push to the branch `release-test` does the same without publishing. Publish only when the user asks.
+- `export_presets.cfg` holds the export settings: tests, tools, PowerTester, logs and `tracks/local/` stay out, `tips.txt` goes in, and the Mac app has the Bluetooth text. `release/build.sh` turns on the texture format for Apple Silicon only while building.
+- The Mac app has an ad-hoc signature and is not notarized, so each user must allow it once under Privacy & Security. Notarization needs Apple's paid membership, which also covers the App Store. The Windows program is not signed either.
+- Godot 4.8 loses saved lists in an exported game if the script declares them as `: PackedStringArray = []` (any packed array). Write `:= PackedStringArray()`. The project itself never shows this. `release/build.sh` compares every value of every track with `tools/list_track_values.gd`. Godot keeps converted files in `.godot/exported/`, also after their script has changed, so delete that folder before an export.
+- To test an exported game: `--export-pack Windows <file.pck>` with tests left in, then `--main-pack <file.pck> --script res://tests/<name>.gd` from an empty folder.
+- `docs/screenshot.jpg` in the README is made by `tools/make_screenshot.gd` with made-up sensors.
+- Wanted later, not now: a check for a newer version at the start, which asks the user.
+
 ## Running and testing
 - `play.bat` starts the game in a window, `play_fullscreen.bat` in full screen at the resolution of the monitor. It expects the Godot folder next to this one; the path is at the top of the file.
 - `play_debug.bat` starts it in **debug mode**, the option `--debug-mode` (also for `play.bat`, `play_mac.command` and the update scripts; `main.debug_mode` in tests). Only then can the keyboard set the power, and only without a paired power meter; keyboard rides are then shown and count for the records. Not to be confused with Godot's own `--debug`.

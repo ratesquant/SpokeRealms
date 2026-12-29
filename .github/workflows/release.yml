@@ -1,0 +1,79 @@
+# Makes the Windows and Mac packages on GitHub's own computers, tries them there, and publishes
+# them as a release. Runs only for a tag such as v1.10, which must match the version in
+# project.godot. A push to the branch release-test does the same without publishing.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+    branches: [release-test]
+
+permissions:
+  contents: read
+
+env:
+  GODOT: https://github.com/godotengine/godot/releases/download/4.8-stable
+  TEMPLATES_SUM: 1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            package: windows
+            editor: Godot_v4.8-stable_win64.exe.zip
+            sum: 77434f7784af1cdec189904028a8ba1fe491c101d95eed480f9fe09d960eb33c06bd1115b03f5ad70a644315973b869296eb1cc9b8be45940b0acce4a0dd9b7a
+          - name: macOS
+            os: macos-latest
+            package: mac-apple-silicon
+            editor: Godot_v4.8-stable_macos.arm64.zip
+            sum: 3df1db4f3b3ecfaf9d759166e3129881a3cf88e3c2ad9190cbd6d7831c42826aa13aa468e71d83c27368c6fabd0f5689b6902ce3ce350e60a04ac081ae8991b5
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the version
+        run: |
+          version=$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot | tr -d '\r')
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME, but project.godot says $version"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Get Godot
+        run: bash release/get_godot.sh "${{ matrix.name }}" "${{ matrix.editor }}" "${{ matrix.sum }}"
+      - name: Build
+        run: bash release/build.sh "${{ matrix.name }}" "${{ matrix.package }}"
+      - name: Try the package
+        run: bash release/try.sh "${{ matrix.name }}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.package }}
+          path: build/*.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd packages && sha256sum *.zip | tee SHA256.txt)
+          gh release create "$GITHUB_REF_NAME" packages/* --title "SpokeRealms ${GITHUB_REF_NAME#v}" --notes-file release/notes.md --prerelease --verify-tag

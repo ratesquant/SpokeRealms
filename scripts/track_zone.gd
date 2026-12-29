@@ -9,6 +9,8 @@ const FLOWERS: Array[String] = ["poppy", "daisy", "cornflower", "buttercup", "co
 ## The first ones in the order of textures/shrubs/twigs.png; golden and rust are autumn colors.
 const SHRUBS: Array[String] = ["green", "white", "pink", "purple", "golden", "rust"]
 
+# Write an empty list as PackedStringArray(), never as ": PackedStringArray = []": Godot 4.8 loses
+# such a list in an exported game.
 @export var title := ""      # only a note for whoever edits the track
 @export_range(0.0, 1.0) var from := 0.0  # share of the lap
 @export_range(0.0, 1.0) var to := 0.0
@@ -17,11 +19,11 @@ const SHRUBS: Array[String] = ["green", "white", "pink", "purple", "golden", "ru
 @export_range(0.0, 2.0) var trees := 1.0
 @export var tree_kind := ""  # species along the road, see Trees.SPECIES; empty = as the track
 @export var grass := 1.0     # amount of grass tufts, 1 = as elsewhere
-@export var flowers: PackedStringArray = []  # kinds; empty = the wild flowers of the track
+@export var flowers := PackedStringArray()  # kinds; empty = the wild flowers of the track
 @export var flower_count := 0
 @export var flower_reach := 13.0  # m from the centre line; more than 14 is a field
 @export var flower_rows := false  # planted in rows along the road
-@export var shrubs: PackedStringArray = []  # kinds
+@export var shrubs := PackedStringArray()  # kinds
 @export var shrub_count := 0
 @export var shrub_rows := false  # a vineyard: rows that point away from the road
 @export var pumpkin_count := 0  # a field of them

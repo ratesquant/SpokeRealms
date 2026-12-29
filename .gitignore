@@ -17,3 +17,6 @@ addons/**/~*
 
 # Logs and rides copied here to look into
 /logs/
+
+# Made by release/build.sh
+/build/

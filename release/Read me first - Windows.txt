@@ -1,0 +1,14 @@
+SpokeRealms for Windows (64-bit)
+
+1. Unpack the whole ZIP file: right-click it and choose "Extract All". Keep the files together.
+2. Double-click SpokeRealms.exe.
+
+The first time, Windows may say "Windows protected your PC", because the game is not signed
+with a paid certificate. Choose "More info", then "Run anyway". Only do this if you downloaded
+the game from https://github.com/ratesquant/SpokeRealms/releases
+
+You need a Bluetooth power meter. Pair it in the game under Settings. A heart rate strap is
+optional.
+
+Your rides and settings are kept in %APPDATA%\Godot\app_userdata\SpokeRealms, so they are
+still there after you update. To update, unpack the new version and delete the old folder.
