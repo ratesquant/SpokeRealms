@@ -38,6 +38,9 @@ Double-click the file. The first start takes a minute or two. The version is sho
 
 On a Mac, always start the game with these files: Bluetooth does not work when it is started from Godot itself.
 
+## Compare power meters
+`power_tester` is a separate small program that records several power meters at once, to see how much they differ. Start it with `start_windows.bat` or `start_mac.command` in that folder. See its [README](power_tester/README.md).
+
 ## Keys during a ride
 
 | Key | |

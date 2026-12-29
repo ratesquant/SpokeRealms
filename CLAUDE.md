@@ -156,6 +156,13 @@ First long ride, 28 December 2026: Flat Mile, 40 minutes, 24.2 km, Assioma pedal
 - GDBLE cannot register `disconnect()` and `is_connected()` of `BleDevice`, because Godot's `Object` has them. This gives two harmless errors at every start. Use `disconnect_device()` of the manager.
 - A separate small test program is in `D:\Github\SensorTest`, with a version for the Mac.
 
+## PowerTester
+- `power_tester/` is a separate Godot project (own `project.godot`, version and launch files) to compare power meters: it connects to all it finds, shows power and cadence, and writes one line per second to `power_tester/recordings/` (ignored by Git). Godot skips it when it imports the game, because it has its own `project.godot`. Changing it does not raise the version of the game.
+- It has its own copy of `addons/gdble/`. Git stores the same file only once; update both together.
+- First use: the user's Bowflex C6 ("IC Bike", power estimated from cadence and resistance, much too high at high cadence according to the user) against the Assioma pedals, for a post on the Zwift forum. Later also a Zwift bike with a real power meter.
+- It also reads the fitness machine format (0x1826, 0x2AD2), which the game does not, because the C6 is reported to send power only that way.
+- Test: `Godot --headless --path power_tester --script res://tests/test_power_tester.gd`. Without power meters: `start_windows.bat -- --demo`.
+
 ## Log
 - `GameLog` writes `user://logs/game_<date>.log` (on a Mac `~/Library/Application Support/Godot/app_userdata/SpokeRealms/logs/`, on Windows `%APPDATA%\Godot\app_userdata\SpokeRealms\logs\`) and keeps the newest 10. Read the newest one first when something goes wrong. A file that does not end with "closed normally" is from a crash or a force quit.
 - Use `GameLog.write(area, text)`. It does nothing unless the game itself was started, so tests are quiet; a test that wants a log sets `log_folder` of `main.tscn` to a temporary folder. Errors and warnings of Godot and the plugins are added by themselves.
