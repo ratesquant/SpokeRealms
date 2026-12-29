@@ -1,0 +1,20 @@
+# Tips on the loading screen, one per line. The next one is shown each time a ride loads.
+# Empty lines and lines that start with # are left out. Keep them short: they are read in 3 seconds.
+
+Press 1, 2 or 3 to change the camera view.
+Press Esc to pause or to end the ride.
+Hold the space bar to brake.
+You can switch between miles and kilometers in Settings.
+The clock starts when you start pedaling.
+Pair your power meter and heart rate strap in Settings.
+Turn the pedals to wake up your power meter.
+You can change the volume of the music and sounds in Settings.
+Your ride is saved when you leave it, even if you close the window.
+The orange line on the road profile shows where you are.
+The power graph shows the last 10 minutes.
+Lap 1 is a standing start, so it has its own best time.
+Coasting can be left out of your average power in Settings.
+See all your rides and your power curve in Ride Stats.
+Ride hard for 20 minutes to get an estimate of your FTP.
+Yellow numbers after a ride are new personal bests.
+Meter not connecting? Close other apps that use it.

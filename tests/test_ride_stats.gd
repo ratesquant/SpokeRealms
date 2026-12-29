@@ -155,6 +155,15 @@ func _test_settings() -> void:
 	_check(settings.metric and settings.exclude_zero_power and settings.power_history_s == 300.0
 			and settings.effects_volume == 0 and settings.music_volume == 3,
 			"options are remembered")
+	var tips := LoadingTips.read()
+	var longest := 0
+	for tip in tips:
+		longest = maxi(longest, tip.length())
+	_check(tips.size() >= 5 and longest <= 70, "%d tips, the longest has %d characters" % [tips.size(), longest])
+	settings.next_tip = tips.size() - 1
+	var shown := [LoadingTips.next(settings), LoadingTips.next(GameSettings.new(path)), LoadingTips.next(GameSettings.new(path))]
+	_check(shown == [tips[-1], tips[0], tips[1]], "tips take turns, also after a restart")
+	_check(LoadingTips.next(settings, "res://no_such_file.txt") == "", "no tip without the file")
 
 
 func _test_units() -> void:

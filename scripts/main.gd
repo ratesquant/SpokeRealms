@@ -109,6 +109,7 @@ func start_ride(track: TrackData) -> void:
 ## A long track takes a few seconds to build, and nothing can be drawn during that time.
 func _show_loading() -> void:
 	_cover = LoadingCover.new()
+	_cover.tip = LoadingTips.next(settings)
 	add_child(_cover)
 	await get_tree().process_frame
 	await get_tree().process_frame

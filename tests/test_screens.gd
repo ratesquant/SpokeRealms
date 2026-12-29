@@ -93,6 +93,8 @@ func _run() -> void:
 	_check(ride.scene_file_path == "res://scenes/ride.tscn", "Ride starts the ride")
 	_check(_visible_buttons().is_empty(), "no buttons during the ride")
 	_check(ride.is_covered and _has_text("Loading"), "Loading stays over the first frames")
+	var tips := LoadingTips.read()
+	_check(_has_text(tips[0]), "with the first tip: %s" % tips[0])
 	for i in 30:
 		_key(KEY_UP)
 	await _test_cover(ride)
@@ -171,6 +173,7 @@ func _test_leaving_while_covered() -> void:
 	_key(KEY_ESCAPE)
 	await process_frame
 	_check(ride.is_covered and _has_text("Leave the ride?"), "Esc also asks while loading")
+	_check(_has_text(LoadingTips.read()[1]), "the second ride shows the second tip")
 	_click("Leave ride")
 	await _wait()
 	_check(_main._screen is TrackDetailsScreen and not paused and not _has_text("Loading"), "and leaves, with nothing to save")
