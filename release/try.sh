@@ -35,8 +35,8 @@ cat "$log"
 grep -q "version $VERSION" "$log" || stop "the log does not show version $VERSION"
 grep -q "release build" "$log" || stop "not a release build"
 grep -q "closed normally" "$log" || stop "the game did not close normally"
-# Two known messages of the Bluetooth library are harmless, see addons/gdble/SOURCE.txt. After
-# "closed normally" Godot reports the music that was still playing, which is harmless too.
-problems=$(sed '/closed normally/q' out.txt | grep -E "ERROR|WARNING" | grep -v "already has member" || true)
+# Harmless: two known messages of the Bluetooth library, see addons/gdble/SOURCE.txt, and two at
+# the exit about the music that was still playing.
+problems=$(grep -E "ERROR|WARNING" out.txt | grep -vE "already has member|leaked at exit|still in use at exit" || true)
 if [ -n "$problems" ]; then stop "$(echo "$problems" | head -3 | tr '\n' ' ')"; fi
 echo "::notice title=$system::the game starts and closes normally: $(grep -m1 "version $VERSION" "$log")"
