@@ -1,7 +1,8 @@
 #!/bin/bash
 # For GitHub's computers: exports the game and packs it into a ZIP file with its texts.
 # build.sh <Windows|macOS> <name of the package>
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "::error title=build.sh, line $LINENO::$BASH_COMMAND"' ERR
 folder="SpokeRealms $VERSION"
 mkdir -p "build/$folder" build/export
 touch build/.gdignore

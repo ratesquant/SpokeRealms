@@ -2,7 +2,8 @@
 # For GitHub's computers: unpacks the ZIP file like a player does, starts the game without a
 # window, and reads its log. Problems are shown as notes that everyone can read on GitHub.
 # try.sh <Windows|macOS>
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "::error title=try.sh, line $LINENO::$BASH_COMMAND"' ERR
 stop() { echo "::error title=$system::$1"; exit 1; }
 system="$1"
 place="$RUNNER_TEMP/player" && mkdir -p "$place"
