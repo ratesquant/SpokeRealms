@@ -24,10 +24,14 @@ const SPECIES: Dictionary[String, Dictionary] = {
 	"crape_myrtle": {"shapes": 4, "sizes": Vector2(0.85, 1.15), "twigs": "crape_myrtle_twigs.png",
 			"brightness": 1.0, "leaves": "blossom_leaves", "spacing": 0.55,
 			"bark": "crape_myrtle_bark", "overhangs": false, "fence_gap": 2.0},
+	"magnolia": {"shapes": 4, "sizes": Vector2(0.85, 1.2), "twigs": "magnolia_twigs.png",
+			"brightness": 1.0, "leaves": "photo_blossoms", "spacing": 0.7,
+			"bark": "magnolia_bark", "overhangs": false, "fence_gap": 2.0},
 }
 ## Colors of the flowers, for TrackZone.tree_colors.
 const BLOSSOMS: Dictionary[String, Color] = {
 	"red": Color("d0213f"), "white": Color("f6f2ec"), "purple": Color("8f52c8"), "pink": Color("ee6ea6"),
+	"light_pink": Color("f6bfd2"), "natural": Color(1.0, 1.0, 1.0, 0.0),  # natural: as photographed, for magnolias
 }
 const MIXED := 0.35          # share of the places with two or three colors that look like one tree
 const MIXED_APART := 1.3     # m between their stems

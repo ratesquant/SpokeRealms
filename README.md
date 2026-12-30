@@ -5,7 +5,7 @@ Choose your realm. Ride your route. Beat your record.
 
 A free, offline cycling game for one rider. Get on your indoor trainer: your power meter moves the bike.
 
-![A ride past a lavender field, with power, speed, cadence, lap times and heart rate on the screen](docs/screenshot.jpg)
+![A ride between pink and white magnolias, with power, speed, cadence, lap times and heart rate on the screen](docs/screenshot.jpg)
 
 This is an early test version. Tell me what you like, what you miss and what goes wrong.
 

@@ -16,5 +16,9 @@ crape_myrtle_twigs.png: made by tools/make_crape_myrtle_twigs.gd from the 3D sca
 Crape Myrtle, Lagerstroemia indica" by ffish.asia / floraZia.com,
 https://sketchfab.com/3d-models/cc0-crape-myrtle-lagerstroemia-indica-a939174aff804cd0bf77600b7eab0831
 License: CC0 1.0 (free for any use, no credit needed)
-crape_myrtle_bark_*.jpg, models/trees/crape_myrtle_*.res: made for this game by
-tools/make_crape_myrtle_bark.gd and tools/make_crape_myrtle.gd
+magnolia_twigs.png: made by tools/make_magnolia_twigs.gd from the 3D scan "CC0 Purple
+Magnolia, Magnolia liliiflora", also by ffish.asia / floraZia.com,
+https://sketchfab.com/3d-models/cc0-purple-magnolia-magnolia-liliiflora-914a2c85f0524742871936f1ae1f5a64
+License: CC0 1.0 (free for any use, no credit needed)
+crape_myrtle_bark_*.jpg, magnolia_bark_*.jpg, models/trees/crape_myrtle_*.res and
+magnolia_*.res: made for this game by tools/make_smooth_bark.gd and tools/make_flowering_trees.gd
