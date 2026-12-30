@@ -157,13 +157,15 @@ script = ExtResource("3")
 title = "Village"
 from = 0.14
 to = 0.205
-trees = 0.6
 grass = 1.1
 flowers = PackedStringArray("cosmos", "daisy")
 flower_count = 500
 flower_reach = 9.0
 shrubs = PackedStringArray("white", "pink", "green")
 shrub_count = 40
+trees = 0.9
+tree_kind = "crape_myrtle"
+tree_colors = PackedStringArray("red", "white")
 
 [sub_resource type="Resource" id="zone_4"]
 script = ExtResource("3")
@@ -217,12 +219,14 @@ script = ExtResource("3")
 title = "Rose garden"
 from = 0.515
 to = 0.565
-trees = 0.35
 grass = 1.4
 shrubs = PackedStringArray("pink")
 shrub_count = 90
 flowers = PackedStringArray("cosmos")
 flower_count = 900
+trees = 0.6
+tree_kind = "crape_myrtle"
+tree_colors = PackedStringArray("red", "white", "pink")
 
 [sub_resource type="Resource" id="zone_9"]
 script = ExtResource("3")
@@ -253,12 +257,14 @@ script = ExtResource("3")
 title = "Lilac"
 from = 0.705
 to = 0.775
-trees = 0.35
 grass = 1.2
 shrubs = PackedStringArray("purple", "white")
 shrub_count = 110
 flowers = PackedStringArray("cornflower")
 flower_count = 500
+trees = 0.7
+tree_kind = "crape_myrtle"
+tree_colors = PackedStringArray("purple", "white", "red")
 
 [sub_resource type="Resource" id="zone_12"]
 script = ExtResource("3")
@@ -301,11 +307,13 @@ script = ExtResource("3")
 title = "Finish"
 from = 0.965
 to = 1.0
-trees = 0.3
 grass = 1.5
 flag_spacing = 9.0
 flowers = PackedStringArray("daisy", "buttercup")
 flower_count = 300
+trees = 0.75
+tree_kind = "crape_myrtle"
+tree_colors = PackedStringArray("red", "white", "purple")
 
 [resource]
 script = ExtResource("1")

@@ -6,6 +6,7 @@ extends Node3D
 
 ## leafy: grown by make_trees.gd. The others: Poly Haven trees made light by
 ## convert_poly_haven_trees.gd. sizes: smallest and largest, compared with the mesh.
+## spacing: compared with other trees in a row. leaves: a shader of its own.
 ## overhangs: branches reach over the road. fence_gap: m from the trunk without fences.
 const SPECIES: Dictionary[String, Dictionary] = {
 	"leafy": {"shapes": 4, "sizes": Vector2(1.0, 1.25), "twigs": "leafy_twig.png",
@@ -20,7 +21,16 @@ const SPECIES: Dictionary[String, Dictionary] = {
 	"fir": {"shapes": 3, "sizes": Vector2(0.8, 1.25), "twigs": "fir_twigs.png",
 			"brightness": 1.5,
 			"bark": "fir_bark", "overhangs": false, "fence_gap": 4.5},
+	"crape_myrtle": {"shapes": 4, "sizes": Vector2(0.85, 1.15), "twigs": "crape_myrtle_twigs.png",
+			"brightness": 1.0, "leaves": "blossom_leaves", "spacing": 0.55,
+			"bark": "crape_myrtle_bark", "overhangs": false, "fence_gap": 2.0},
 }
+## Colors of the flowers, for TrackZone.tree_colors.
+const BLOSSOMS: Dictionary[String, Color] = {
+	"red": Color("d0213f"), "white": Color("f6f2ec"), "purple": Color("8f52c8"), "pink": Color("ee6ea6"),
+}
+const MIXED := 0.35          # share of the places with two or three colors that look like one tree
+const MIXED_APART := 1.3     # m between their stems
 const FOLDER := "res://models/trees"
 
 ## Distance in m from which each mesh is used, up to where the next one starts.
@@ -110,17 +120,37 @@ func _plant_row(track: TrackData, view: TrackView, side: float) -> void:
 		var offset := TrackView.ROAD_HALF_WIDTH + FROM_ROAD + _random.randf() * DEPTH
 		var sample := s / track.length * view.samples
 		var zone := track.zone_at(s / track.length)
+		var spacing := 1.0
 		if (gaps.get_noise_1d(s) > -0.12 or zone != null and zone.trees > 1.0 and _random.randf() < zone.trees - 1.0) \
 				and view.is_free(sample, side * offset) \
 				and view.distance_to_bridge(sample) > TrackView.BRIDGE_SPACE:
 			var size := _random.randf_range(sizes.x, sizes.y)
 			if zone == null or ((zone.trees >= 1.0 or _random.randf() < zone.trees) and not zone.is_field(offset)):
 				var kind := zone.tree_kind if zone != null and not zone.tree_kind.is_empty() else track.roadside_tree
-				_plant(kind, view.ground_at(sample, side * offset), size)
-		s += track.roadside_tree_spacing * _random.randf_range(0.6, 1.4)
+				spacing = SPECIES[kind].get("spacing", 1.0)
+				if zone != null and not zone.tree_colors.is_empty():
+					_plant_in_colors(kind, sample, side * offset, zone.tree_colors)
+				else:
+					_plant(kind, view.ground_at(sample, side * offset), size)
+		s += track.roadside_tree_spacing * spacing * _random.randf_range(0.6, 1.4)
 
 
-func _plant(kind: String, at: Vector3, size: float) -> void:
+## One tree in one of the colors, or several of different colors with their stems so close
+## together that they look like one tree.
+func _plant_in_colors(kind: String, sample: float, offset: float, names: PackedStringArray) -> void:
+	var sizes: Vector2 = SPECIES[kind]["sizes"]
+	var count := 1
+	if names.size() > 1 and _random.randf() < MIXED:
+		count = mini(_random.randi_range(2, 3), names.size())
+	var first := _random.randi_range(0, names.size() - 1)
+	for i in count:
+		var along := (i - (count - 1) / 2.0) * MIXED_APART / _view.sample_length()
+		var outward := signf(offset) * 0.8 * (i % 2)
+		_plant(kind, _view.ground_at(sample + along, offset + outward), _random.randf_range(sizes.x, sizes.y),
+				BLOSSOMS[names[(first + i) % names.size()]])
+
+
+func _plant(kind: String, at: Vector3, size: float, blossom := Color.WHITE) -> void:
 	var shape := _random.randi_range(0, SPECIES[kind]["shapes"] - 1)
 	var spot := _view.along_road(at)
 	var right := _view.road.right(spot.x)
@@ -138,7 +168,7 @@ func _plant(kind: String, at: Vector3, size: float) -> void:
 				at = _view.on_ground(Vector3(place.x, 0.0, place.y))
 			if _scenery.is_near_house(at):
 				return
-			_add_tree(kind, shape, Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size), at))
+			_add_tree(kind, shape, Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * size), at), blossom)
 			return
 
 
@@ -212,7 +242,7 @@ static func solid_points(mesh: ArrayMesh) -> PackedVector3Array:
 	return points
 
 
-func _add_tree(kind: String, shape: int, place: Transform3D) -> void:
+func _add_tree(kind: String, shape: int, place: Transform3D, blossom: Color) -> void:
 	_grid.add(place.origin, placed.size())
 	placed.append(place)
 	shapes.append(shape)
@@ -232,6 +262,8 @@ func _add_tree(kind: String, shape: int, place: Transform3D) -> void:
 			instance.visibility_range_end_margin = SWITCH_MARGIN
 		else:
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if SPECIES[kind].has("leaves"):
+			instance.set_instance_shader_parameter("blossom", blossom)
 		add_child(instance)
 
 
@@ -252,7 +284,7 @@ static func _material(shader: String, kind: String, maps: Dictionary) -> ShaderM
 	var key := shader + " " + kind
 	if key not in _materials:
 		var material := ShaderMaterial.new()
-		material.shader = load("res://shaders/%s.gdshader" % shader)
+		material.shader = load("res://shaders/%s.gdshader" % (SPECIES[kind].get("leaves", shader) if shader == "leaves" else shader))
 		if shader == "leaves":
 			material.set_shader_parameter("brightness", SPECIES[kind]["brightness"])
 		for map: String in maps:

@@ -13,7 +13,7 @@ func _initialize() -> void:
 		var grower := TreeGrower.new()
 		grower.grow(100 + shape)
 		var sizes := PackedStringArray()
-		for detail: String in TreeGrower.DETAILS:
+		for detail: String in grower.details:
 			var mesh := grower.mesh(detail)
 			var error := ResourceSaver.save(mesh, "%s/leafy_%d_%s.res" % [FOLDER, shape, detail],
 					ResourceSaver.FLAG_COMPRESS)

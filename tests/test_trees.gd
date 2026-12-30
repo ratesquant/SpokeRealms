@@ -76,6 +76,9 @@ func _test_track(track: TrackData) -> void:
 			"%d trees, nearest trunk %.1f m from the centre line" % [amount, nearest_trunk])
 	if Trees.SPECIES[track.roadside_tree]["overhangs"]:
 		_check(overhanging > 20, "%d trees reach over the road" % overhanging)
+	for zone in track.zones:
+		for color in zone.tree_colors:
+			_check(color in Trees.BLOSSOMS and Trees.SPECIES[zone.tree_kind].has("leaves"), "%s: trees can be %s" % [zone.title, color])
 	_check(beside > 60 * track.length / Units.METERS_PER_MILE, "%d trees within 10 m of the centre line" % beside)
 	_check(lowest > CLEAR_HEIGHT, "lowest branch is %.2f m above the road" % lowest)
 

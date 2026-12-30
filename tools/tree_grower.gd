@@ -3,23 +3,26 @@ extends RefCounted
 ## and branches keep growing towards the nearest points until all are reached.
 ## The same seed always gives the same tree. The game only loads the finished meshes.
 
-const STEP := 0.32           # m, length of one piece of branch
 const REACH := 4.0           # m, how far away a point still attracts a branch
-const REACHED := 0.65        # m, closer than this a point is used up
-const POINTS := 760
-const TRUNK_HEIGHT := 3.2    # m to the first branches
 const TIP_RADIUS := 0.011    # m
 const THICKENING := 2.05     # how branch radii add up where they join
-const CARD := 0.85           # m, size of one leafy twig
-const LOWEST_LEAF := 3.45    # m, keeps the road below the branches clear
-const LOWEST_NEAR_TRUNK := 2.9
 
 ## Share of the twigs kept, how much larger they get, thinnest branch in m, branch sides.
-const DETAILS: Dictionary[String, Array] = {
+var details: Dictionary[String, Array] = {
 	"near": [1.0, 1.0, 0.0, 7],
 	"mid": [0.36, 1.5, 0.04, 5],
 	"far": [0.07, 3.0, 0.12, 4],
 }
+
+# Another kind of tree sets these first, see crape_myrtle_grower.gd.
+var step := 0.32             # m, length of one piece of branch
+var reached := 0.65          # m, closer than this a point is used up
+var point_count := 760
+var trunk_height := 3.2      # m to the first branches
+var card := 0.85             # m, size of one leafy twig
+var lowest_leaf := 3.45      # m, keeps the road below the branches clear
+var lowest_near_trunk := 2.9
+var foot := 0.45             # how much the roots widen the trunk
 
 var crown_center := Vector3.ZERO
 var crown_radius := Vector3.ZERO
@@ -34,14 +37,18 @@ var _random := RandomNumberGenerator.new()
 
 func grow(tree_seed: int) -> void:
 	_random.seed = tree_seed
-	crown_radius = Vector3(_random.randf_range(3.2, 3.8), _random.randf_range(3.3, 4.2),
-			_random.randf_range(3.2, 3.8))
-	crown_center = Vector3(_random.randf_range(-0.4, 0.4), 3.9 + 0.75 * crown_radius.y,
-			_random.randf_range(-0.4, 0.4))
+	_set_crown()
 	_add_trunk()
 	_grow_branches(_scatter_points())
 	_set_radii()
 	_place_twigs()
+
+
+func _set_crown() -> void:
+	crown_radius = Vector3(_random.randf_range(3.2, 3.8), _random.randf_range(3.3, 4.2),
+			_random.randf_range(3.2, 3.8))
+	crown_center = Vector3(_random.randf_range(-0.4, 0.4), 3.9 + 0.75 * crown_radius.y,
+			_random.randf_range(-0.4, 0.4))
 
 
 func _add_node(at: Vector3, parent: int) -> int:
@@ -57,9 +64,9 @@ func _add_trunk() -> void:
 	var lean := Vector3(_random.randf_range(-0.12, 0.12), 1.0, _random.randf_range(-0.12, 0.12))
 	var at := Vector3(0.0, -0.5, 0.0)  # starts below the ground, for slopes
 	var last := _add_node(at, -1)
-	while at.y < TRUNK_HEIGHT:
+	while at.y < trunk_height:
 		lean += Vector3(_random.randf_range(-0.09, 0.09), 0.0, _random.randf_range(-0.09, 0.09))
-		at += lean.normalized() * STEP
+		at += lean.normalized() * step
 		last = _add_node(at, last)
 
 
@@ -69,13 +76,13 @@ func _scatter_points() -> PackedVector3Array:
 	for i in 9:
 		lumps.append(_random_direction())
 	var points := PackedVector3Array()
-	while points.size() < POINTS:
+	while points.size() < point_count:
 		var way := _random_direction()
 		var outline := 0.72
 		for lump in lumps:
 			outline = maxf(outline, 0.72 + 0.34 * smoothstep(0.55, 1.0, way.dot(lump)))
 		var at := crown_center + way * crown_radius * outline * _random.randf() ** 0.45
-		if at.y > LOWEST_LEAF + 0.25:
+		if at.y > lowest_leaf + 0.25:
 			points.append(at)
 	return points
 
@@ -105,7 +112,7 @@ func _grow_branches(points: PackedVector3Array) -> void:
 		checked = _nodes.size()
 		var pull: Dictionary[int, Vector3] = {}
 		for p in points.size():
-			if distances[p] > REACHED and (distances[p] < REACH or turn < 6):
+			if distances[p] > reached and (distances[p] < REACH or turn < 6):
 				var node := nearest[p]
 				pull[node] = pull.get(node, Vector3.ZERO) \
 						+ (points[p] - _nodes[node]) / distances[p]
@@ -116,10 +123,10 @@ func _grow_branches(points: PackedVector3Array) -> void:
 				continue
 			var way := pull[node].normalized() + 0.22 * _random_direction()
 			way.y += 0.08
-			var at := _nodes[node] + way.normalized() * STEP
+			var at := _nodes[node] + way.normalized() * step
 			var is_new := true
 			for child in _children[node]:
-				is_new = is_new and _nodes[child].distance_to(at) > 0.35 * STEP
+				is_new = is_new and _nodes[child].distance_to(at) > 0.35 * step
 			if is_new:
 				_add_node(at, node)
 
@@ -135,12 +142,12 @@ func _set_radii() -> void:
 	# Roots widen the foot of the trunk.
 	for i in _nodes.size():
 		if _nodes[i].y < 0.8 and _parents[i] < 6:
-			_radii[i] *= 1.0 + 0.45 * (1.0 - clampf(_nodes[i].y / 0.8, 0.0, 1.0)) ** 2.0
+			_radii[i] *= 1.0 + foot * (1.0 - clampf(_nodes[i].y / 0.8, 0.0, 1.0)) ** 2.0
 
 
 func _place_twigs() -> void:
 	for i in _nodes.size():
-		if _radii[i] > 2.3 * TIP_RADIUS or _nodes[i].y < TRUNK_HEIGHT:
+		if _radii[i] > 2.3 * TIP_RADIUS or _nodes[i].y < trunk_height:
 			continue
 		var along := (_nodes[i] - _nodes[_parents[i]]).normalized()
 		var outward := ((_nodes[i] - crown_center) / crown_radius).normalized()
@@ -151,7 +158,7 @@ func _place_twigs() -> void:
 			var face := (Vector3.UP + 0.6 * outward + 0.7 * _random_direction()).normalized()
 			var side := way.cross(face).normalized()
 			_twigs.append({"at": _nodes[i], "way": way, "side": side,
-					"size": CARD * _random.randf_range(0.8, 1.2), "tint": _random.randf()})
+					"size": card * _random.randf_range(0.8, 1.2), "tint": _random.randf()})
 	# Mixed order, so keeping only the first part thins the whole crown evenly.
 	for i in range(_twigs.size() - 1, 0, -1):
 		var j := _random.randi_range(0, i)
@@ -162,7 +169,7 @@ func _place_twigs() -> void:
 
 ## Surface 0 is bark, surface 1 is leaves.
 func mesh(detail: String) -> ArrayMesh:
-	var settings: Array = DETAILS[detail]
+	var settings: Array = details[detail]
 	var result := _bark_mesh(settings[2], settings[3])
 	_add_leaves(result, int(_twigs.size() * settings[0]), settings[1])
 	return result
@@ -247,8 +254,9 @@ func _add_leaves(to: ArrayMesh, count: int, growth: float) -> void:
 		var corners: Array[Vector3] = [base - side, base + side, tip + side, tip - side]
 		var lowest := minf(minf(corners[0].y, corners[1].y), minf(corners[2].y, corners[3].y))
 		var from_trunk := Vector2(tip.x, tip.z).length()
-		var limit := lerpf(LOWEST_NEAR_TRUNK, LOWEST_LEAF, smoothstep(0.8, 1.6, from_trunk))
+		var limit := lerpf(lowest_near_trunk, lowest_leaf, smoothstep(0.8, 1.6, from_trunk))
 		var lift := Vector3.UP * maxf(0.0, limit - lowest)
+		var area := _picture_of(twig)
 		var uvs: Array[Vector2] = [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
 		for k in 4:
 			var at := corners[k] + lift
@@ -256,17 +264,22 @@ func _add_leaves(to: ArrayMesh, count: int, growth: float) -> void:
 			var normal := ((at - crown_center) / crown_radius + Vector3(0, 0.35, 0)).normalized()
 			st.set_color(Color(_light_at(at), _sway_at(at), twig["tint"]))
 			st.set_normal(normal)
-			st.set_uv(uvs[k])
+			st.set_uv(area.position + uvs[k] * area.size)
 			st.add_vertex(at)
 		for index: int in [0, 1, 2, 0, 2, 3]:
 			st.add_index(i * 4 + index)
 	st.commit(to)
 
 
+## The part of the texture for a twig.
+func _picture_of(_twig: Dictionary) -> Rect2:
+	return Rect2(0, 0, 1, 1)
+
+
 ## Less daylight reaches the inside and the underside of the crown.
 func _light_at(at: Vector3) -> float:
 	var inside := (at - crown_center) / crown_radius
-	if at.y < TRUNK_HEIGHT - 0.6:
+	if at.y < trunk_height - 0.6:
 		return 0.85
 	return clampf(0.42 + 0.55 * smoothstep(0.3, 1.0, inside.length()) + 0.1 * inside.y, 0.35, 1.0)
 
