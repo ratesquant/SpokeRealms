@@ -1,26 +1,7 @@
 class_name HexGrid
-extends Control
-## Flat-topped hexagons that interlock with an even gap: every second column is half a row
-## lower. Used for the track tiles; the ride HUD uses cell_position.
-
-var _cell: Vector2
-var _gap: float
-var _columns: int
-
-
-func _init(cell: Vector2, gap: float, columns: int) -> void:
-	_cell = cell
-	_gap = gap
-	_columns = columns
-
-
-## Fills the first row from left to right, then the next one.
-func add_cell(cell: Control) -> void:
-	var i := get_child_count()
-	cell.size = _cell
-	cell.position = cell_position(i % _columns, i / _columns, _cell, _gap)
-	add_child(cell)
-	custom_minimum_size = custom_minimum_size.max(cell.position + _cell)
+extends RefCounted
+## Places of flat-topped hexagons that interlock with an even gap: every second column is half
+## a row lower. For the ride HUD.
 
 
 static func cell_position(column: int, row: int, cell: Vector2, gap: float) -> Vector2:

@@ -175,6 +175,9 @@ func _test_units() -> void:
 	_check(Units.lap_time(200.831) == "3:20.83", "lap time format")
 	_check(Units.lap_time(59.999) == "1:00.00", "rounding carries into minutes")
 	_check(Units.lap_time(INF) == "--", "missing time")
+	_check(Units.lap_time(4148.2) == "1:09:08" and Units.lap_time(3599.999) == "1:00:00", "an hour or more")
+	var rides: Array[Dictionary] = [{"lap_times_s": [200.0, 190.0]}, {"lap_times_s": [185.0]}, {}]
+	_check(RideStorage.best_lap(rides) == 190.0 and RideStorage.best_time(rides) == 185.0, "best time counts a first lap too")
 
 
 func _test_power_history() -> void:

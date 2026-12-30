@@ -1,7 +1,7 @@
 class_name HexTheme
 extends RefCounted
-## Colors and the shared look of all screens. Track tiles and the ride HUD are hexagons;
-## buttons and menu panels are rectangles with rounded corners and a shadow.
+## Colors and the shared look of all screens. The ride HUD is made of hexagons;
+## buttons, track cards and menu panels are rectangles with rounded corners and a shadow.
 
 const TEAL := Color("0f8b8d")
 const DARK_TEAL := Color("0a5c5e")  # panels on teal, so light text is easy to read
@@ -14,7 +14,8 @@ const DARK_GRAY := Color("2b2f33")
 # Button looks. The default Button is the orange primary button.
 const SECONDARY := &"SecondaryButton"
 const CHOICE := &"ChoiceButton"      # tabs and options: orange when selected
-const TILE := &"TileButton"         # hexagon
+const CARD := &"CardButton"          # track cards, slightly see-through
+const LIGHT_CARD := &"LightCardButton"
 
 
 static func create() -> Theme:
@@ -23,7 +24,8 @@ static func create() -> Theme:
 	_add_button(theme, &"Button", ORANGE, ORANGE, DARK_GRAY, DARK_GRAY)
 	_add_button(theme, SECONDARY, DARK_TEAL, DARK_TEAL, LIGHT_GRAY, LIGHT_GRAY)
 	_add_button(theme, CHOICE, DARK_TEAL, ORANGE, LIGHT_GRAY, DARK_GRAY)
-	_add_button(theme, TILE, LIGHT_GRAY, LIGHT_GRAY, DARK_GRAY, DARK_GRAY)
+	_add_card(theme, CARD, Color(DARK_TEAL, 0.8))
+	_add_card(theme, LIGHT_CARD, Color(LIGHT_GRAY, 0.82))
 	theme.set_stylebox("panel", "PanelContainer", card(DARK_TEAL, 24.0, 16.0))
 	_add_table(theme)
 	return theme
@@ -44,7 +46,7 @@ static func panel(color: Color, side_margin: float, top_margin: float) -> HexSty
 
 
 static func make_button(text: String, look: StringName, action: Callable) -> Button:
-	var button: Button = TrackTile.new() if look == TILE else Button.new()
+	var button := Button.new()
 	button.text = text
 	button.theme_type_variation = look
 	button.pressed.connect(action)
@@ -64,24 +66,14 @@ static func _add_button(theme: Theme, type: StringName, normal: Color, selected:
 	if type != &"Button":
 		theme.set_type_variation(type, &"Button")
 	var pressed := selected if selected != normal else normal.darkened(0.12)
-	var boxes: Dictionary[String, StyleBox] = {}
-	if type == TILE:
-		boxes = {
-			"normal": HexStyleBox.new(normal),
-			"hover": HexStyleBox.new(normal.lightened(0.12), ORANGE, 3.0),
-			"pressed": HexStyleBox.new(pressed),
-			"hover_pressed": HexStyleBox.new(selected, ORANGE, 3.0),
-			"focus": HexStyleBox.new(Color.TRANSPARENT, ORANGE, 3.0),
-		}
-	else:
-		boxes = {
-			"normal": RoundedStyleBox.new(normal),
-			"hover": RoundedStyleBox.new(normal.lightened(0.12), YELLOW, 3),
-			"pressed": RoundedStyleBox.new(pressed),
-			"hover_pressed": RoundedStyleBox.new(selected, YELLOW, 3),
-			"focus": RoundedStyleBox.new(Color.TRANSPARENT, YELLOW, 3),
-			"disabled": RoundedStyleBox.new(Color(DARK_TEAL, 0.6)),
-		}
+	var boxes: Dictionary[String, StyleBox] = {
+		"normal": RoundedStyleBox.new(normal),
+		"hover": RoundedStyleBox.new(normal.lightened(0.12), YELLOW, 3),
+		"pressed": RoundedStyleBox.new(pressed),
+		"hover_pressed": RoundedStyleBox.new(selected, YELLOW, 3),
+		"focus": RoundedStyleBox.new(Color.TRANSPARENT, YELLOW, 3),
+		"disabled": RoundedStyleBox.new(Color(DARK_TEAL, 0.6)),
+	}
 	for state in boxes:
 		_set_margins(boxes[state], 24.0, 9.0)
 		theme.set_stylebox(state, type, boxes[state])
@@ -91,6 +83,31 @@ static func _add_button(theme: Theme, type: StringName, normal: Color, selected:
 		theme.set_color(state, type, selected_text)
 	theme.set_color("font_disabled_color", type, Color(LIGHT_GRAY, 0.45))
 	theme.set_font_size("font_size", type, 18)
+
+
+## Less see-through under the mouse, so the card comes forward.
+static func _add_card(theme: Theme, type: StringName, fill: Color) -> void:
+	theme.set_type_variation(type, &"Button")
+	var solid := Color(fill, 0.93)
+	theme.set_stylebox("normal", type, _card_box(fill))
+	theme.set_stylebox("hover", type, _card_box(solid, ORANGE))
+	theme.set_stylebox("pressed", type, _card_box(solid.darkened(0.12), ORANGE))
+	theme.set_stylebox("hover_pressed", type, _card_box(solid.darkened(0.12), ORANGE))
+	theme.set_stylebox("focus", type, RoundedStyleBox.new(Color.TRANSPARENT, ORANGE, 3))
+
+
+## A RoundedStyleBox draws its fill twice, which would make it less see-through.
+static func _card_box(fill: Color, border := Color.TRANSPARENT) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = fill
+	box.set_corner_radius_all(RoundedStyleBox.CORNER)
+	box.shadow_color = Color(0, 0, 0, 0.25)
+	box.shadow_size = 5
+	box.shadow_offset = Vector2(0, 3)
+	if border.a > 0.0:
+		box.border_color = border
+		box.set_border_width_all(3)
+	return box
 
 
 ## Tables with rows to choose from (Tree).

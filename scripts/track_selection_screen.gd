@@ -1,6 +1,7 @@
 class_name TrackSelectionScreen
 extends MarginContainer
-## First screen: a tab per realm, each with hexagon tiles on a hex grid.
+## First screen: a tab per realm, each with the cards of its tracks in straight rows, in front of a
+## picture of the realm (tools/make_realm_view.gd). The settings choose size and color of the cards.
 
 signal track_selected(track: TrackData)
 signal stats_pressed
@@ -8,16 +9,26 @@ signal settings_pressed
 signal exit_pressed
 signal realm_shown(realm: String)
 
-const TILE_SIZE := Vector2(222, 192)
-const TILE_COLUMNS := 6     # the six tracks of the game fit without scrolling
-const TILE_GAP := 8.0      # px, as on the ride HUD
+# Both sizes show the six tracks of the game without scrolling.
+const SMALL_SIDE := 170.0  # px
+const SMALL_COLUMNS := 6
+const LARGE_SIDE := 204.0
+const LARGE_COLUMNS := 3
+const CARD_GAP := 14
+const SHADOW_ROOM := 6     # px around the cards, or the scroll area cuts off their shadow
+const VIEW_ABOVE := 12.0   # px of the picture above the cards area
+const VIEWS := "res://images/realms/%s.jpg"
+
+static var _views: Dictionary[String, Texture2D] = {}  # loading one takes about 0.3 s
 
 var _tracks: Array[TrackData]
 var _storage: RideStorage
 var _settings: GameSettings
 var _realm: String           # tab to open first
 var _debug_mode: bool
-var _content: CenterContainer
+var _content: MarginContainer
+var _scroll: ScrollContainer
+var _view: Texture2D         # null for a realm without a picture
 var _tabs: Dictionary[String, Button] = {}
 
 
@@ -36,6 +47,7 @@ static func game_version() -> String:
 
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # the picture is made for 4K
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 18)
 	add_child(page)
@@ -75,16 +87,32 @@ func _ready() -> void:
 		tab_row.add_child(tab)
 		_tabs[realm] = tab
 
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	page.add_child(scroll)
-	_content = CenterContainer.new()
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	page.add_child(_scroll)
+	_content = MarginContainer.new()
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_content)
+	for side: String in ["left", "right", "top", "bottom"]:
+		_content.add_theme_constant_override("margin_" + side, SHADOW_ROOM)
+	_scroll.add_child(_content)
+	_scroll.resized.connect(queue_redraw)
+	_scroll.item_rect_changed.connect(queue_redraw)
 
 	_show_realm(_realm)
+
+
+## The picture fills everything below the tabs, behind the margins too. What does not fit is
+## cut off on both sides, or at the top.
+func _draw() -> void:
+	if _view == null:
+		return
+	var top := _scroll.global_position.y - global_position.y - VIEW_ABOVE
+	var place := Rect2(0.0, top, size.x, size.y - top)
+	var part := place.size / maxf(place.size.x / _view.get_width(), place.size.y / _view.get_height())
+	var from := Vector2((_view.get_width() - part.x) / 2.0, _view.get_height() - part.y)
+	draw_texture_rect_region(_view, place, Rect2(from, part))
 
 
 func _add_button(header: Control, text: String, pressed: Signal) -> void:
@@ -99,41 +127,29 @@ func _show_realm(realm: String) -> void:
 	for child in _content.get_children():
 		_content.remove_child(child)
 		child.queue_free()
-	var grid := HexGrid.new(TILE_SIZE, TILE_GAP, TILE_COLUMNS)
+	if realm not in _views:
+		var picture := VIEWS % realm.to_lower()
+		_views[realm] = load(picture) if ResourceLoader.exists(picture) else null
+	_view = _views[realm]
+	queue_redraw()
+
+	var grid := GridContainer.new()
+	grid.columns = LARGE_COLUMNS if _settings.large_cards else SMALL_COLUMNS
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	# Small cards stand at the bottom, so the trees and buildings stay in sight.
+	grid.size_flags_vertical = Control.SIZE_SHRINK_CENTER if _settings.large_cards else Control.SIZE_SHRINK_END
+	for direction: String in ["h_separation", "v_separation"]:
+		grid.add_theme_constant_override(direction, CARD_GAP)
 	for track in _tracks:
 		if track.realm == realm:
-			grid.add_cell(_make_tile(track))
+			var card := TrackCard.new(track, _storage.load_rides(track.id), _settings.metric,
+					LARGE_SIDE if _settings.large_cards else SMALL_SIDE, _settings.light_cards)
+			card.pressed.connect(track_selected.emit.bind(track))
+			grid.add_child(card)
 	if grid.get_child_count() > 0:
 		_content.add_child(grid)
 	else:
 		grid.free()
-		_content.add_child(HexTheme.make_label("Coming soon", 28))
-
-
-func _make_tile(track: TrackData) -> Button:
-	var tile := HexTheme.make_button("", HexTheme.TILE, track_selected.emit.bind(track))
-	tile.accessibility_name = track.display_name
-	var column := VBoxContainer.new()
-	column.set_anchors_preset(Control.PRESET_FULL_RECT)
-	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation", 2)
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tile.add_child(column)
-
-	column.add_child(_tile_label(track.display_name, 19))
-	var profile := ElevationProfile.new(track, _settings.metric, false)
-	profile.line = HexTheme.DARK_TEAL
-	profile.custom_minimum_size = Vector2(130, 42)
-	profile.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_child(profile)
-	column.add_child(_tile_label(Units.distance_text(track.length, _settings.metric), 14))
-	column.add_child(_tile_label("Climb: %s" % Units.elevation_text(track.total_climb(), _settings.metric), 14))
-	var best := RideStorage.best_lap(_storage.load_rides(track.id))
-	column.add_child(_tile_label("Best lap: %s" % Units.lap_time(best), 14))
-	return tile
-
-
-func _tile_label(text: String, font_size: int) -> Label:
-	var label := HexTheme.make_label(text, font_size, HexTheme.DARK_GRAY)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	return label
+		var label := HexTheme.make_label("Coming soon", 28)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_content.add_child(label)

@@ -51,6 +51,14 @@ func _ready() -> void:
 	_add_option(display, "Average power", "Zero power is time spent coasting or stopped.",
 			["Include zero power", "Leave out zero power"], int(_settings.exclude_zero_power),
 			func(choice: int) -> void: _settings.exclude_zero_power = choice == 1)
+	var cards := HBoxContainer.new()
+	page.add_child(cards)
+	_add_option(cards, "Track cards", "Small ones show more of the realm.",
+			["Small", "Large"], int(_settings.large_cards),
+			func(choice: int) -> void: _settings.large_cards = choice == 1)
+	_add_option(cards, "Card color", "On the first screen.",
+			["Dark teal", "Light gray"], int(_settings.light_cards),
+			func(choice: int) -> void: _settings.light_cards = choice == 1)
 	var pickers := HBoxContainer.new()
 	page.add_child(pickers)
 	for picker: SensorPicker in [
@@ -62,9 +70,11 @@ func _ready() -> void:
 		picker.size_flags_stretch_ratio = 1.0
 		picker.custom_minimum_size.x = 420  # the same width for both
 		pickers.add_child(picker)
-	_add_option(page, "Sound effects", "The bike, animals and nature. Choose one to hear it.",
+	var sounds := HBoxContainer.new()
+	page.add_child(sounds)
+	_add_option(sounds, "Sound effects", "The bike, animals and nature. Choose one to hear it.",
 			GameSound.CHOICES, _settings.effects_volume, _set_effects_volume)
-	_add_option(page, "Music", "Calm in the menus, energetic while riding.",
+	_add_option(sounds, "Music", "Calm in the menus, energetic while riding.",
 			GameSound.CHOICES, _settings.music_volume, _set_music_volume)
 
 	_sample = AudioStreamPlayer.new()
@@ -115,7 +125,7 @@ func _add_option(page: Control, title: String, hint: String, choices: Array[Stri
 		var button := HexTheme.make_button(choices[i], HexTheme.CHOICE, _choose.bind(apply, i))
 		button.toggle_mode = true
 		button.button_group = group
-		button.custom_minimum_size.x = 240 if choices.size() == 2 else 160
+		button.custom_minimum_size.x = 240 if choices.size() == 2 else 116
 		button.set_pressed_no_signal(i == selected)
 		row.add_child(button)
 

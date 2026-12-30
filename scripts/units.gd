@@ -24,11 +24,13 @@ static func speed_name(metric: bool) -> String:
 	return "km/h" if metric else "mph"
 
 
-## Formats seconds as m:ss.hh, or "--" if there is no time yet (INF).
+## Formats seconds as m:ss.hh, from an hour on as h:mm:ss, or "--" if there is no time yet (INF).
 static func lap_time(seconds: float) -> String:
 	if not is_finite(seconds):
 		return "--"
 	var hundredths := roundi(seconds * 100.0)
+	if hundredths >= 360000:
+		return duration(seconds)
 	@warning_ignore("integer_division")
 	return "%d:%02d.%02d" % [hundredths / 6000, hundredths / 100 % 60, hundredths % 100]
 

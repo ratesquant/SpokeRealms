@@ -40,8 +40,10 @@ func _run() -> void:
 	var sorted := climbs.duplicate()
 	sorted.sort()
 	_check(climbs == sorted, "from the least climbing to the most")
-	_check(_has_text("Climb: 84 ft"), "tile shows the climb in feet")
-	_check_tiles_fit()
+	_check(_has_text("84 ft"), "card shows the climb in feet")
+	_check(_card_values(_find_card()) == ["Rolling Mile", "1.00 mi", "84 ft", "--", "0"], "card before the first ride")
+	_check_view()
+	await _check_cards_fit("small")
 
 	_check(_visible_buttons().any(func(b: Button) -> bool: return b.text == "Exit")
 			and _main._screen.exit_pressed.is_connected(_main.get_tree().quit),
@@ -55,6 +57,12 @@ func _run() -> void:
 	_click("Leave out zero power")
 	var saved := GameSettings.new(FOLDER.path_join("settings.json"))
 	_check(saved.metric and saved.exclude_zero_power, "choices are saved")
+	_check(not saved.large_cards and not saved.light_cards, "small teal cards by default")
+	_click("Large")
+	_click("Light gray")
+	saved = GameSettings.new(FOLDER.path_join("settings.json"))
+	_check(saved.large_cards and saved.light_cards, "size and color of the cards are saved")
+	_check_settings_fit()
 	var bus := AudioServer.get_bus_index(GameSound.EFFECTS)
 	_click("Off")
 	_check(AudioServer.is_bus_mute(bus), "Off silences the sound effects")
@@ -75,23 +83,24 @@ func _run() -> void:
 	_check(_has_text("Heart rate strap:  connected, 130 bpm"), "Change picks another one")
 	_click("Back")
 	await _wait()
-	_check(_has_text("1.61 km"), "tile shows kilometers")
-	_check(_has_text("Climb: 26 m"), "and the climb in meters")
+	_check(_has_text("1.61 km"), "card shows kilometers")
+	_check(_has_text("26 m"), "and the climb in meters")
 
 	_check(_has_text("Rolling Mile"), "Back returns to the same tab")
 
-	_check_tile_grid()
+	_check(_find_card().theme_type_variation == HexTheme.LIGHT_CARD, "cards are light gray now")
+	await _check_cards_fit("large")
 
 	print("Details")
-	_find_tile().pressed.emit()
+	_find_card().pressed.emit()
 	await _wait()
-	_check(_main._screen is TrackDetailsScreen, "tile opens track details")
+	_check(_main._screen is TrackDetailsScreen, "card opens track details")
 	_check(_has_text("No rides yet"), "no history yet")
 	_check(_has_text("26 m"), "climb in meters")
 	_key(KEY_ESCAPE)
 	await _wait()
 	_check(_main._screen is TrackSelectionScreen, "Esc goes back")
-	_find_tile().pressed.emit()
+	_find_card().pressed.emit()
 	await _wait()
 
 	print("Ride")
@@ -200,7 +209,7 @@ func _test_power_meter() -> void:
 	_check(_has_text("Made-up power meter:  connected, 200 W"), "paired meter is shown with its value")
 	_click("Back")
 	await _wait()
-	_find_tile().pressed.emit()
+	_find_card().pressed.emit()
 	await _wait()
 	_click("Ride")
 	await _wait()
@@ -261,12 +270,13 @@ func _test_ride_stats() -> void:
 	_key(KEY_ESCAPE)
 	await _wait()
 	_check(_main._screen is TrackSelectionScreen, "Esc goes back")
+	_check(_card_values(_find_card())[4] == "1", "the card counts only rides with a power meter")
 	_check(_has_text("Choose your realm. Ride your route. Beat your record."), "no word about debug mode")
 
 
 func _test_without_debug_mode() -> void:
 	print("Without debug mode")
-	_find_tile().pressed.emit()
+	_find_card().pressed.emit()
 	await _wait()
 	var can_ride := func() -> bool: return _visible_buttons().any(func(b: Button) -> bool: return b.text == "Ride" and not b.disabled)
 	_check(can_ride.call() and _main._screen._rides.size() == 1, "paired meter: may ride, keyboard rides are not in the history")
@@ -338,53 +348,63 @@ func _click_last(text: String) -> void:
 		buttons[-1].pressed.emit()
 
 
-## Tiles interlock, so each point must belong to one tile at most.
-func _check_tile_grid() -> void:
-	var grid := HexGrid.new(TrackSelectionScreen.TILE_SIZE, TrackSelectionScreen.TILE_GAP, TrackSelectionScreen.TILE_COLUMNS)
-	for i in 2 * TrackSelectionScreen.TILE_COLUMNS:
-		grid.add_cell(TrackTile.new())
-	var most := 0
-	for x in range(0, int(grid.custom_minimum_size.x), 5):
-		for y in range(0, int(grid.custom_minimum_size.y), 5):
-			var point := Vector2(x, y)
-			var owners := grid.get_children().filter(func(tile: TrackTile) -> bool:
-				return tile._has_point(point - tile.position))
-			most = maxi(most, owners.size())
-	_check(most == 1, "tiles on the hex grid do not overlap")
-	grid.free()
+## The picture of the realm fills the screen below the tabs.
+func _check_view() -> void:
+	for realm in TrackLibrary.REALMS:
+		_check(ResourceLoader.exists(TrackSelectionScreen.VIEWS % realm.to_lower()), "%s has a picture" % realm)
+	var screen: TrackSelectionScreen = _main._screen
+	_check(screen._view != null and screen.get_global_rect() == _main.get_global_rect(), "and it is behind the cards")
 
 
-## The public tracks must fit without scrolling, and every label inside its hexagon.
-func _check_tiles_fit() -> void:
-	var tiles := _visible_buttons().filter(func(button: Button) -> bool: return button.theme_type_variation == HexTheme.TILE)
-	var too_wide := PackedStringArray()
-	for tile: TrackTile in tiles:
-		for label: Label in tile.find_children("*", "Label", true, false):
-			var middle := label.get_global_rect().get_center() - tile.global_position
-			var text_size := label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size"))
-			for side: float in [-0.5, 0.5]:
-				if not tile._has_point(middle + Vector2(side * text_size.x, 0.0)):
-					too_wide.append(label.text)
-	_check(too_wide.is_empty(), "texts stay inside the tiles %s" % too_wide)
-	var grid := HexGrid.new(TrackSelectionScreen.TILE_SIZE, TrackSelectionScreen.TILE_GAP, TrackSelectionScreen.TILE_COLUMNS)
-	for i in TrackLibrary.load_all(false).size():
-		grid.add_cell(TrackTile.new())
-	var place: Vector2 = _main._screen._content.get_parent().size
-	place.y -= _main.size.y - 648.0  # the test window is higher than a 16:9 screen
-	_check(grid.custom_minimum_size.y <= place.y and grid.custom_minimum_size.x <= place.x,
-			"tracks of the game fit without scrolling (%s in %s)" % [grid.custom_minimum_size, place])
-	grid.free()
+## The public tracks must fit without scrolling, with every text inside its card.
+func _check_cards_fit(look: String) -> void:
+	var all: Array[TrackData] = _main._tracks
+	_main._tracks = TrackLibrary.load_all(false)
+	_main.show_selection()
+	await _wait()
+	var cards := _visible_buttons().filter(func(button: Button) -> bool: return button is TrackCard)
+	var cut_off := PackedStringArray()
+	for card: TrackCard in cards:
+		var labels := card.find_children("*", "Label", true, false)
+		for label: Label in labels:
+			var width := label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
+			if width > label.size.x or not card.get_global_rect().encloses(label.get_global_rect()):
+				cut_off.append(label.text)
+	_check(cut_off.is_empty(), "%s cards: texts are not cut off %s" % [look, cut_off])
+	var scroll: ScrollContainer = _main._screen._scroll
+	var needed: Vector2 = _main._screen._content.get_combined_minimum_size()
+	var place := scroll.size - Vector2(0.0, _main.size.y - 648.0)  # the test window is higher than a 16:9 screen
+	_check(cards.size() == _main._tracks.size() and needed.y <= place.y and needed.x <= place.x,
+			"%s cards fit without scrolling (%s in %s)" % [look, needed, place])
+	var rows: Dictionary[float, int] = {}
+	for card: TrackCard in cards:
+		rows[card.position.y] = rows.get(card.position.y, 0) + 1
+	_check(rows.size() == (1 if look == "small" else 2), "%s cards stand in straight rows" % look)
+	_main._tracks = all
+	_main.show_selection()
+	await _wait()
 
 
-## The tile of Rolling Mile if it is on the tab, otherwise the first one.
-func _find_tile() -> Button:
-	var first: Button = null
-	for button in _visible_buttons():
-		if button.theme_type_variation == HexTheme.TILE:
-			if button.find_children("*", "Label", true, false).any(func(label: Label) -> bool: return label.text == "Rolling Mile"):
-				return button
-			first = button if first == null else first
-	return first
+func _check_settings_fit() -> void:
+	var scroll: ScrollContainer = _main._screen.find_children("*", "ScrollContainer", true, false)[0]
+	var needed: float = scroll.get_child(0).get_combined_minimum_size().y
+	var place := scroll.size.y - (_main.size.y - 648.0)
+	_check(needed <= place, "all settings fit without scrolling (%.0f in %.0f)" % [needed, place])
+
+
+## Name, distance, climb, best time and number of rides.
+func _card_values(card: TrackCard) -> Array:
+	var texts := card.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+	return [texts[0], texts[2], texts[4], texts[6], texts[8]]
+
+
+## The card of Rolling Mile if it is on the tab, otherwise the first one.
+func _find_card() -> TrackCard:
+	var cards := _visible_buttons().filter(func(button: Button) -> bool: return button is TrackCard)
+	for card: TrackCard in cards:
+		if card.accessibility_name == "Rolling Mile":
+			return card
+	return cards[0]
 
 
 func _has_text(text: String) -> bool:

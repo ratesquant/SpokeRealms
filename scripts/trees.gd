@@ -42,6 +42,14 @@ const BLOSSOMS: Dictionary[String, Color] = {
 const MIXED := 0.35          # share of the places with two or three colors that look like one tree
 const MIXED_APART := 1.3     # m between their stems
 const FOLDER := "res://models/trees"
+## Preloaded, because sections are built by another processor core: loading a shader there waits
+## for the main thread, which froze the game if it was waiting for the section itself.
+const SHADERS: Dictionary[String, Shader] = {
+	"bark": preload("res://shaders/bark.gdshader"),
+	"leaves": preload("res://shaders/leaves.gdshader"),
+	"blossom_leaves": preload("res://shaders/blossom_leaves.gdshader"),
+	"photo_blossoms": preload("res://shaders/photo_blossoms.gdshader"),
+}
 
 ## Distance in m from which each mesh is used, up to where the next one starts.
 const DETAILS: Dictionary[String, float] = {"near": 0.0, "mid": 30.0, "far": 90.0}
@@ -317,7 +325,7 @@ static func _material(shader: String, kind: String, maps: Dictionary) -> ShaderM
 	var key := shader + " " + kind
 	if key not in _materials:
 		var material := ShaderMaterial.new()
-		material.shader = load("res://shaders/%s.gdshader" % (SPECIES[kind].get("leaves", shader) if shader == "leaves" else shader))
+		material.shader = SHADERS[SPECIES[kind].get("leaves", shader) if shader == "leaves" else shader]
 		if shader == "leaves":
 			material.set_shader_parameter("brightness", SPECIES[kind]["brightness"])
 		for map: String in maps:

@@ -1,17 +1,19 @@
 extends SceneTree
 ## Headless test of leaving a ride, and closing the game, while a section of a long track is
 ## being built by another processor core. This used to freeze the game.
-## godot --headless --path <project> --script res://tests/test_leave_early.gd
+## godot --headless --path <project> --script res://tests/test_leave_early.gd [-- <track id>]
 ## Writes only to a temporary folder, never to real ride history.
 
-const FOLDER := "user://test_leave_early"
-const TRACK := "university_loop"
-const TIME_LIMIT := 40.0     # s for the whole test, which takes a few seconds
+const TRACK := "university_loop"  # or the track after --; not one so short that it is built at once
+const TIME_LIMIT := 40.0     # s from one check to the next, which take up to 10 s
 
+var _track_id := TRACK
+var _folder: String           # one per track, so tracks can be tested at the same time
 var _failures := 0
 var _main: Control
 var _watchdog := Thread.new()
 var _is_done := false
+var _last_check := Time.get_ticks_msec()
 
 
 func _initialize() -> void:
@@ -27,22 +29,24 @@ func _finalize() -> void:
 
 ## A frozen game cannot stop itself, so another thread ends it, with an exit code other than 0.
 func _watch() -> void:
-	var end := Time.get_ticks_msec() + int(TIME_LIMIT * 1000)
 	while not _is_done:
-		if Time.get_ticks_msec() > end:
+		if Time.get_ticks_msec() - _last_check > TIME_LIMIT * 1000.0:
 			print("FAIL: frozen for %.0f s" % TIME_LIMIT)
-			OS.kill(OS.get_process_id())
+			OS.crash("frozen")  # OS.kill would end with exit code 0, which means pass
 			return
 		OS.delay_msec(50)
 
 
 func _run() -> void:
+	if not OS.get_cmdline_user_args().is_empty():
+		_track_id = OS.get_cmdline_user_args()[0]
+	_folder = "user://test_leave_early_" + _track_id
 	_clean_up()
 	_main = load("res://scenes/main.tscn").instantiate()
 	_main.debug_mode = true  # power from the keyboard
-	_main.storage = RideStorage.new(FOLDER)
-	_main.settings = GameSettings.new(FOLDER.path_join("settings.json"))
-	_main.sensors.path = FOLDER.path_join("sensors.json")
+	_main.storage = RideStorage.new(_folder)
+	_main.settings = GameSettings.new(_folder.path_join("settings.json"))
+	_main.sensors.path = _folder.path_join("sensors.json")
 	_main.sensors.manager = MadeUpSensors.new()
 	root.add_child(_main)
 	await process_frame
@@ -54,7 +58,7 @@ func _run() -> void:
 		ride.end_ride()
 		while _main._screen is not RideSummaryScreen:
 			await process_frame
-		_check(_main.storage.load_rides(TRACK).size() == i + 1, "left the ride, and it is saved")
+		_check(_main.storage.load_rides(_track_id).size() == i + 1, "left the ride, and it is saved")
 
 	print("Closing the game while a section is built")
 	var last := await _ride_until_building()
@@ -66,7 +70,7 @@ func _run() -> void:
 
 func _ride_until_building() -> Node:
 	for track in TrackLibrary.load_all(false):
-		if track.id == TRACK:
+		if track.id == _track_id:
 			_main.start_ride(track)
 	while _main._screen == null or _main._screen.get("physics") == null:
 		await process_frame
@@ -79,14 +83,15 @@ func _ride_until_building() -> Node:
 
 
 func _check(ok: bool, text: String) -> void:
+	_last_check = Time.get_ticks_msec()
 	print(("  ok    " if ok else "  FAIL  ") + text)
 	if not ok:
 		_failures += 1
 
 
 func _clean_up() -> void:
-	if not DirAccess.dir_exists_absolute(FOLDER):
+	if not DirAccess.dir_exists_absolute(_folder):
 		return
-	for file in DirAccess.get_files_at(FOLDER):
-		DirAccess.remove_absolute(FOLDER.path_join(file))
-	DirAccess.remove_absolute(FOLDER)
+	for file in DirAccess.get_files_at(_folder):
+		DirAccess.remove_absolute(_folder.path_join(file))
+	DirAccess.remove_absolute(_folder)
