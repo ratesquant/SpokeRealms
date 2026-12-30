@@ -12,7 +12,7 @@ const SAMPLES := 2000
 ## Names the ride history file. Do not change it once rides are saved.
 @export var id := ""
 @export var display_name := ""
-@export_enum("Flat", "Rolling", "Climbs") var category := "Rolling"
+@export var realm := "Meadowvale"  # the tab it is on, one of TrackLibrary.REALMS
 @export var length := 1609.344
 ## If false the rider goes back to the start at the finish.
 @export var is_loop := true

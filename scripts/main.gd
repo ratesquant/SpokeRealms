@@ -20,7 +20,7 @@ var _music := Music.new()
 var _tracks := TrackLibrary.load_all()
 var _screen: Node
 var _cover: LoadingCover     # null unless a ride is loading
-var _category := TrackLibrary.CATEGORIES[0]  # last tab, so Back returns to it
+var _realm := TrackLibrary.REALMS[0]  # last tab, so Back returns to it
 
 @onready var _background: ColorRect = $Background
 
@@ -46,9 +46,9 @@ func _ready() -> void:
 
 
 func show_selection() -> void:
-	var screen := TrackSelectionScreen.new(_tracks, storage, settings, _category, debug_mode)
+	var screen := TrackSelectionScreen.new(_tracks, storage, settings, _realm, debug_mode)
 	screen.track_selected.connect(show_details)
-	screen.category_shown.connect(func(category: String) -> void: _category = category)
+	screen.realm_shown.connect(func(realm: String) -> void: _realm = realm)
 	screen.stats_pressed.connect(show_ride_stats)
 	screen.settings_pressed.connect(show_settings)
 	screen.exit_pressed.connect(get_tree().quit)

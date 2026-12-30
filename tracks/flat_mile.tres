@@ -162,8 +162,8 @@ flowers = PackedStringArray("cosmos", "daisy")
 flower_count = 500
 flower_reach = 9.0
 shrubs = PackedStringArray("white", "pink", "green")
-shrub_count = 40
-trees = 1
+shrub_count = 54
+trees = 1.67
 tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("red", "white")
 
@@ -176,8 +176,8 @@ grass = 1.2
 flowers = PackedStringArray("daisy")
 flower_count = 900
 shrubs = PackedStringArray("white", "green")
-shrub_count = 120
-trees = 0.75
+shrub_count = 162
+trees = 1.44
 tree_kind = "magnolia"
 tree_colors = PackedStringArray("natural", "natural", "light_pink", "white")
 
@@ -200,7 +200,7 @@ from = 0.37
 to = 0.432
 trees = 0.15
 shrubs = PackedStringArray("purple", "green")
-shrub_count = 80
+shrub_count = 108
 flowers = PackedStringArray("cornflower", "daisy")
 flower_count = 500
 
@@ -254,7 +254,7 @@ falling_leaves = 0.6
 fireflies = 1.0
 grass = 1.2
 shrubs = PackedStringArray("green")
-shrub_count = 50
+shrub_count = 68
 
 [sub_resource type="Resource" id="zone_11"]
 script = ExtResource("3")
@@ -263,10 +263,10 @@ from = 0.705
 to = 0.775
 grass = 1.2
 shrubs = PackedStringArray("purple", "white")
-shrub_count = 110
+shrub_count = 149
 flowers = PackedStringArray("cornflower")
 flower_count = 500
-trees = 0.65
+trees = 1.03
 tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("purple", "white", "red")
 
@@ -291,8 +291,8 @@ flowers = PackedStringArray("buttercup", "daisy")
 flower_count = 1500
 flower_reach = 14.0
 shrubs = PackedStringArray("green", "white")
-shrub_count = 50
-trees = 0.7
+shrub_count = 68
+trees = 1.4
 tree_kind = "magnolia"
 tree_colors = PackedStringArray("natural", "white", "natural", "light_pink")
 
@@ -301,14 +301,14 @@ script = ExtResource("3")
 title = "Farm"
 from = 0.89
 to = 0.945
-trees = 1.5
+trees = 1.8
 tree_kind = "ginkgo"
 tree_colors = PackedStringArray("natural")
 grass = 1.2
 flowers = PackedStringArray("cosmos", "poppy", "daisy")
 flower_count = 700
 shrubs = PackedStringArray("green", "pink")
-shrub_count = 25
+shrub_count = 34
 
 [sub_resource type="Resource" id="zone_15"]
 script = ExtResource("3")
@@ -319,7 +319,7 @@ grass = 1.5
 flag_spacing = 9.0
 flowers = PackedStringArray("daisy", "buttercup")
 flower_count = 300
-trees = 0.7
+trees = 0.97
 tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("red", "white", "purple")
 
@@ -328,7 +328,6 @@ script = ExtResource("1")
 max_sin_slope = 0.0
 id = "flat_mile"
 display_name = "Flat Mile"
-category = "Flat"
 length = 1609.344
 tree_count = 240
 pine_share = 0.15

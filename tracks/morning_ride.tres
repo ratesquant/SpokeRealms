@@ -4,23 +4,158 @@
 [ext_resource type="Script" path="res://scripts/route_track.gd" id="2_dibcj"]
 [ext_resource type="Script" path="res://scripts/track_zone.gd" id="3_kgu5a"]
 
+[sub_resource type="Resource" id="Resource_kgu5a"]
+script = ExtResource("1_735f2")
+kind = "english_cottage"
+at = 0.053180000000000005
+
+[sub_resource type="Resource" id="Resource_2rhs8"]
+script = ExtResource("1_735f2")
+kind = "rose_cottage"
+at = 0.21152
+front = -7.5
+
+[sub_resource type="Resource" id="Resource_ctjq2"]
+script = ExtResource("1_735f2")
+kind = "timbered_house"
+at = 0.23071000000000003
+front = 7.5
+
+[sub_resource type="Resource" id="Resource_8si1q"]
+script = ExtResource("1_735f2")
+kind = "manor"
+at = 0.36945000000000006
+front = -12.0
+
+[sub_resource type="Resource" id="Resource_rn8il"]
+script = ExtResource("1_735f2")
+kind = "windmill"
+at = 0.5614
+front = -14.0
+
+[sub_resource type="Resource" id="Resource_fg72x"]
+script = ExtResource("1_735f2")
+kind = "yellow_house"
+at = 0.6468
+front = -8.5
+
+[sub_resource type="Resource" id="Resource_jifky"]
+script = ExtResource("3_kgu5a")
+title = "Magnolias"
+from = 0.020300000000000002
+to = 0.08600000000000001
+trees = 1
+tree_kind = "magnolia"
+tree_colors = PackedStringArray("natural", "natural", "light_pink", "white")
+flowers = PackedStringArray("buttercup", "daisy")
+flower_count = 1602
+shrubs = PackedStringArray("green", "white")
+shrub_count = 44
+
+[sub_resource type="Resource" id="Resource_o5xwq"]
+script = ExtResource("3_kgu5a")
+title = "Poppies"
+from = 0.1105
+to = 0.1607
+trees = 0.8
+tree_colors = PackedStringArray()
+flowers = PackedStringArray("poppy")
+flower_count = 1446
+flower_reach = 14.0
+shrubs = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_1c0tt"]
+script = ExtResource("3_kgu5a")
+title = "Crape myrtles"
+from = 0.1923
+to = 0.2499
+trees = 0.75
+tree_kind = "crape_myrtle"
+tree_colors = PackedStringArray("red", "white", "pink")
+flowers = PackedStringArray("cosmos", "daisy")
+flower_count = 893
+shrubs = PackedStringArray("white", "pink")
+shrub_count = 57
+
 [sub_resource type="Resource" id="Resource_735f2"]
 script = ExtResource("3_kgu5a")
 title = "Fewer trees on the last loop, which is seen from far"
 from = 0.29
 to = 0.345
 trees = 0.65
-flowers = PackedStringArray()
+tree_colors = PackedStringArray()
+flowers = PackedStringArray("daisy", "buttercup", "poppy")
+flower_count = 1300
+flower_reach = 14.0
+shrubs = PackedStringArray("white", "pink")
+shrub_count = 40
+
+[sub_resource type="Resource" id="Resource_v28y3"]
+script = ExtResource("3_kgu5a")
+title = "Lavender"
+from = 0.34690000000000004
+to = 0.392
+trees = 0.4
+tree_colors = PackedStringArray()
+flowers = PackedStringArray("lavender")
+flower_count = 4800
+flower_reach = 22.0
+flower_rows = true
 shrubs = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_34cwt"]
+script = ExtResource("3_kgu5a")
+title = "Ginkgos"
+from = 0.5319
+to = 0.5909
+trees = 1.1
+tree_kind = "ginkgo"
+tree_colors = PackedStringArray("natural")
+flowers = PackedStringArray("cornflower", "poppy")
+flower_count = 1958
+flower_reach = 14.0
+shrubs = PackedStringArray("green", "white")
+shrub_count = 39
+
+[sub_resource type="Resource" id="Resource_do1q0"]
+script = ExtResource("3_kgu5a")
+title = "Pink hedges"
+from = 0.6286
+to = 0.665
+trees = 0.5
+tree_colors = PackedStringArray()
+flowers = PackedStringArray("cosmos")
+flower_count = 564
+shrubs = PackedStringArray("pink", "white")
+shrub_count = 77
 
 [sub_resource type="Resource" id="Resource_dibcj"]
 script = ExtResource("3_kgu5a")
-title = "Fewer trees before the turning circle, which is seen twice"
+title = "Magnolias before the turning circle, which is seen twice"
 from = 0.665
 to = 0.8
-trees = 0.5
-flowers = PackedStringArray()
-shrubs = PackedStringArray()
+trees = 0.9
+tree_kind = "magnolia"
+tree_colors = PackedStringArray("light_pink", "white", "natural")
+tree_colors = PackedStringArray()
+flowers = PackedStringArray("cornflower", "daisy", "cosmos")
+flower_count = 2800
+flower_reach = 14.0
+shrubs = PackedStringArray("pink", "purple", "white")
+shrub_count = 110
+
+[sub_resource type="Resource" id="Resource_u53oj"]
+script = ExtResource("3_kgu5a")
+title = "Lilac crape myrtles"
+from = 0.9018
+to = 0.9636
+trees = 0.7
+tree_kind = "crape_myrtle"
+tree_colors = PackedStringArray("purple", "white", "red")
+flowers = PackedStringArray("cornflower")
+flower_count = 684
+shrubs = PackedStringArray("purple", "white")
+shrub_count = 110
 
 [resource]
 script = ExtResource("2_dibcj")
@@ -34,13 +169,13 @@ cloud_amount = 0.35
 roadside_tree = "broad"
 roadside_tree_spacing = 17.0
 realistic_pines = true
+hollies = PackedFloat32Array(0.0617, -0.1607, 0.2384, -0.3216, 0.572, 0.7423)
 tree_count = 206
 pine_share = 0.2
 rock_count = 34
 house_count = 10
 roadside_house_count = 6
 falling_leaves = 0.12
-fog_banks = 0
 flower_count = 3441
 roadside_stone_count = 688
 hay_bale_count = 17
@@ -48,4 +183,5 @@ sheep_count = 12
 cow_count = 11
 bird_groups = 8
 bird_flocks = 1
-zones = Array[ExtResource("3_kgu5a")]([SubResource("Resource_735f2"), SubResource("Resource_dibcj")])
+places = Array[ExtResource("1_735f2")]([SubResource("Resource_kgu5a"), SubResource("Resource_2rhs8"), SubResource("Resource_ctjq2"), SubResource("Resource_8si1q"), SubResource("Resource_rn8il"), SubResource("Resource_fg72x")])
+zones = Array[ExtResource("3_kgu5a")]([SubResource("Resource_jifky"), SubResource("Resource_o5xwq"), SubResource("Resource_1c0tt"), SubResource("Resource_735f2"), SubResource("Resource_v28y3"), SubResource("Resource_34cwt"), SubResource("Resource_do1q0"), SubResource("Resource_dibcj"), SubResource("Resource_u53oj")])

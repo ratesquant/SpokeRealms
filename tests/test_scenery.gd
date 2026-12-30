@@ -222,7 +222,9 @@ func _test_zones(track: TrackData, view: TrackView) -> void:
 		nearest = minf(nearest, view.road_distance(at.origin))
 	_check(nearest > ROAD_EDGE + 0.5, "shrubs, pumpkins and flags stay off the road (%.1f m from the centre line)" % nearest)
 	var markers := view.find_children("*", "StartMarker", true, false)
-	_check(markers.size() == (1 if track.is_loop else 2), "the start marker is there")
+	# A one-way track can end at its start line, when the ride went back over the same road.
+	var has_one := track.is_loop or view.road.plan_at(0, 0.0).distance_to(view.road.plan_at(view.samples, 0.0)) <= 5.0
+	_check(markers.size() == (1 if has_one else 2), "the start marker is there")
 
 
 func _test_bike() -> void:

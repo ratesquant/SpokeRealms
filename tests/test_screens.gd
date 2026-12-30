@@ -28,13 +28,20 @@ func _run() -> void:
 	_check(_main._screen is TrackSelectionScreen, "game opens on track selection")
 	var version: String = ProjectSettings.get_setting("application/config/version")
 	_check(version.is_valid_float() and _has_text("Version " + version), "shows version %s" % version)
-	_check(_has_text("Flat Mile") and _find_tile() != null, "opens on the first tab with its track")
-	for tab: String in ["Flat", "Climbs"]:
-		_click(tab)
+	for realm in TrackLibrary.REALMS:
+		_click(realm)
 		await _wait()
-		_check(_has_text("%s Mile" % tab.trim_suffix("s")), "%s tab shows its track" % tab)
-	_click("Rolling")
+		var in_realm: Array = _main._tracks.filter(func(track: TrackData) -> bool: return track.realm == realm)
+		_check(not in_realm.is_empty() and in_realm.all(func(track: TrackData) -> bool: return _has_text(track.display_name)),
+				"%s shows all its %d tracks" % [realm, in_realm.size()])
+	_click(TrackLibrary.REALMS[0])
 	await _wait()
+	var climbs: Array = _main._tracks.map(func(track: TrackData) -> float: return track.total_climb())
+	var sorted := climbs.duplicate()
+	sorted.sort()
+	_check(climbs == sorted, "from the least climbing to the most")
+	_check(_has_text("Climb: 84 ft"), "tile shows the climb in feet")
+	_check_tiles_fit()
 
 	_check(_visible_buttons().any(func(b: Button) -> bool: return b.text == "Exit")
 			and _main._screen.exit_pressed.is_connected(_main.get_tree().quit),
@@ -69,6 +76,7 @@ func _run() -> void:
 	_click("Back")
 	await _wait()
 	_check(_has_text("1.61 km"), "tile shows kilometers")
+	_check(_has_text("Climb: 26 m"), "and the climb in meters")
 
 	_check(_has_text("Rolling Mile"), "Back returns to the same tab")
 
@@ -332,8 +340,8 @@ func _click_last(text: String) -> void:
 
 ## Tiles interlock, so each point must belong to one tile at most.
 func _check_tile_grid() -> void:
-	var grid := HexGrid.new(TrackSelectionScreen.TILE_SIZE, TrackSelectionScreen.TILE_GAP, 4)
-	for i in 8:
+	var grid := HexGrid.new(TrackSelectionScreen.TILE_SIZE, TrackSelectionScreen.TILE_GAP, TrackSelectionScreen.TILE_COLUMNS)
+	for i in 2 * TrackSelectionScreen.TILE_COLUMNS:
 		grid.add_cell(TrackTile.new())
 	var most := 0
 	for x in range(0, int(grid.custom_minimum_size.x), 5):
@@ -343,6 +351,28 @@ func _check_tile_grid() -> void:
 				return tile._has_point(point - tile.position))
 			most = maxi(most, owners.size())
 	_check(most == 1, "tiles on the hex grid do not overlap")
+	grid.free()
+
+
+## The public tracks must fit without scrolling, and every label inside its hexagon.
+func _check_tiles_fit() -> void:
+	var tiles := _visible_buttons().filter(func(button: Button) -> bool: return button.theme_type_variation == HexTheme.TILE)
+	var too_wide := PackedStringArray()
+	for tile: TrackTile in tiles:
+		for label: Label in tile.find_children("*", "Label", true, false):
+			var middle := label.get_global_rect().get_center() - tile.global_position
+			var text_size := label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size"))
+			for side: float in [-0.5, 0.5]:
+				if not tile._has_point(middle + Vector2(side * text_size.x, 0.0)):
+					too_wide.append(label.text)
+	_check(too_wide.is_empty(), "texts stay inside the tiles %s" % too_wide)
+	var grid := HexGrid.new(TrackSelectionScreen.TILE_SIZE, TrackSelectionScreen.TILE_GAP, TrackSelectionScreen.TILE_COLUMNS)
+	for i in TrackLibrary.load_all(false).size():
+		grid.add_cell(TrackTile.new())
+	var place: Vector2 = _main._screen._content.get_parent().size
+	place.y -= _main.size.y - 648.0  # the test window is higher than a 16:9 screen
+	_check(grid.custom_minimum_size.y <= place.y and grid.custom_minimum_size.x <= place.x,
+			"tracks of the game fit without scrolling (%s in %s)" % [grid.custom_minimum_size, place])
 	grid.free()
 
 

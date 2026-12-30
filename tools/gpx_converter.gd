@@ -789,12 +789,10 @@ func _heading(points: PackedVector3Array, i: int, is_loop: bool) -> float:
 func _describe(track: RouteTrack) -> void:
 	var grade := track.max_grade()
 	var climb := track.total_climb()
-	var per_km := 1000.0 * climb / track.length
-	track.category = "Flat" if per_km < 4.0 else ("Rolling" if per_km < 18.0 else "Climbs")
 	if grade > TrackData.MAX_GRADE:
 		report.append("warning: too steep")
-	report.append("track: %.2f km, climb %.0f m, steepest %.1f%%, tab %s" % [
-			track.length / 1000.0, climb, 100.0 * grade, track.category])
+	report.append("track: %.2f km, climb %.0f m, steepest %.1f%%" % [
+			track.length / 1000.0, climb, 100.0 * grade])
 	var road := RoadLine.new(track)
 	var near := 0
 	var worst := 0.0

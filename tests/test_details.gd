@@ -79,7 +79,8 @@ func _test_section(track: TrackData, view: TrackView, section: TrackSection, oth
 				var mesh := Countryside._animal_mesh(breed, pose)
 				return mesh.surface_get_array_index_len(0) <= 30000 and mesh.get_aabb().position.y > -0.05))
 		_check(fields.breeds[kind].size() == fields.placed[kind].size() and is_light, "every %s has a breed" % kind)
-	_check(_nearest(view, roadside.flowers + roadside.stones) > ROAD_EDGE + 0.9
+	# The limit of TrackView.is_free near another part of the road.
+	_check(_nearest(view, roadside.flowers + roadside.stones) > ROAD_EDGE + 0.84
 			and (is_repeated or roadside.flowers.size() > 0.9 * section.share(track.flower_count)),
 			"%d flowers and %d stones off the road" % [roadside.flowers.size(), roadside.stones.size()])
 

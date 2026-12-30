@@ -111,6 +111,10 @@ func _run(arguments: PackedStringArray) -> int:
 	if track == null:
 		print("No track made. " + converter.error)
 		return 1
+	print("  adding trees, flowers and buildings, which can take a few minutes on a long track")
+	var planner := RealmPlanner.new()
+	planner.plan(track, mood)
+	print("  scenery: " + planner.report)
 	var path := "%s/%s.tres" % [folder, track.id]
 	DirAccess.make_dir_recursive_absolute(folder)
 	if ResourceLoader.exists("%s/%s.tres" % [other_folder, track.id]):

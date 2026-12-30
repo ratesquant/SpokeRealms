@@ -134,23 +134,27 @@ script = ExtResource("3")
 title = "Village at dusk"
 from = 0.03
 to = 0.09
-trees = 0.3
+trees = 1.05
+tree_kind = "magnolia"
+tree_colors = PackedStringArray("white", "light_pink", "natural")
 grass = 1.2
 flowers = PackedStringArray("cosmos", "daisy")
 flower_count = 500
 flower_reach = 9.0
 shrubs = PackedStringArray("white", "pink", "green")
-shrub_count = 32
+shrub_count = 43
 
 [sub_resource type="Resource" id="zone_3"]
 script = ExtResource("3")
 title = "Bridge"
 from = 0.09
 to = 0.16
-trees = 0.2
+trees = 0.95
+tree_kind = "crape_myrtle"
+tree_colors = PackedStringArray("purple", "white")
 grass = 1.2
 shrubs = PackedStringArray("purple", "green")
-shrub_count = 60
+shrub_count = 81
 flowers = PackedStringArray("daisy")
 flower_count = 500
 
@@ -175,7 +179,7 @@ trees = 0.6
 fireflies = 0.5
 grass = 1.2
 shrubs = PackedStringArray("pink")
-shrub_count = 150
+shrub_count = 203
 flowers = PackedStringArray("daisy")
 flower_count = 500
 
@@ -190,7 +194,7 @@ flowers = PackedStringArray("cornflower")
 flower_count = 1900
 flower_reach = 14.0
 shrubs = PackedStringArray("white")
-shrub_count = 20
+shrub_count = 27
 
 [sub_resource type="Resource" id="zone_7"]
 script = ExtResource("3")
@@ -201,7 +205,7 @@ trees = 2.0
 fireflies = 1.0
 grass = 1.1
 shrubs = PackedStringArray("green")
-shrub_count = 35
+shrub_count = 47
 
 [sub_resource type="Resource" id="zone_8"]
 script = ExtResource("3")
@@ -222,7 +226,7 @@ to = 0.545
 trees = 0.4
 grass = 1.4
 shrubs = PackedStringArray("white", "purple")
-shrub_count = 45
+shrub_count = 61
 flowers = PackedStringArray("cosmos", "daisy")
 flower_count = 700
 
@@ -255,12 +259,14 @@ script = ExtResource("3")
 title = "Farm"
 from = 0.75
 to = 0.8
-trees = 0.6
+trees = 1.33
+tree_kind = "ginkgo"
+tree_colors = PackedStringArray("natural")
 grass = 1.3
 flowers = PackedStringArray("poppy", "cosmos")
 flower_count = 700
 shrubs = PackedStringArray("white", "green")
-shrub_count = 25
+shrub_count = 34
 
 [sub_resource type="Resource" id="zone_13"]
 script = ExtResource("3")
@@ -280,7 +286,9 @@ script = ExtResource("3")
 title = "Manor"
 from = 0.87
 to = 0.935
-trees = 0.25
+trees = 0.5
+tree_kind = "crape_myrtle"
+tree_colors = PackedStringArray("pink", "white", "purple")
 grass = 1.3
 shrubs = PackedStringArray("pink", "white")
 shrub_count = 55
@@ -304,7 +312,6 @@ steepest_grade = 0.2
 hill_width = 180.0
 id = "climb_mile"
 display_name = "Climb Mile"
-category = "Climbs"
 length = 1609.344
 tree_count = 340
 pine_share = 0.9

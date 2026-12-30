@@ -83,6 +83,11 @@ func _test_track(track: TrackData) -> void:
 	for section in view.sections():
 		hollies += section.scenery.trees.species.count("holly")
 	_check(hollies == track.hollies.size(), "%d hollies in their places" % hollies)
+	for kind: String in ["magnolia", "crape_myrtle", "ginkgo", "holly"]:
+		var count := 0
+		for section in view.sections():
+			count += section.scenery.trees.species.count(kind)
+		_check(count > 0, "%d x %s: every track has some" % [count, kind])
 	_check(beside > 60 * track.length / Units.METERS_PER_MILE, "%d trees within 10 m of the centre line" % beside)
 	_check(lowest > CLEAR_HEIGHT, "lowest branch is %.2f m above the road" % lowest)
 

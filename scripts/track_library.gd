@@ -7,11 +7,14 @@ const FOLDER := "res://tracks"
 ## Tracks made from GPS files. Git ignores this folder, because such files often may not be
 ## passed on. Move a track to FOLDER to include it in the game.
 const LOCAL_FOLDER := "res://tracks/local"
-const CATEGORIES: Array[String] = ["Flat", "Rolling", "Climbs"]
+## A realm is a world with its own look. Meadowvale is the rural countryside.
+const REALMS: Array[String] = ["Meadowvale"]
 
 
+## From the least climbing to the most.
 static func load_all(with_local := true) -> Array[TrackData]:
 	var tracks: Array[TrackData] = []
+	var climbs: Dictionary[TrackData, float] = {}
 	for path in _files(FOLDER) + (_files(LOCAL_FOLDER) if with_local else PackedStringArray()):
 		var track := load(path) as TrackData
 		if track == null:
@@ -19,7 +22,12 @@ static func load_all(with_local := true) -> Array[TrackData]:
 		if track.max_grade() > TrackData.MAX_GRADE + 1e-6:
 			push_error("%s is steeper than the limit, skipping it" % path)
 			continue
+		if track.realm not in REALMS:
+			push_error("%s is in an unknown realm, skipping it" % path)
+			continue
+		climbs[track] = track.total_climb()
 		tracks.append(track)
+	tracks.sort_custom(func(a: TrackData, b: TrackData) -> bool: return climbs[a] < climbs[b])
 	return tracks
 
 
