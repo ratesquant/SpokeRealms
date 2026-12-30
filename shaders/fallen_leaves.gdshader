@@ -5,6 +5,9 @@ render_mode cull_disabled, vertex_lighting, specular_disabled, shadows_disabled;
 uniform sampler2D leaf_map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float visible_to = 45.0;  // m from the camera; leaves shrink before they disappear
 
+uniform vec3 dark = vec3(1.0);     // the picture is multiplied by a color between these
+uniform vec3 light = vec3(1.0);
+
 varying vec3 tint;
 
 void vertex() {
@@ -14,7 +17,7 @@ void vertex() {
 	UV = (UV + vec2(float(picture % 4), float(picture / 4))) / 4.0;
 	NORMAL = vec3(0.0, 1.0, 0.0);
 	float own = fract(sin(dot(foot.xz, vec2(12.9898, 78.233)) + COLOR.r * 50.0) * 43758.5453);
-	tint = mix(vec3(0.95, 0.62, 0.38), vec3(1.7, 1.35, 0.6), own);
+	tint = mix(dark, light, own);
 }
 
 void fragment() {

@@ -38,10 +38,16 @@ func _make(parts: Array[String], halves: Array[Callable], output: String) -> voi
 		for i in 2:
 			picture.blit_rect(_finish(await halves[i].call()), Rect2i(0, 0, SIZE, SIZE), Vector2i(SIZE * i, 0))
 		picture.save_png(output)
+		await _make_more()
 	quit()
 
 
 func _run() -> void:
+	pass
+
+
+## Other pictures from the same scan.
+func _make_more() -> void:
 	pass
 
 

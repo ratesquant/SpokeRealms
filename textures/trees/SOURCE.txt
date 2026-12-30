@@ -20,5 +20,9 @@ magnolia_twigs.png: made by tools/make_magnolia_twigs.gd from the 3D scan "CC0 P
 Magnolia, Magnolia liliiflora", also by ffish.asia / floraZia.com,
 https://sketchfab.com/3d-models/cc0-purple-magnolia-magnolia-liliiflora-914a2c85f0524742871936f1ae1f5a64
 License: CC0 1.0 (free for any use, no credit needed)
-crape_myrtle_bark_*.jpg, magnolia_bark_*.jpg, models/trees/crape_myrtle_*.res and
-magnolia_*.res: made for this game by tools/make_smooth_bark.gd and tools/make_flowering_trees.gd
+ginkgo_twigs.png: made by tools/make_ginkgo_twigs.gd from the 3D scan "CC0 Ginkgo biloba",
+also by ffish.asia / floraZia.com,
+https://sketchfab.com/3d-models/cc0-ginkgo-biloba-f97f1651640e41e781f693bb1a1f7ba2
+License: CC0 1.0 (free for any use, no credit needed)
+crape_myrtle_bark_*.jpg, magnolia_bark_*.jpg, ginkgo_bark_*.jpg, models/trees/crape_myrtle_*.res,
+magnolia_*.res and ginkgo_*.res: made for this game by tools/make_smooth_bark.gd and tools/make_flowering_trees.gd

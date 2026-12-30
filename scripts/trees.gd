@@ -7,7 +7,7 @@ extends Node3D
 ## leafy: grown by make_trees.gd. The others: Poly Haven trees made light by
 ## convert_poly_haven_trees.gd. sizes: smallest and largest, compared with the mesh.
 ## spacing: compared with other trees in a row. leaves: a shader of its own.
-## overhangs: branches reach over the road. fence_gap: m from the trunk without fences.
+## own_leaves: picture of the leaves on the ground below. overhangs: branches reach over the road. fence_gap: m from the trunk without fences.
 const SPECIES: Dictionary[String, Dictionary] = {
 	"leafy": {"shapes": 4, "sizes": Vector2(1.0, 1.25), "twigs": "leafy_twig.png",
 			"brightness": 1.05,
@@ -27,6 +27,9 @@ const SPECIES: Dictionary[String, Dictionary] = {
 	"magnolia": {"shapes": 4, "sizes": Vector2(0.85, 1.2), "twigs": "magnolia_twigs.png",
 			"brightness": 1.0, "leaves": "photo_blossoms", "spacing": 0.7,
 			"bark": "magnolia_bark", "overhangs": false, "fence_gap": 2.0},
+	"ginkgo": {"shapes": 4, "sizes": Vector2(0.85, 1.15), "twigs": "ginkgo_twigs.png",
+			"brightness": 1.0, "leaves": "photo_blossoms", "spacing": 0.75, "own_leaves": "ginkgo",
+			"bark": "ginkgo_bark", "overhangs": false, "fence_gap": 2.2},
 }
 ## Colors of the flowers, for TrackZone.tree_colors.
 const BLOSSOMS: Dictionary[String, Color] = {

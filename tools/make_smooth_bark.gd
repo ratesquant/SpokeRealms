@@ -8,6 +8,7 @@ const SIZE := 512
 const COLORS: Dictionary[String, Array] = {
 	"crape_myrtle": [Color("cdbda6"), Color("9c9385"), Color("a67852")],
 	"magnolia": [Color("a09a92"), Color("77726c"), Color("b5b0a6")],
+	"ginkgo": [Color("8a7f72"), Color("5f564c"), Color("9d9384")],
 }
 
 

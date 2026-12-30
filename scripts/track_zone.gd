@@ -18,7 +18,7 @@ const SHRUBS: Array[String] = ["green", "white", "pink", "purple", "golden", "ru
 ## gaps between them, 2 = all gaps.
 @export_range(0.0, 2.0) var trees := 1.0
 @export var tree_kind := ""  # species along the road, see Trees.SPECIES; empty = as the track
-@export var tree_colors := PackedStringArray()  # of their flowers, see Trees.BLOSSOMS; only for crape_myrtle
+@export var tree_colors := PackedStringArray()  # of their flowers, see Trees.BLOSSOMS; for species with "leaves" there
 @export var grass := 1.0     # amount of grass tufts, 1 = as elsewhere
 @export var flowers := PackedStringArray()  # kinds; empty = the wild flowers of the track
 @export var flower_count := 0
