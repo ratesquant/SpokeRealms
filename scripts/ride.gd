@@ -25,6 +25,7 @@ var settings := GameSettings.new()
 var sensors: BleSensors          # may be null
 var keyboard_power := false      # only for testing, and only without a paired power meter
 var show_fps := false            # only for testing
+var chalk_message := ""          # name of the message on the road, empty for none
 ## Behind the "Loading" text. The ride is drawn, but the bike and the clock do not start.
 var is_covered := false
 ## Filled in when the ride is saved.
@@ -38,6 +39,7 @@ var _saved := false
 var _recorder: RideRecorder
 var _daylight: Daylight
 var _fade: ColorRect           # null on a loop
+var _message: ChalkMessage     # null without one, and after the rider has passed it
 
 @onready var _track_view: TrackView = $Track
 @onready var _bike: PathFollow3D = $Track/Bike
@@ -66,6 +68,10 @@ func _ready() -> void:
 	_best_lap = RideStorage.best_lap(storage.load_rides(track.id))
 	_daylight = Daylight.new(track, $Environment, $Sun)
 	_track_view.build(track, _daylight.fog_color)
+	if chalk_message != "" and _track_view.message_at >= 0.0:
+		_message = ChalkMessage.new()
+		_track_view.add_child(_message)
+		_message.build(track, _track_view, chalk_message)
 	_nature.setup(_track_view, track.evening)
 	$Clouds.setup(track.cloud_amount, $Sun.global_basis.z)
 	if track.evening:
@@ -104,6 +110,9 @@ func _process(delta: float) -> void:
 	_sound.coasting = _power.get_power() < RideStats.ZERO_POWER_THRESHOLD
 	_camera.follow(_rider.global_transform)
 	_track_view.animate(_bike.progress_ratio, _rider.global_position, delta)
+	if _message != null and _message.is_passed(s, _track_view):
+		_message.queue_free()
+		_message = null
 	_nature.follow(_rider.global_transform, _bike.progress_ratio * _track_view.samples, physics.v, delta)
 	var fog := _track_view.fog.thickness(fmod(s, track.length))
 	_daylight.set_fog(fog)

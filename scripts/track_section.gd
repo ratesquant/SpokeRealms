@@ -21,6 +21,7 @@ var countryside: Countryside
 var leaves: AutumnLeaves     # null without falling leaves
 var lamps: StreetLamps
 var birds: Birds
+var marks: RoadMarks
 
 ## The objects in groups, so adding them can be spread over many frames.
 var pieces: Array[Node3D] = []
@@ -65,6 +66,9 @@ func build(track: TrackData, view: TrackView) -> void:
 	birds = Birds.new()
 	add_child(birds)
 	birds.build(track, view, scenery.trees, scenery, self)
+	marks = RoadMarks.new()
+	add_child(marks)
+	marks.build(track, view, self)
 
 
 ## This section's part of an amount for the whole lap.

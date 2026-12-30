@@ -8,6 +8,7 @@ var power_history_s := 600.0     # length of the power graph; no menu for it yet
 var effects_volume := GameSound.NORMAL  # one of GameSound.CHOICES
 var music_volume := GameSound.NORMAL
 var next_tip := 0                # number of the tip on the next loading screen; not in the menu
+var next_message := 0            # number of the chalk message of the next ride; not in the menu
 
 var _path: String
 
@@ -25,6 +26,9 @@ func _init(path: String = "user://settings.json") -> void:
 	var tip: Variant = saved.get("next_tip")
 	if tip is float:
 		next_tip = maxi(int(tip), 0)
+	var message: Variant = saved.get("next_message")
+	if message is float:
+		next_message = maxi(int(message), 0)
 
 
 func save() -> void:
@@ -35,6 +39,7 @@ func save() -> void:
 		"effects_volume": effects_volume,
 		"music_volume": music_volume,
 		"next_tip": next_tip,
+		"next_message": next_message,
 	})
 	if error != OK:
 		push_error("Could not save settings: %s" % error_string(error))

@@ -101,6 +101,7 @@ func start_ride(track: TrackData) -> void:
 	ride.keyboard_power = debug_mode
 	ride.show_fps = debug_mode
 	ride.is_covered = true
+	ride.chalk_message = ChalkMessage.next(settings, track)
 	ride.clock_started.connect(_music.play_riding.bind(track.music))
 	ride.ride_ended.connect(_after_ride.bind(ride))
 	_switch_to(ride)

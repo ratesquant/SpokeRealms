@@ -23,6 +23,8 @@ var samples := 0             # points along the lap
 var road: RoadLine
 var terrain: Terrain
 var fog: RoadFog
+var balloons: Balloons
+var message_at := -1.0       # sample where a chalk message can be, -1 without a free place
 
 var _bridge_sample := -1     # -1 without a bridge
 var _track: TrackData
@@ -59,6 +61,7 @@ func build(track: TrackData, fog_color := Daylight.DAY_FOG, everywhere := false)
 		_fireflies = Fireflies.new()
 		_fireflies.build()
 		add_child(_fireflies)
+	message_at = ChalkMessage.find_place(track, self)
 	_loader = SectionLoader.new(track, self, everywhere)
 	if junctions >= 0:
 		WorkerThreadPool.wait_for_group_task_completion(junctions)
@@ -66,6 +69,9 @@ func build(track: TrackData, fog_color := Daylight.DAY_FOG, everywhere := false)
 	fog = RoadFog.new()
 	add_child(fog)
 	fog.build(track, self, fog_color)
+	balloons = Balloons.new()
+	add_child(balloons)
+	balloons.build(track, self)
 
 
 ## Moves everything that reacts to the rider. share: part of the lap, 0 to 1.
