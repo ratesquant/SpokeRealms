@@ -340,7 +340,6 @@ house_count = 7
 roadside_house_count = 0
 falling_leaves = 0.15
 flower_count = 3500
-power_line = true
 hay_bale_count = 22
 sheep_count = 18
 cow_count = 14

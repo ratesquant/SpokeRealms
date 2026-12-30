@@ -41,7 +41,6 @@ const SAMPLES := 2000
 @export var fog_banks := 0  # stretches of light fog
 @export var flower_count := 0
 @export var roadside_stone_count := 500
-@export var power_line := false
 @export var hay_bale_count := 0
 @export var sheep_count := 0
 @export var cow_count := 0

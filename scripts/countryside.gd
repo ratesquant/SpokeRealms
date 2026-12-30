@@ -1,12 +1,7 @@
 class_name Countryside
 extends Node3D
-## Things in the fields beside the road: a power line, hay bales, sheep and cows.
+## Things in the fields beside the road: hay bales, sheep and cows.
 
-const POLE_STEP := 38.0      # m
-const POLE_OFFSET := 9.5     # m from the centre line
-const POLE_HEIGHT := 7.4     # m
-const LONGEST_SPAN := 80.0   # m
-const WIRES: Array[Vector3] = [Vector3(-0.85, 7.05, 0), Vector3(0.0, 7.5, 0), Vector3(0.85, 7.05, 0)]
 const HAY := Color(2.7, 2.05, 1.05)
 ## Nearest and furthest from the centre line (m), and the smallest space between two.
 const HERDS: Dictionary[String, Vector3] = {
@@ -26,7 +21,7 @@ const COAT_TINT := Color(0.86, 0.84, 0.80)
 static var _animals: Dictionary[String, Mesh] = {}
 
 ## Everything placed, by kind, for the tests.
-var placed: Dictionary[String, Array] = {"pole": [], "bale": [], "sheep": [], "cow": []}
+var placed: Dictionary[String, Array] = {"bale": [], "sheep": [], "cow": []}
 ## The breed of each animal, in the same order as in `placed`.
 var breeds: Dictionary[String, Array] = {"sheep": [], "cow": []}
 
@@ -38,8 +33,6 @@ func build(track: TrackData, view: TrackView, trees: Trees, scenery: Scenery,
 		part: TrackSection) -> void:
 	_random.seed = hash(track.id + " countryside" + part.key)
 	_part = part
-	if track.power_line:
-		_add_power_line(track, view, trees, scenery)
 	_place_groups(track, "bale", part.share(track.hay_bale_count), view, trees, scenery)
 	_place_groups(track, "sheep", part.share(track.sheep_count), view, trees, scenery)
 	_place_groups(track, "cow", part.share(track.cow_count), view, trees, scenery)
@@ -113,61 +106,3 @@ func _place_groups(track: TrackData, kind: String, count: int, view: TrackView, 
 				breeds[kind].append(BULL if is_bull else BREEDS[kind][herds % BREEDS[kind].size()])
 		if placed[kind].size() > before:
 			herds += 1
-
-
-func _add_power_line(track: TrackData, view: TrackView, trees: Trees, scenery: Scenery) -> void:
-	var wires := SurfaceTool.new()
-	wires.begin(Mesh.PRIMITIVE_LINES)
-	var previous: Variant = null
-	var is_first := _part.number == 0
-	var is_last := _part.number == _part.count - 1
-	var s := 20.0 if is_first else _part.from_s
-	# The wires go on to the first pole of the next section.
-	var end := _part.to_s - 15.0 if is_last else _part.to_s + 0.01
-	while s < end:
-		var sample := s / track.length * view.samples
-		var is_border := not is_last and s >= _part.to_s - 0.01
-		s = _part.to_s if not is_last and not is_border and s + 1.4 * POLE_STEP > _part.to_s else s + POLE_STEP
-		var foot := view.surface_at(sample, POLE_OFFSET)
-		if view.road_distance(foot) < 8.5 or scenery.is_near_house(foot) or (trees != null and trees.nearest_trunk(foot) < 2.0) \
-				or view.distance_to_bridge(sample) < 5.0:
-			s = minf(s, sample * track.length / view.samples + 0.25 * POLE_STEP)  # try a little further on
-			continue
-		var pole := Transform3D(view.facing(sample), foot)
-		if not is_border:
-			placed["pole"].append(pole)
-		if previous != null and previous.origin.distance_to(foot) < LONGEST_SPAN:
-			var is_free := true  # wires must not cross a house
-			for share: float in [0.2, 0.4, 0.6, 0.8]:
-				var under: Vector3 = previous.origin.lerp(foot, share)
-				is_free = is_free and not scenery.is_near_house(under) and view.road_distance(under) > 6.0
-			if is_free:
-				_hang_wires(wires, previous, pole)
-		previous = pole
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.05, 0.05, 0.055)
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	wires.set_material(material)
-	var lines := MeshInstance3D.new()
-	lines.mesh = wires.commit()
-	lines.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(lines)
-	var pole_mesh := PropMesh.new(1.6) \
-			.post(Vector3(0, -0.8, 0), Vector3(0, POLE_HEIGHT, 0), 0.15, 0.10, 9, 0.8) \
-			.box(Vector3(2.0, 0.12, 0.1), Vector3(0, 6.85, -0.12), 0.75) \
-			.post(Vector3(-0.85, 6.88, -0.12), Vector3(-0.85, 7.07, -0.12), 0.05, 0.035, 6, 2.0) \
-			.post(Vector3(0.85, 6.88, -0.12), Vector3(0.85, 7.07, -0.12), 0.05, 0.035, 6, 2.0) \
-			.commit("wood", Color(1.0, 0.92, 0.82))
-	_show("pole", pole_mesh)
-
-
-func _hang_wires(wires: SurfaceTool, from: Transform3D, to: Transform3D) -> void:
-	const PIECES := 8
-	for wire in WIRES:
-		var a := from * wire
-		var b := to * wire
-		var sag := 0.018 * a.distance_to(b)
-		for i in PIECES:
-			for share: float in [float(i) / PIECES, float(i + 1) / PIECES]:
-				wires.add_vertex(a.lerp(b, share) - Vector3(0, sag * 4.0 * share * (1.0 - share), 0))
-

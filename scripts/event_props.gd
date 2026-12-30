@@ -10,6 +10,8 @@ const FLAG_HEIGHT := 3.6
 const WHITE := Color("eceae2")
 const TENT_COLORS: Array[Color] = [Color("0f8b8d"), Color("f07d2e"), WHITE]
 const FLAG_COLORS: Array[Color] = [Color("0f8b8d"), Color("f2c14e"), Color("f07d2e")]
+const PENNANT_COLORS: Array[Color] = [Color("e8333f"), Color("f2c14e"), Color("0f8b8d"), Color("f07d2e"), Color("8a3fc4"),
+		Color("3fa34d"), Color("2f7fd6")]
 const METAL := Color("a9adb0")
 const WOOD := Color("8a6a45")
 
@@ -71,6 +73,37 @@ static func flag(number: int) -> ArrayMesh:
 		var row_color := stripe if i in [1, 5] else color
 		_sheet(st, [Vector3(0, low, 0), Vector3(_flag_width(low), low, 0), Vector3(_flag_width(high), high, 0),
 				Vector3(0, high, 0)], row_color, true)
+	st.set_material(cloth())
+	st.commit(mesh)
+	return mesh
+
+
+## A string of small pennants across the road between two poles, in many colors.
+static func garland(width: float, height: float) -> ArrayMesh:
+	const PENNANTS := 22
+	const SAG := 0.55  # m
+	var shape := LowPoly.new()
+	for side: float in [-1.0, 1.0]:
+		shape.add_cone(0.045, 0.035, height + 0.5, Vector3(side * width / 2.0, -0.4, 0), WHITE, 8)
+		shape.add_ball(0.08, Vector3(side * width / 2.0, height + 0.13, 0), FLAG_COLORS[1])
+	var string: Array[Vector3] = []
+	for i in PENNANTS + 1:
+		var across := 2.0 * i / PENNANTS - 1.0
+		string.append(Vector3(across * width / 2.0, height - SAG * (1.0 - across * across), 0))
+	for i in PENNANTS:
+		shape.add_bar(string[i], string[i + 1], 0.012, WHITE)
+	var mesh := shape.commit()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in PENNANTS:
+		var a := string[i].lerp(string[i + 1], 0.08)
+		var b := string[i].lerp(string[i + 1], 0.92)
+		var points: Array[Vector3] = [a, b, (a + b) / 2.0 + Vector3(0, -0.42, 0)]
+		var normal := (points[2] - points[0]).cross(points[1] - points[0]).normalized()
+		for k in 3:
+			st.set_color(Color(PENNANT_COLORS[i % PENNANT_COLORS.size()].srgb_to_linear(), 1.0 if k == 2 else 0.0))
+			st.set_normal(normal)
+			st.add_vertex(points[k])
 	st.set_material(cloth())
 	st.commit(mesh)
 	return mesh

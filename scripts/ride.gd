@@ -41,6 +41,7 @@ var _daylight: Daylight
 var _fade: ColorRect           # null on a loop
 var _message: ChalkMessage     # null without one, and after the rider has passed it
 var _drawings: ChalkDrawings
+var _finish: FinishShow
 
 @onready var _track_view: TrackView = $Track
 @onready var _bike: PathFollow3D = $Track/Bike
@@ -76,6 +77,9 @@ func _ready() -> void:
 	_drawings = ChalkDrawings.new()
 	_track_view.add_child(_drawings)
 	_drawings.build(track, _track_view, settings.next_drawing)
+	_finish = FinishShow.new()
+	_track_view.add_child(_finish)
+	_finish.build(track, _track_view)
 	_nature.setup(_track_view, track.evening)
 	$Clouds.setup(track.cloud_amount, $Sun.global_basis.z)
 	if track.evening:
@@ -118,6 +122,7 @@ func _process(delta: float) -> void:
 		_message.queue_free()
 		_message = null
 	_drawings.follow(s)
+	_finish.follow(s, delta)
 	_nature.follow(_rider.global_transform, _bike.progress_ratio * _track_view.samples, physics.v, delta)
 	var fog := _track_view.fog.thickness(fmod(s, track.length))
 	_daylight.set_fog(fog)

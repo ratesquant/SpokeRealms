@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless test: lamps, power line, hay, sheep, flowers, stones, leaves, birds and fog
+## Headless test: lamps, hay, sheep, flowers, stones, leaves, birds and fog
 ## stay in their places.
 ## godot --headless --path <project> --script res://tests/test_details.gd
 
@@ -72,8 +72,7 @@ func _test_section(track: TrackData, view: TrackView, section: TrackSection, oth
 				"%d x %s in the fields, not at a house" % [places.size(), kind])
 	_check(is_repeated or fields.placed["bale"].size() >= section.share(track.hay_bale_count)
 			and fields.placed["sheep"].size() >= section.share(track.sheep_count)
-			and fields.placed["cow"].size() >= section.share(track.cow_count)
-			and (not track.power_line or fields.placed["pole"].size() > 25 / section.count), "the fields are full")
+			and fields.placed["cow"].size() >= section.share(track.cow_count), "the fields are full")
 	for kind: String in fields.breeds:
 		var is_light: bool = fields.breeds[kind].all(func(breed: String) -> bool:
 			return ["standing", "grazing"].all(func(pose: String) -> bool:
