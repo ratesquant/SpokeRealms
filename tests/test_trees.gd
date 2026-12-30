@@ -79,6 +79,10 @@ func _test_track(track: TrackData) -> void:
 	for zone in track.zones:
 		for color in zone.tree_colors:
 			_check(color in Trees.BLOSSOMS and Trees.SPECIES[zone.tree_kind].has("leaves"), "%s: trees can be %s" % [zone.title, color])
+	var hollies := 0
+	for section in view.sections():
+		hollies += section.scenery.trees.species.count("holly")
+	_check(hollies == track.hollies.size(), "%d hollies in their places" % hollies)
 	_check(beside > 60 * track.length / Units.METERS_PER_MILE, "%d trees within 10 m of the centre line" % beside)
 	_check(lowest > CLEAR_HEIGHT, "lowest branch is %.2f m above the road" % lowest)
 

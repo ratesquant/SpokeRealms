@@ -20,7 +20,7 @@ const SPECIES: Dictionary[String, Dictionary] = {
 			"bark": "broad_bark", "overhangs": true, "fence_gap": 2.6},
 	"fir": {"shapes": 3, "sizes": Vector2(0.8, 1.25), "twigs": "fir_twigs.png",
 			"brightness": 1.5,
-			"bark": "fir_bark", "overhangs": false, "fence_gap": 4.5},
+			"bark": "fir_bark", "overhangs": false, "fence_gap": 4.5, "evergreen": true},
 	"crape_myrtle": {"shapes": 4, "sizes": Vector2(0.85, 1.15), "twigs": "crape_myrtle_twigs.png",
 			"brightness": 1.0, "leaves": "blossom_leaves", "spacing": 0.55,
 			"bark": "crape_myrtle_bark", "overhangs": false, "fence_gap": 2.0},
@@ -30,6 +30,9 @@ const SPECIES: Dictionary[String, Dictionary] = {
 	"ginkgo": {"shapes": 4, "sizes": Vector2(0.85, 1.15), "twigs": "ginkgo_twigs.png",
 			"brightness": 1.0, "leaves": "photo_blossoms", "spacing": 0.75, "own_leaves": "ginkgo",
 			"bark": "ginkgo_bark", "overhangs": false, "fence_gap": 2.2},
+	"holly": {"shapes": 4, "sizes": Vector2(0.75, 1.15), "twigs": "holly_twigs.png",
+			"brightness": 1.0, "leaves": "photo_blossoms", "evergreen": true,
+			"bark": "magnolia_bark", "overhangs": false, "fence_gap": 2.4},
 }
 ## Colors of the flowers, for TrackZone.tree_colors.
 const BLOSSOMS: Dictionary[String, Color] = {
@@ -48,6 +51,8 @@ const SWITCH_MARGIN := 2.0   # m, avoids switching back and forth
 const FROM_ROAD := 1.9       # m from the asphalt to the nearest trunk
 const DEPTH := 1.6           # m, trunks are not in one straight line
 const START_CLEARANCE := 14.0 # m around the start line, for the marker
+
+const HOLLY_SPACE := 3.0     # m to the nearest other trunk
 
 const CLEAR_HEIGHT := 3.4    # m above the road without branches; the camera is at 2.6 m
 const LANE := TrackView.ROAD_HALF_WIDTH + 0.1
@@ -89,6 +94,27 @@ func build(track: TrackData, view: TrackView, leafy: Array, pines: Array,
 		_plant(track.roadside_tree, at.origin, 0.75 * at.basis.get_scale().x)
 	for at: Transform3D in pines:
 		_plant("fir", at.origin, 0.75 * at.basis.get_scale().x)
+	_plant_hollies(track)
+
+
+## Last and with random numbers of their own, so they never move another tree.
+func _plant_hollies(track: TrackData) -> void:
+	_random.seed = hash(track.id + " hollies" + _part.key)
+	var sizes: Vector2 = SPECIES["holly"]["sizes"]
+	for share in track.hollies:
+		var s := absf(share) * track.length
+		if s < _part.from_s or s >= _part.to_s:
+			continue
+		var sample := s / track.length * _view.samples
+		if _view.distance_to_bridge(sample) < TrackView.BRIDGE_SPACE:
+			continue
+		var size := _random.randf_range(sizes.x, sizes.y)
+		for i in 16:
+			var offset := signf(share) * (TrackView.ROAD_HALF_WIDTH + FROM_ROAD + 0.6 + 0.4 * i)
+			var at := _view.ground_at(sample, offset)
+			if _view.is_free(sample, offset) and nearest_trunk(at) > HOLLY_SPACE and not _scenery.is_near_house(at):
+				_plant("holly", at, size, BLOSSOMS["natural"])
+				break
 
 
 ## Trunks within PlaceGrid.CELL metres, and some a little further away.

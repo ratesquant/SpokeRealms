@@ -1,11 +1,12 @@
 extends SceneTree
-## Grows the crape myrtles, magnolias and ginkgos and saves their meshes in models/trees/. Only needed
+## Grows the crape myrtles, magnolias, ginkgos and hollies and saves their meshes in models/trees/. Only needed
 ## after changing a grower. godot --headless --path <project> --script res://tools/make_flowering_trees.gd
 
 const GROWERS: Dictionary[String, GDScript] = {
 	"crape_myrtle": preload("res://tools/crape_myrtle_grower.gd"),
 	"magnolia": preload("res://tools/magnolia_grower.gd"),
 	"ginkgo": preload("res://tools/ginkgo_grower.gd"),
+	"holly": preload("res://tools/holly_grower.gd"),
 }
 const SHAPES := 4
 

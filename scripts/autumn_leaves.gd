@@ -26,7 +26,7 @@ func build(track: TrackData, view: TrackView, trees: Trees, part: TrackSection) 
 	var carpets: Dictionary[String, Array] = {}  # the same, by picture of their own leaves
 	for i in trees.placed.size():
 		var place := view.along_road(trees.placed[i].origin)
-		if absf(place.y) > 13.0 or trees.species[i] == "fir":
+		if absf(place.y) > 13.0 or Trees.SPECIES[trees.species[i]].has("evergreen"):
 			continue
 		var own: String = Trees.SPECIES[trees.species[i]].get("own_leaves", "")
 		if own != "":

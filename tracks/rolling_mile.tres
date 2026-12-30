@@ -314,6 +314,7 @@ length = 1609.344
 road_texture = "asphalt_031"
 cloud_amount = 0.4
 roadside_tree_spacing = 12.0
+hollies = PackedFloat32Array(0.05, -0.12, -0.27, 0.34, -0.45, -0.58, -0.8, 0.9)
 roadside_tree = "island"
 hill_height = 18.0
 bridge_at = 0.75

@@ -30,6 +30,7 @@ const SAMPLES := 2000
 @export_enum("leafy", "island", "broad", "fir") var roadside_tree := "leafy"
 @export var roadside_tree_spacing := 0.0  # m between realistic trees by the road, 0 = none
 @export var realistic_pines := false  # firs instead of low-poly pines; needs roadside trees
+@export var hollies := PackedFloat32Array()  # a holly at each share of the lap, negative = left side; needs roadside trees
 @export var tree_count := 260
 @export_range(0.0, 1.0) var pine_share := 0.5  # the rest are leafy trees
 @export var rock_count := 60

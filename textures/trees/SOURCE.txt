@@ -24,5 +24,9 @@ ginkgo_twigs.png: made by tools/make_ginkgo_twigs.gd from the 3D scan "CC0 Ginkg
 also by ffish.asia / floraZia.com,
 https://sketchfab.com/3d-models/cc0-ginkgo-biloba-f97f1651640e41e781f693bb1a1f7ba2
 License: CC0 1.0 (free for any use, no credit needed)
+holly_twigs.png: made by tools/make_holly_twigs.gd from the 3D scan "CC0 Mochi Tree, Ilex integra",
+also by ffish.asia / floraZia.com,
+https://sketchfab.com/3d-models/cc0-mochi-tree-ilex-integra-966ec9c7b7a746c880cd9e37097cac4f
+License: CC0 1.0 (free for any use, no credit needed)
 crape_myrtle_bark_*.jpg, magnolia_bark_*.jpg, ginkgo_bark_*.jpg, models/trees/crape_myrtle_*.res,
-magnolia_*.res and ginkgo_*.res: made for this game by tools/make_smooth_bark.gd and tools/make_flowering_trees.gd
+magnolia_*.res, ginkgo_*.res and holly_*.res: made for this game by tools/make_smooth_bark.gd and tools/make_flowering_trees.gd

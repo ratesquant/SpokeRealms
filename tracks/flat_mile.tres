@@ -338,6 +338,7 @@ cloud_amount = 0.25
 hill_height = 14.0
 bridge_at = 0.4
 roadside_tree_spacing = 16.0
+hollies = PackedFloat32Array(0.08, -0.125, 0.19, -0.428, 0.61, -0.72, 0.83, -0.935)
 roadside_tree = "broad"
 realistic_pines = true
 house_count = 7

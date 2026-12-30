@@ -2,7 +2,10 @@ extends "res://tools/tree_grower.gd"
 ## Grows a ginkgo in autumn: one straight trunk, a tall and rather narrow crown, and branches
 ## that rise at a steep angle. Both halves of its picture are a branch full of golden leaves.
 
-const SPARE := 0.2           # share of the branches without leaves
+var spare := 0.2             # share of the branches without leaves
+var trunk_share := 0.45      # how far the trunk goes up in the upper half of the crown
+var widest := 1.12           # shape of the crown
+var narrowest := 0.62
 
 
 func _init() -> void:
@@ -31,7 +34,7 @@ func _add_trunk() -> void:
 	var at := Vector3(0.0, -0.5, 0.0)
 	var last := _add_node(at, -1)
 	var lean := Vector3(_random.randf_range(-0.05, 0.05), 1.0, _random.randf_range(-0.05, 0.05))
-	while at.y < crown_center.y + 0.45 * crown_radius.y:
+	while at.y < crown_center.y + trunk_share * crown_radius.y:
 		lean += Vector3(_random.randf_range(-0.05, 0.05), 0.0, _random.randf_range(-0.05, 0.05))
 		at += lean.normalized() * step
 		last = _add_node(at, last)
@@ -42,7 +45,7 @@ func _scatter_points() -> PackedVector3Array:
 	var points := super()
 	for i in points.size():
 		var height := (points[i].y - crown_center.y) / crown_radius.y
-		var width := lerpf(1.12, 0.62, smoothstep(-0.5, 1.0, height))
+		var width := lerpf(widest, narrowest, smoothstep(-0.5, 1.0, height))
 		points[i].x = crown_center.x + (points[i].x - crown_center.x) * width
 		points[i].z = crown_center.z + (points[i].z - crown_center.z) * width
 	return points
@@ -50,7 +53,7 @@ func _scatter_points() -> PackedVector3Array:
 
 func _place_twigs() -> void:
 	super()
-	_twigs = _twigs.slice(int(SPARE * _twigs.size()))
+	_twigs = _twigs.slice(int(spare * _twigs.size()))
 	for i in _twigs.size():
 		var twig := _twigs[i]
 		twig["half"] = i % 2
