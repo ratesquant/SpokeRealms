@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://rvvdna5autre"
-path.bptc="res://.godot/imported/chalk_breathe_smile_pedal.png-834819096ef774787f930383bd81c3a6.bptc.ctex"
+uid="uid://6mit7faj7208"
+path.bptc="res://.godot/imported/keep_spinning.png-9d598a87d2ff56b6285e35fa5dd03273.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://textures/road_marks/chalk_breathe_smile_pedal.png"
-dest_files=["res://.godot/imported/chalk_breathe_smile_pedal.png-834819096ef774787f930383bd81c3a6.bptc.ctex"]
+source_file="res://textures/chalk/keep_spinning.png"
+dest_files=["res://.godot/imported/keep_spinning.png-9d598a87d2ff56b6285e35fa5dd03273.bptc.ctex"]
 
 [params]
 

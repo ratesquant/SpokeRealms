@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://sa2t515fpna6"
-path.bptc="res://.godot/imported/chalk_almost_there.png-06244126209b791f1bd490e3923b94e9.bptc.ctex"
+uid="uid://fr1g1re3btne"
+path.bptc="res://.godot/imported/you_can_do_it.png-83cacc46cdb638cbf1289b237770517a.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://textures/road_marks/chalk_almost_there.png"
-dest_files=["res://.godot/imported/chalk_almost_there.png-06244126209b791f1bd490e3923b94e9.bptc.ctex"]
+source_file="res://textures/chalk/you_can_do_it.png"
+dest_files=["res://.godot/imported/you_can_do_it.png-83cacc46cdb638cbf1289b237770517a.bptc.ctex"]
 
 [params]
 

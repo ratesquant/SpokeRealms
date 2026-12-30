@@ -6,7 +6,6 @@ extends MeshInstance3D
 
 const WIDTH := 5.0           # m
 const STRETCH := 1.35        # letters are longer than in the picture, to be read at a flat angle
-const FOLDER := "res://textures/road_marks"
 const LEAST_CLIMB := 5.0     # m; on flatter tracks only messages that need no climb are used
 const NEAR_TOP := 20.0       # m of height below the top, at most
 const NEAR_TOP_SHARE := 0.15 # of the climb
@@ -70,31 +69,16 @@ static func climb_of(track: TrackData) -> Dictionary:
 ## The sample where a message begins, or -1 if there is no free piece of road nearby.
 static func find_place(track: TrackData, view: TrackView) -> float:
 	var wanted := roundi(float(climb_of(track)["share"]) * view.samples)
-	for step in int(400.0 / view.sample_length()):
-		for side: int in [-1, 1]:
-			if RoadMarks.is_place(track, view, wanted + side * step, 12.0):
-				return wanted + side * step
-	return -1.0
+	return RoadChalk.nearest_place(track, view, wanted, 12.0, 400.0)
 
 
 func build(track: TrackData, view: TrackView, name_of_message: String) -> void:
-	var texture: Texture2D = load("%s/chalk_%s.png" % [FOLDER, name_of_message])
+	var texture: Texture2D = load("%s/%s.png" % [RoadChalk.FOLDER, name_of_message])
 	sample = view.message_at
 	length = STRETCH * WIDTH * texture.get_height() / texture.get_width()
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	RoadMarks.lay(st, view, sample, 0.0, Vector2(WIDTH, length), Rect2(0, 0, 1, 1))
-	mesh = st.commit()
+	mesh = RoadChalk.lay(view, sample, 0.0, Vector2(WIDTH, length))
+	material_override = RoadChalk.material(track, texture)
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var look: Dictionary = RoadSurface.TEXTURES[track.road_texture]
-	var material := ShaderMaterial.new()
-	material.shader = preload("res://shaders/chalk.gdshader")
-	material.render_priority = -1
-	material.set_shader_parameter("drawing", texture)
-	material.set_shader_parameter("road_map", load("%s/%s/color.jpg" % [RoadSurface.FOLDER, track.road_texture]))
-	material.set_shader_parameter("tile_size", look["tile_size"])
-	material.set_shader_parameter("road_average", look["average"] / look["brightness"])
-	material_override = material
 
 
 ## True when the rider, `distance` m after the start of the ride, has passed it.

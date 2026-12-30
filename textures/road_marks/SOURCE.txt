@@ -1,7 +1,0 @@
-Repair patch: AsphaltDamage001 from ambientCG, 2K JPG
-https://ambientcg.com/view?id=AsphaltDamage001
-Worn spots: AsphaltDamageSet001 from ambientCG, 2K JPG
-https://ambientcg.com/view?id=AsphaltDamageSet001
-Newer patch: Asphalt Pit Lane from Poly Haven, see textures/road/asphalt_pit_lane
-License: CC0 1.0 (free for any use, no credit needed)
-Stains and tire marks are made by tools/make_road_marks.gd, the chalk drawings by tools/make_chalk.gd.

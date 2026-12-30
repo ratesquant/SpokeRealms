@@ -1,0 +1,2 @@
+All chalk pictures are our own, drawn in code:
+drawings.png by tools/make_chalk_drawings.gd, the messages by tools/make_chalk.gd.

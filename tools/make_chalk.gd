@@ -1,5 +1,5 @@
 extends SceneTree
-## Draws the chalk messages of ChalkMessage: textures/road_marks/chalk_<name>.png. The letters are
+## Draws the chalk messages of ChalkMessage: textures/chalk/<name>.png. The letters are
 ## lines of our own, not a font. They are tall, because the rider sees the road at a flat angle.
 ## godot --headless --path <project> --script res://tools/make_chalk.gd
 
@@ -64,7 +64,7 @@ func _initialize() -> void:
 		if image.load_svg_from_string(svg + "</svg>") != OK:
 			push_error("Cannot draw " + message["name"])
 		_wear(image)
-		image.save_png("res://textures/road_marks/chalk_%s.png" % message["name"])
+		image.save_png("res://textures/chalk/%s.png" % message["name"])
 	quit()
 
 

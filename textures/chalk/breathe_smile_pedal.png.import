@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d3ay1ojcxoqtv"
-path.bptc="res://.godot/imported/marks.png-127d8cacc5ea9c469916deafe6bf7383.bptc.ctex"
+uid="uid://rvvdna5autre"
+path.bptc="res://.godot/imported/breathe_smile_pedal.png-520334d9b770fc91c76cf79a5e3f96ee.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://textures/road_marks/marks.png"
-dest_files=["res://.godot/imported/marks.png-127d8cacc5ea9c469916deafe6bf7383.bptc.ctex"]
+source_file="res://textures/chalk/breathe_smile_pedal.png"
+dest_files=["res://.godot/imported/breathe_smile_pedal.png-520334d9b770fc91c76cf79a5e3f96ee.bptc.ctex"]
 
 [params]
 

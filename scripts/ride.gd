@@ -40,6 +40,7 @@ var _recorder: RideRecorder
 var _daylight: Daylight
 var _fade: ColorRect           # null on a loop
 var _message: ChalkMessage     # null without one, and after the rider has passed it
+var _drawings: ChalkDrawings
 
 @onready var _track_view: TrackView = $Track
 @onready var _bike: PathFollow3D = $Track/Bike
@@ -72,6 +73,9 @@ func _ready() -> void:
 		_message = ChalkMessage.new()
 		_track_view.add_child(_message)
 		_message.build(track, _track_view, chalk_message)
+	_drawings = ChalkDrawings.new()
+	_track_view.add_child(_drawings)
+	_drawings.build(track, _track_view, settings.next_drawing)
 	_nature.setup(_track_view, track.evening)
 	$Clouds.setup(track.cloud_amount, $Sun.global_basis.z)
 	if track.evening:
@@ -113,6 +117,7 @@ func _process(delta: float) -> void:
 	if _message != null and _message.is_passed(s, _track_view):
 		_message.queue_free()
 		_message = null
+	_drawings.follow(s)
 	_nature.follow(_rider.global_transform, _bike.progress_ratio * _track_view.samples, physics.v, delta)
 	var fog := _track_view.fog.thickness(fmod(s, track.length))
 	_daylight.set_fog(fog)
@@ -211,6 +216,8 @@ func _save_ride() -> void:
 	if _saved or stats.distance <= 0.0:
 		return
 	_saved = true
+	settings.next_drawing = _drawings.next()
+	settings.save()
 	_recorder.finish()
 	power_curve = PowerCurve.from_powers(_recorder.powers)
 	var source := PowerCurve.METER if _power is SensorPowerSource else PowerCurve.KEYBOARD

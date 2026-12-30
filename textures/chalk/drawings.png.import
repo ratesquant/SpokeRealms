@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://6mit7faj7208"
-path.bptc="res://.godot/imported/chalk_keep_spinning.png-a6bc2eb0a0ac4ab499da3f34350355a8.bptc.ctex"
+uid="uid://c5jpe1ycqqeus"
+path.bptc="res://.godot/imported/drawings.png-bffbaf3e4f1c792fc238c85c719f29f9.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://textures/road_marks/chalk_keep_spinning.png"
-dest_files=["res://.godot/imported/chalk_keep_spinning.png-a6bc2eb0a0ac4ab499da3f34350355a8.bptc.ctex"]
+source_file="res://textures/chalk/drawings.png"
+dest_files=["res://.godot/imported/drawings.png-bffbaf3e4f1c792fc238c85c719f29f9.bptc.ctex"]
 
 [params]
 

@@ -9,6 +9,7 @@ var effects_volume := GameSound.NORMAL  # one of GameSound.CHOICES
 var music_volume := GameSound.NORMAL
 var next_tip := 0                # number of the tip on the next loading screen; not in the menu
 var next_message := 0            # number of the chalk message of the next ride; not in the menu
+var next_drawing := 0            # number of the next small chalk drawing; not in the menu
 
 var _path: String
 
@@ -29,6 +30,9 @@ func _init(path: String = "user://settings.json") -> void:
 	var message: Variant = saved.get("next_message")
 	if message is float:
 		next_message = maxi(int(message), 0)
+	var drawing: Variant = saved.get("next_drawing")
+	if drawing is float:
+		next_drawing = maxi(int(drawing), 0)
 
 
 func save() -> void:
@@ -40,6 +44,7 @@ func save() -> void:
 		"music_volume": music_volume,
 		"next_tip": next_tip,
 		"next_message": next_message,
+		"next_drawing": next_drawing,
 	})
 	if error != OK:
 		push_error("Could not save settings: %s" % error_string(error))

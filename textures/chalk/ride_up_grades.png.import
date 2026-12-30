@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cn2gfhjekat8j"
-path.bptc="res://.godot/imported/marks_normal.png-8ae0e81b8fe8227a7a7a5e9cddba9b63.bptc.ctex"
+uid="uid://b3chxhqyegtb7"
+path.bptc="res://.godot/imported/ride_up_grades.png-c7ab50b0f280d99c07ecff1419486018.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://textures/road_marks/marks_normal.png"
-dest_files=["res://.godot/imported/marks_normal.png-8ae0e81b8fe8227a7a7a5e9cddba9b63.bptc.ctex"]
+source_file="res://textures/chalk/ride_up_grades.png"
+dest_files=["res://.godot/imported/ride_up_grades.png-c7ab50b0f280d99c07ecff1419486018.bptc.ctex"]
 
 [params]
 

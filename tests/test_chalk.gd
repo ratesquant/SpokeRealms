@@ -1,10 +1,11 @@
 extends SceneTree
-## Headless test: marks on the asphalt lie flat inside the lanes, the chalk message is near the
-## end of the climb and is seen once per ride, and balloons fly away from the road.
-## godot --headless --path <project> --script res://tests/test_road_marks.gd
+## Headless test: small chalk drawings lie flat inside a lane, about two per mile, and take turns;
+## the chalk message is near the end of the climb and is seen once per ride; balloons fly away
+## from the road.
+## godot --headless --path <project> --script res://tests/test_chalk.gd
 
 # Its own folder, because this test can run for several tracks at the same time.
-var _folder := "user://test_road_marks_%d" % OS.get_process_id()
+var _folder := "user://test_chalk_%d" % OS.get_process_id()
 const ROAD_HALF := 3.0
 
 var _failures := 0
@@ -36,7 +37,7 @@ func _check(ok: bool, text: String) -> void:
 func _test_messages() -> void:
 	print("Messages")
 	for message in ChalkMessage.MESSAGES:
-		_check(ResourceLoader.exists("%s/chalk_%s.png" % [ChalkMessage.FOLDER, message["name"]]), "picture of " + message["name"])
+		_check(ResourceLoader.exists("%s/%s.png" % [RoadChalk.FOLDER, message["name"]]), "picture of " + message["name"])
 	var path := _folder + "/settings.json"
 	var climb: TrackData = load("res://tracks/climb_mile.tres")
 	var flat: TrackData = load("res://tracks/flat_mile.tres")
@@ -64,28 +65,35 @@ func _test_track(track: TrackData) -> void:
 	again.build(track, Daylight.DAY_FOG, true)
 	var step := view.sample_length()
 
-	var count := 0
-	var in_lane := true
-	var is_clear := true
-	var is_same := true
+	var drawings := ChalkDrawings.new()
+	drawings.build(track, view, 0)
+	var places := drawings.places
+	var miles := track.length / Units.METERS_PER_MILE
+	_check(places.size() >= 1 and places.size() <= 2.0 * miles + 0.01 and places.size() >= floori(1.6 * miles),
+			"%d drawings on %.1f miles" % [places.size(), miles])
+	var least := INF
+	var from_message := INF
+	var is_free := true
+	for i in places.size():
+		if places.size() > 1:
+			least = minf(least, fposmod(places[(i + 1) % places.size()] - places[i], view.samples) * step)
+		var away := absf(places[i] - view.message_at) * step
+		from_message = minf(from_message, minf(away, track.length - away))
+		is_free = is_free and RoadChalk.is_place(track, view, places[i], ChalkDrawings.LENGTH)
+	_check(least > 450.0 and from_message > 200.0, "at least %.0f m apart and %.0f m from the message" % [least, from_message])
+	_check(is_free, "none at a junction, the bridge or the start line")
+	var half := ChalkDrawings.WIDTH / 2.0
+	_check(absf(ChalkDrawings.OFFSET) - half > 0.1 and absf(ChalkDrawings.OFFSET) + half < ROAD_HALF - 0.3, "inside the lane, clear of the lines")
 	var lift := Vector2(INF, -INF)
-	for section in view.sections():
-		is_same = is_same and section.marks.placed == again.sections()[section.number].marks.placed
-		for mark in section.marks.placed:
-			count += 1
-			var half: float = mark["size"].x / 2.0
-			in_lane = in_lane and absf(mark["offset"]) - half > 0.05 and absf(mark["offset"]) + half < ROAD_HALF - 0.3
-			for i in range(int(mark["sample"]), ceili(mark["sample"] + mark["size"].y / step) + 1):
-				is_clear = is_clear and not view.road.is_joined(i) and not view.road.is_repeated(i) and view.distance_to_bridge(i) > 5.0
-			is_clear = is_clear and mark["sample"] * step > 20.0 and absf(mark["sample"] - view.message_at) * step > 13.0
-		if section.marks.mesh != null:
-			lift = _lift(view, section.marks.mesh, lift)
-	var wanted := track.length / track.road_mark_spacing
-	_check(count > 0.45 * wanted and count <= wanted + view.sections().size(), "%d marks on %.1f km" % [count, track.length / 1000.0])
-	_check(in_lane, "every mark is inside its lane, clear of the lines")
-	_check(is_clear, "none at a junction, the bridge, the start line or the message")
-	_check(is_same, "same places every time")
+	for place in places:
+		lift = _lift(view, RoadChalk.lay(view, place, ChalkDrawings.OFFSET, Vector2(ChalkDrawings.WIDTH, ChalkDrawings.LENGTH)), lift)
 	_check(lift.x > 0.0 and lift.y < 0.012, "they lie on the asphalt (%.1f to %.1f mm above it)" % [lift.x * 1000.0, lift.y * 1000.0])
+	_test_turns(track, view, drawings)
+	var same := ChalkDrawings.new()
+	same.build(track, again, 5)
+	_check(same.places == places, "same places every time")
+	same.free()
+	drawings.free()
 
 	var climb := ChalkMessage.climb_of(track)
 	_check(view.message_at >= 0.0, "there is room for a message, at %.0f m" % (view.message_at * step))
@@ -108,7 +116,7 @@ func _test_track(track: TrackData) -> void:
 		var chalk := ChalkMessage.new()
 		chalk.build(track, view, message["name"])
 		var height := _lift(view, chalk.mesh, Vector2(INF, -INF))
-		var fits := RoadMarks.is_place(track, view, chalk.sample, chalk.length)
+		var fits := RoadChalk.is_place(track, view, chalk.sample, chalk.length)
 		if height.x <= 0.0 or height.y > 0.012 or not fits:
 			_check(false, "%s fits there (%.1f to %.1f mm)" % [message["name"], height.x * 1000.0, height.y * 1000.0])
 		chalk.free()
@@ -124,6 +132,38 @@ func _test_track(track: TrackData) -> void:
 	_check(balloons.placed == again.balloons.placed, "the same balloons every time")
 	view.free()
 	again.free()
+
+
+## Rides 20 laps, or as many as show every drawing: each is seen in time, and they take turns.
+func _test_turns(track: TrackData, view: TrackView, drawings: ChalkDrawings) -> void:
+	var step := view.sample_length()
+	var seen: Array[Rect2] = []
+	var in_time := true
+	var gone := true
+	for lap in ceili(float(ChalkDrawings.NAMES.size()) / drawings.places.size()):
+		for place in drawings.places:
+			var at := lap * track.length + place * step
+			drawings.follow(at - 60.0)
+			in_time = in_time and drawings.mesh != null
+			seen.append(_picture_of(drawings.mesh))
+			drawings.follow(at + 2.0)
+			in_time = in_time and _picture_of(drawings.mesh) == seen[-1]
+			drawings.follow(at + 60.0)
+			gone = gone and drawings.mesh == null
+	_check(in_time and gone, "each is there before the rider comes, and gone afterwards")
+	var unique := {}
+	for i in ChalkDrawings.NAMES.size():
+		unique[seen[i]] = true
+	_check(unique.size() == ChalkDrawings.NAMES.size(), "all %d are seen before one comes back" % unique.size())
+	_check(drawings.next() == seen.size() % ChalkDrawings.NAMES.size(), "the next ride goes on with the next drawing")
+
+
+func _picture_of(mesh: Mesh) -> Rect2:
+	var uvs: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV] if mesh != null else PackedVector2Array([Vector2.ZERO])
+	var area := Rect2(uvs[0], Vector2.ZERO)
+	for uv in uvs:
+		area = area.expand(uv)
+	return Rect2(area.position.snappedf(0.001), area.size.snappedf(0.001))
 
 
 ## Smallest (x) and largest (y) height above the triangles of the asphalt, built like TrackView does.
@@ -151,7 +191,7 @@ func _lift(view: TrackView, mesh: Mesh, lift: Vector2) -> Vector2:
 
 ## The message is there on the first lap only.
 func _test_ride() -> void:
-	print("One message per ride")
+	print("In a ride")
 	var ride: Node = load("res://scenes/ride.tscn").instantiate()
 	ride.track = load("res://tracks/climb_mile.tres")
 	ride.storage = RideStorage.new(_folder)
@@ -170,4 +210,9 @@ func _test_ride() -> void:
 		await process_frame
 		there.append(not view.find_children("*", "ChalkMessage", false, false).is_empty())
 	_check(there == [true, true, true, false, false], "it is gone after the rider has passed, also on the next lap")
+	ride._saved = false
+	ride.stats.distance = 100.0
+	ride._save_ride()
+	_check(GameSettings.new(_folder + "/settings.json").next_drawing == ride._drawings.next() and ride._drawings.next() > 0,
+			"the number of the next drawing is saved with the ride")
 	ride.free()

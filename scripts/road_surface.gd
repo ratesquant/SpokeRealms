@@ -10,7 +10,7 @@ const FOLDER := "res://textures/road"
 
 ## The choices for TrackData.road_texture. tile_size is the metres covered by one copy;
 ## brightness evens out the textures, which were photographed in different light. average is how
-## bright the road then is (linear, printed by tools/make_road_marks.gd).
+## bright the road then is (linear).
 const TEXTURES: Dictionary[String, Dictionary] = {
 	"asphalt_020l": {"tile_size": 4.6, "brightness": 0.75, "average": 0.116},      # clean gray, dark patches
 	"asphalt_031": {"tile_size": 2.5, "brightness": 0.62, "average": 0.123},       # older, visible stones

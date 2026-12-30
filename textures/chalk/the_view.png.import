@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b3chxhqyegtb7"
-path.bptc="res://.godot/imported/chalk_ride_up_grades.png-ad33e5aec808200aa4198da3e1d3f8f1.bptc.ctex"
+uid="uid://dorh5uejbklg"
+path.bptc="res://.godot/imported/the_view.png-8358cfadc8886eed932411c739798b6b.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://textures/road_marks/chalk_ride_up_grades.png"
-dest_files=["res://.godot/imported/chalk_ride_up_grades.png-ad33e5aec808200aa4198da3e1d3f8f1.bptc.ctex"]
+source_file="res://textures/chalk/the_view.png"
+dest_files=["res://.godot/imported/the_view.png-8358cfadc8886eed932411c739798b6b.bptc.ctex"]
 
 [params]
 
