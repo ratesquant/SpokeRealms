@@ -21,6 +21,8 @@ extends Resource
 @export var plant_kinds := PackedStringArray()  # see SeaLife.PLANTS
 @export var torch_every := 0.0  # m between burning torches along both sides, 0 = none
 @export var beach_rocks := 0.0
+@export var crabs := 0.0     # in groups close to the road
+@export var shells := 0.0    # small ones on the sand
 @export var shafts := 0.0    # of sunlight in the water
 @export var bubbles := 0.0   # places where they rise
 

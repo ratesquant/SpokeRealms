@@ -6,14 +6,14 @@ extends SceneTree
 ## in the picture can be joined, which makes far fewer triangles possible.
 ## Only needed after changing this script:
 ## godot --headless --path <project> --script res://tools/convert_sea_models.gd -- <folder> [names]
-## <folder> holds the downloaded .glb files in two folders, underwater and tropical.
+## <folder> holds the downloaded .glb files in three folders, underwater, tropical and aquarium.
 
 const MESHES := "res://models/sea/%s.res"
 const PICTURES := "res://textures/sea/%s_%s.jpg"
 
 ## size: m, the longest side. cut: everything below this share of the height is left out.
 ## most: triangles. picture: pixels. swims: the origin is in the middle, and it has one level.
-## The front of huts and furniture is towards +z.
+## The front of huts, furniture and crabs is towards +z. roll: degrees, turned to its side first.
 const MODELS: Dictionary[String, Dictionary] = {
 	"sardine": {"file": "sardine-fish", "size": 0.34, "most": 260, "picture": 512, "swims": true},
 	"blue_tang": {"file": "blue-tang-fish", "size": 0.42, "most": 700, "picture": 512, "swims": true},
@@ -51,6 +51,12 @@ const MODELS: Dictionary[String, Dictionary] = {
 	"water_bungalow": {"file": "overwater-bungalow", "size": 11.0, "most": 14000, "picture": 2048},
 	"lounger": {"file": "wooden-sun-lounger", "size": 2.0, "most": 1500, "picture": 512},
 	"canoe": {"file": "outrigger-canoe", "size": 6.2, "most": 2500, "picture": 512},
+	"crab": {"file": "cartoon-crab", "size": 0.46, "most": 1600, "picture": 512},
+	"pearl_shell": {"file": "oyster-with-pearl", "size": 2.6, "most": 5000, "picture": 1024},
+	"treasure": {"file": "open-gold-treasure-chest", "size": 1.6, "most": 6000, "picture": 1024},
+	"anchor": {"file": "ship-anchor", "size": 3.4, "most": 10000, "picture": 512},
+	"conch": {"file": "queen-conch-shell", "size": 2.2, "most": 4000, "picture": 1024, "roll": 74.0},
+	"giant_clam": {"file": "giant-clam", "size": 1.5, "most": 3500, "picture": 1024},
 }
 
 
@@ -64,9 +70,10 @@ func _initialize() -> void:
 			continue
 		var model := MODELS[name]
 		var state := GLTFState.new()
-		var path := "%s/underwater/%s.glb" % [arguments[0], model["file"]]
-		if not FileAccess.file_exists(path):
-			path = path.replace("/underwater/", "/tropical/")
+		var path := ""
+		for folder: String in ["underwater", "tropical", "aquarium"]:
+			if FileAccess.file_exists("%s/%s/%s.glb" % [arguments[0], folder, model["file"]]):
+				path = "%s/%s/%s.glb" % [arguments[0], folder, model["file"]]
 		if GLTFDocument.new().append_from_file(path, state) != OK:
 			push_error("Could not read %s" % model["file"])
 			quit(1)
@@ -93,6 +100,11 @@ func _save(arrays: Array, name: String, color: Image) -> void:
 		for i in points.size():
 			points[i] = lie * points[i]
 			normals[i] = lie * normals[i]
+	if "roll" in model:
+		var roll := Basis(Vector3.RIGHT, deg_to_rad(-12.0)) * Basis(Vector3.BACK, deg_to_rad(model["roll"]))
+		for i in points.size():
+			points[i] = roll * points[i]
+			normals[i] = roll * normals[i]
 	if "half" in model:  # where it was sawn through; the other half is added at the end
 		var turn := Basis(Quaternion((model["half"] as Vector3).normalized(), Vector3.FORWARD))
 		for i in points.size():

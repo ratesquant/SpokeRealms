@@ -15,6 +15,8 @@ const FRAME := preload("res://shaders/sea/tube_frame.gdshader")
 const SHAFTS := preload("res://shaders/sea/shafts.gdshader")
 const BUBBLES := preload("res://shaders/sea/bubbles.gdshader")
 const FLAME := preload("res://shaders/sea/flame.gdshader")
+const CRAB := preload("res://shaders/sea/crab.gdshader")
+const PEARL := preload("res://shaders/sea/pearl.gdshader")
 const WALL := preload("res://shaders/sea/sea_wall.gdshader")
 
 const CAUSTICS := preload("res://textures/sea/caustics.png")

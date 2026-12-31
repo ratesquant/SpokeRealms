@@ -1,6 +1,7 @@
 class_name SeaPlace
 extends Resource
-## A hut, umbrella or something else in a chosen place on a beach, or on the water beside it.
+## A hut, umbrella or something else in a chosen place on a beach, on the water beside it, or on the
+## seabed.
 
 @export var kind := "umbrella"  # see SeaProps.KINDS
 @export var at := 0.0        # share of the lap

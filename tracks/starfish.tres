@@ -747,6 +747,68 @@ at = 0.993
 offset = 17.0
 turn = -10.0
 
+[sub_resource type="Resource" id="Resource_u51y2"]
+script = ExtResource("4_latx0")
+kind = "treasure"
+at = 0.217
+offset = -9.4
+turn = -40.0
+size = 1.6
+
+[sub_resource type="Resource" id="Resource_iivni"]
+script = ExtResource("4_latx0")
+kind = "anchor"
+at = 0.437
+offset = 9.8
+turn = 30.0
+size = 1.6
+
+[sub_resource type="Resource" id="Resource_b51wt"]
+script = ExtResource("4_latx0")
+kind = "pearl_shell"
+at = 0.5
+offset = -10.2
+turn = -42.0
+size = 1.75
+
+[sub_resource type="Resource" id="Resource_latx0"]
+script = ExtResource("4_latx0")
+kind = "conch"
+at = 0.785
+offset = 9.8
+turn = 25.0
+size = 1.6
+
+[sub_resource type="Resource" id="Resource_2vnvl"]
+script = ExtResource("4_latx0")
+kind = "giant_clam"
+at = 0.115
+offset = 9.2
+size = 1.6
+
+[sub_resource type="Resource" id="Resource_1o47d"]
+script = ExtResource("4_latx0")
+kind = "giant_clam"
+at = 0.595
+offset = 9.2
+turn = 40.0
+size = 1.6
+
+[sub_resource type="Resource" id="Resource_g7fa1"]
+script = ExtResource("4_latx0")
+kind = "giant_clam"
+at = 0.632
+offset = -9.2
+size = 1.6
+
+[sub_resource type="Resource" id="Resource_jspei"]
+script = ExtResource("4_latx0")
+kind = "giant_clam"
+at = 0.922
+offset = -9.2
+turn = 70.0
+size = 1.6
+
 [sub_resource type="Resource" id="Resource_sx40l"]
 script = ExtResource("5_2vnvl")
 title = "Start beach"
@@ -758,6 +820,8 @@ plants = 68.0
 plant_kinds = PackedStringArray("hibiscus", "agave", "sago_palm", "strelitzia", "hibiscus")
 torch_every = 12.5
 beach_rocks = 7.0
+crabs = 8.0
+shells = 10.0
 
 [sub_resource type="Resource" id="Resource_wnrxn"]
 script = ExtResource("5_2vnvl")
@@ -829,6 +893,8 @@ palms = 25.5
 plants = 68.0
 plant_kinds = PackedStringArray("banana", "monstera", "strelitzia", "windmill_palm", "hibiscus", "banana")
 beach_rocks = 7.0
+crabs = 8.0
+shells = 10.0
 
 [sub_resource type="Resource" id="Resource_qp8lt"]
 script = ExtResource("5_2vnvl")
@@ -937,6 +1003,8 @@ plants = 72.0
 plant_kinds = PackedStringArray("hibiscus", "banana", "strelitzia", "agave", "sago_palm", "monstera")
 torch_every = 25.0
 beach_rocks = 5.0
+crabs = 8.0
+shells = 10.0
 
 [sub_resource type="Resource" id="Resource_r2mwb"]
 script = ExtResource("5_2vnvl")
@@ -997,6 +1065,8 @@ plants = 68.0
 plant_kinds = PackedStringArray("hibiscus", "agave", "sago_palm", "strelitzia", "hibiscus")
 torch_every = 12.5
 beach_rocks = 6.0
+crabs = 8.0
+shells = 10.0
 
 [sub_resource type="Resource" id="Resource_1oxsy"]
 script = ExtResource("6_1o47d")
@@ -1053,4 +1123,4 @@ zones = Array[ExtResource("6_1o47d")]([SubResource("Resource_1oxsy"), SubResourc
 is_sea = true
 sea_zones = Array[ExtResource("5_2vnvl")]([SubResource("Resource_sx40l"), SubResource("Resource_wnrxn"), SubResource("Resource_xjuy1"), SubResource("Resource_1cmf4"), SubResource("Resource_6x0ls"), SubResource("Resource_16w2a"), SubResource("Resource_qp8lt"), SubResource("Resource_8q4c0"), SubResource("Resource_wlhq8"), SubResource("Resource_23ea7"), SubResource("Resource_ld0j0"), SubResource("Resource_sga6w"), SubResource("Resource_6st6r"), SubResource("Resource_h5de0"), SubResource("Resource_r2mwb"), SubResource("Resource_hgju1"), SubResource("Resource_6d255"), SubResource("Resource_5py4v")])
 sea_animals = Array[ExtResource("3_b51wt")]([SubResource("Resource_87dh3"), SubResource("Resource_27fhk"), SubResource("Resource_kwl5e"), SubResource("Resource_g0kgf"), SubResource("Resource_vn5sk"), SubResource("Resource_fbmb0"), SubResource("Resource_v807g"), SubResource("Resource_ryqgm"), SubResource("Resource_wg1g6"), SubResource("Resource_viij4"), SubResource("Resource_sxuoi"), SubResource("Resource_eykna"), SubResource("Resource_v4p7o"), SubResource("Resource_3mwu0"), SubResource("Resource_2este"), SubResource("Resource_1j2nl"), SubResource("Resource_4v1xq"), SubResource("Resource_40x7q"), SubResource("Resource_uty3d"), SubResource("Resource_ua5j8"), SubResource("Resource_4rvgo"), SubResource("Resource_m4uav"), SubResource("Resource_s4g2u"), SubResource("Resource_1nqsm"), SubResource("Resource_cv5sq"), SubResource("Resource_pi7s8"), SubResource("Resource_j0mk6"), SubResource("Resource_bfpsu"), SubResource("Resource_kppbx"), SubResource("Resource_7vknf"), SubResource("Resource_prwhw"), SubResource("Resource_1ytlx"), SubResource("Resource_ddrsb"), SubResource("Resource_3ywm0"), SubResource("Resource_ns30t"), SubResource("Resource_04363"), SubResource("Resource_dhbt2"), SubResource("Resource_mbhrq"), SubResource("Resource_de7bx")])
-sea_places = Array[ExtResource("4_latx0")]([SubResource("Resource_c5w4f"), SubResource("Resource_fjhtk"), SubResource("Resource_ab3gf"), SubResource("Resource_vfcsu"), SubResource("Resource_rmsoa"), SubResource("Resource_7nrhj"), SubResource("Resource_ebj16"), SubResource("Resource_rnuqg"), SubResource("Resource_akeoo"), SubResource("Resource_30eq2"), SubResource("Resource_hsofn"), SubResource("Resource_vhkvw"), SubResource("Resource_kmt8n"), SubResource("Resource_u52tn"), SubResource("Resource_jhgxa"), SubResource("Resource_7754f"), SubResource("Resource_l2iv0"), SubResource("Resource_1hf3v"), SubResource("Resource_pwy24"), SubResource("Resource_78afn"), SubResource("Resource_l2fcx"), SubResource("Resource_hore8"), SubResource("Resource_j22da"), SubResource("Resource_vccl6"), SubResource("Resource_osvph"), SubResource("Resource_mwj4o"), SubResource("Resource_g7nk3"), SubResource("Resource_qeeju"), SubResource("Resource_k1243"), SubResource("Resource_c3u2e"), SubResource("Resource_u3n0s"), SubResource("Resource_o4nys"), SubResource("Resource_4vyjm"), SubResource("Resource_16w5r"), SubResource("Resource_e5orb"), SubResource("Resource_anhxn"), SubResource("Resource_ra6u5"), SubResource("Resource_ahfv1"), SubResource("Resource_h2g8w"), SubResource("Resource_6l7wx"), SubResource("Resource_h1has"), SubResource("Resource_dj0r6"), SubResource("Resource_us5vy"), SubResource("Resource_7xfm4")])
+sea_places = Array[ExtResource("4_latx0")]([SubResource("Resource_c5w4f"), SubResource("Resource_fjhtk"), SubResource("Resource_ab3gf"), SubResource("Resource_vfcsu"), SubResource("Resource_rmsoa"), SubResource("Resource_7nrhj"), SubResource("Resource_ebj16"), SubResource("Resource_rnuqg"), SubResource("Resource_akeoo"), SubResource("Resource_30eq2"), SubResource("Resource_hsofn"), SubResource("Resource_vhkvw"), SubResource("Resource_kmt8n"), SubResource("Resource_u52tn"), SubResource("Resource_jhgxa"), SubResource("Resource_7754f"), SubResource("Resource_l2iv0"), SubResource("Resource_1hf3v"), SubResource("Resource_pwy24"), SubResource("Resource_78afn"), SubResource("Resource_l2fcx"), SubResource("Resource_hore8"), SubResource("Resource_j22da"), SubResource("Resource_vccl6"), SubResource("Resource_osvph"), SubResource("Resource_mwj4o"), SubResource("Resource_g7nk3"), SubResource("Resource_qeeju"), SubResource("Resource_k1243"), SubResource("Resource_c3u2e"), SubResource("Resource_u3n0s"), SubResource("Resource_o4nys"), SubResource("Resource_4vyjm"), SubResource("Resource_16w5r"), SubResource("Resource_e5orb"), SubResource("Resource_anhxn"), SubResource("Resource_ra6u5"), SubResource("Resource_ahfv1"), SubResource("Resource_h2g8w"), SubResource("Resource_6l7wx"), SubResource("Resource_h1has"), SubResource("Resource_dj0r6"), SubResource("Resource_us5vy"), SubResource("Resource_7xfm4"), SubResource("Resource_u51y2"), SubResource("Resource_iivni"), SubResource("Resource_b51wt"), SubResource("Resource_latx0"), SubResource("Resource_2vnvl"), SubResource("Resource_1o47d"), SubResource("Resource_g7fa1"), SubResource("Resource_jspei")])

@@ -36,5 +36,11 @@ nipa_hut: bahay-kubo-nipa-hut
 water_bungalow: overwater-bungalow
 lounger: wooden-sun-lounger
 canoe: outrigger-canoe
+crab: cartoon-crab
+pearl_shell: oyster-with-pearl
+treasure: open-gold-treasure-chest
+anchor: ship-anchor
+conch: queen-conch-shell
+giant_clam: giant-clam
 The models are released by Mint as CC0. The stands of the staghorn, brain and table coral and the pots of the plants were cut off.
 License: CC0 1.0 (free for any use, no credit needed)

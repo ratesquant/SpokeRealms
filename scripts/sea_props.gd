@@ -1,10 +1,12 @@
 class_name SeaProps
 extends RefCounted
-## Things that people put on the beaches of an undersea track: huts, furniture, and what is built in
-## code (a thatched umbrella, the poles below a hut on the water, the flame of a torch).
+## Things in chosen places of an undersea track. On the beaches huts, furniture, and what is built in
+## code (a thatched umbrella, the poles below a hut on the water, the flame of a torch). On the seabed
+## large decorations as in an aquarium.
 
 ## space: m around the middle without plants. floats: m of its lower part below the surface, if it
-## stands on water. The front is towards +z.
+## stands on water. tilt: degrees to its side. color: for the
+## shader, if it is painted (see SeaLife.DECORATION_LOOK). The front is towards +z.
 const KINDS: Dictionary[String, Dictionary] = {
 	"bungalow": {"space": 6.0},
 	"bamboo_hut": {"space": 5.0, "sunk": 0.12},
@@ -14,9 +16,17 @@ const KINDS: Dictionary[String, Dictionary] = {
 	"lounger": {"space": 1.2},
 	"canoe": {"space": 3.2, "sunk": 0.08, "floats": 0.35},
 	"torch": {"space": 0.7},
+	"pearl_shell": {"space": 2.0, "sunk": 0.21, "color": Color(1.0, 0.44, 0.42)},
+	"treasure": {"space": 1.5, "sunk": 0.28, "tilt": 9.0},
+	"anchor": {"space": 2.0, "sunk": 0.62, "tilt": -8.0},
+	"conch": {"space": 1.6, "sunk": 0.2},
+	"giant_clam": {"space": 1.1, "sunk": 0.12},
 }
+## No corals, seagrass or rocks grow where one of these stands.
+const DECORATIONS: Array[String] = ["pearl_shell", "treasure", "anchor", "conch", "giant_clam"]
 const HUTS: Array[String] = ["bungalow", "bamboo_hut", "nipa_hut", "water_bungalow"]
 const POLES := 9.0           # m below a hut on the water
+const PEARL := Vector4(0.0, 0.7, 0.03, 0.29)  # m, middle and radius, in the shell
 
 const STRAW: Array[Color] = [Color(0.80, 0.66, 0.42), Color(0.72, 0.57, 0.34), Color(0.86, 0.74, 0.50), Color(0.66, 0.51, 0.30)]
 const BAMBOO := Color(0.74, 0.55, 0.30)
@@ -58,6 +68,15 @@ static func poles() -> ArrayMesh:
 			_pole(st, Vector3(x, -POLES, z), POLES + 0.9, 0.14, DARK_WOOD)
 	st.index()
 	return st.commit()
+
+
+static func pearl() -> SphereMesh:
+	var ball := SphereMesh.new()
+	ball.radius = PEARL.w
+	ball.height = 2.0 * PEARL.w
+	ball.radial_segments = 28
+	ball.rings = 14
+	return ball
 
 
 static func flame() -> QuadMesh:

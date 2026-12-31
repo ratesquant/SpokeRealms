@@ -1,7 +1,7 @@
 extends SceneTree
 ## Headless test of the undersea track: exact length, tube wherever the road is under water, nothing
-## inside the tube, everything in the right depth, corals in clusters, plants, huts and torches on the
-## beaches, and the sounds above and below the water.
+## inside the tube, everything in the right depth, corals in clusters, plants, huts, torches and crabs on
+## the beaches, decorations on bare sand, and the sounds above and below the water.
 ## godot --headless --path <project> --script res://tests/test_sea.gd
 
 const SPEED := 12.0          # m/s
@@ -29,6 +29,8 @@ func _run() -> void:
 	again.free()
 	_test_clusters(view)
 	_test_beaches(track, view)
+	_test_crabs(view)
+	_test_decorations(track, view)
 	_test_animals(track, view)
 	await _test_sounds(track, view)
 	_test_light()
@@ -81,7 +83,7 @@ func _test_life(track: TrackData, view: TrackView, section: TrackSection, other:
 	var on_land := 0
 	var amount := 0
 	for kind: String in placed:
-		if kind in ["coral", "rock", "palm", "shaft", "plant", "flame", "poles"] or kind in SeaLife.PLANTS or kind in SeaProps.KINDS:
+		if kind in ["coral", "rock", "palm", "shaft", "plant", "flame", "poles", "crab", "shell", "pearl"] or kind in SeaLife.PLANTS or kind in SeaProps.KINDS:
 			continue
 		for place: Transform3D in placed[kind]:
 			amount += 1
@@ -159,7 +161,7 @@ func _test_beaches(track: TrackData, view: TrackView) -> void:
 					var middle := view.road.plan_at(hut.at * view.samples, hut.offset)
 					in_huts += int(middle.distance_to(Vector2(place.origin.x, place.origin.z)) < 0.9 * SeaProps.KINDS[hut.kind]["space"])
 		for kind: String in SeaProps.KINDS:
-			if kind == "torch":
+			if kind == "torch" or kind in SeaProps.DECORATIONS:
 				continue
 			for place: Transform3D in placed.get(kind, []):
 				props += 1
@@ -172,9 +174,63 @@ func _test_beaches(track: TrackData, view: TrackView) -> void:
 					wrong_depth.append("%s on ground at %.1f m" % [kind, ground])
 	_check(plants > 500 and lowest_plant > 0.6, "%d plants on dry land" % plants)
 	_check(nearest_plant > 3.9 and in_huts == 0, "nearest leaf %.1f m from the centre line, %d plants in huts" % [nearest_plant, in_huts])
-	_check(props == track.sea_places.size() and nearest_prop > 6.0, "%d huts, umbrellas and the like, nearest corner %.1f m from the centre line" % [props, nearest_prop])
+	var expected := track.sea_places.filter(func(place: SeaPlace) -> bool: return place.kind not in SeaProps.DECORATIONS).size()
+	_check(props == expected and nearest_prop > 6.0, "%d huts, umbrellas and the like, nearest corner %.1f m from the centre line" % [props, nearest_prop])
 	_check(wrong_depth.is_empty(), "huts on the water in shallow water, everything else on dry land %s" % ", ".join(wrong_depth))
 	_check(torches > 60 and is_lit and torch_range.x > 4.0 and torch_range.y < 4.6, "%d burning torches beside the asphalt" % torches)
+
+
+## Where they sit and where they run to when the rider comes.
+func _test_crabs(view: TrackView) -> void:
+	print("Crabs")
+	var crabs := 0
+	var shells := 0
+	var nearest := INF
+	var lowest := INF
+	var gap := 0.0
+	var facing := 1.0
+	for section in view.sections():
+		for shell: Transform3D in section.sea_life.placed.get("shell", []):
+			shells += 1
+			lowest = minf(lowest, shell.origin.y)
+		for crab: Transform3D in section.sea_life.placed.get("crab", []):
+			crabs += 1
+			var along := view.along_road(crab.origin)
+			var end := crab.origin + crab.basis.x.normalized() * signf(along.y) * SeaLife.CRAB_RUNS
+			nearest = minf(nearest, minf(view.road_distance(crab.origin), view.road_distance(end)))
+			lowest = minf(lowest, minf(crab.origin.y, end.y))
+			gap = maxf(gap, absf(end.y - view.on_ground(end).y))
+			facing = minf(facing, crab.basis.z.normalized().dot(view.facing(along.x).z))
+	_check(crabs > 80 and shells > 80 and lowest > 0.2, "%d crabs and %d shells on dry sand" % [crabs, shells])
+	_check(nearest > 4.0 and gap < 0.12, "they stay %.1f m from the centre line and on the ground (%.2f m) when they run" % [nearest, gap])
+	_check(facing > 0.8, "all of them look at the rider who comes")
+
+
+func _test_decorations(track: TrackData, view: TrackView) -> void:
+	print("Decorations on the seabed")
+	var found: Array[String] = []
+	var nearest := INF
+	var highest := -INF
+	var crowded := 0
+	for section in view.sections():
+		var placed := section.sea_life.placed
+		for kind in SeaProps.DECORATIONS:
+			for place: Transform3D in placed.get(kind, []):
+				found.append(kind)
+				var box := SeaLife.mesh_of(kind).get_aabb()
+				for i in 8:
+					var corner := place * box.get_endpoint(i)
+					nearest = minf(nearest, view.road_distance(corner))
+					highest = maxf(highest, corner.y)
+				var space: float = SeaProps.KINDS[kind]["space"] * place.basis.get_scale().x
+				for other: String in ["coral", "kelp", "seagrass", "rock"]:
+					for grown: Transform3D in placed.get(other, []):
+						crowded += int(other != "rock" and grown.origin.distance_to(place.origin) < 0.9 * space)
+		_check(placed.get("pearl", []).size() == placed.get("pearl_shell", []).size(), "section %d: a pearl in every shell" % section.number)
+	var expected := track.sea_places.filter(func(place: SeaPlace) -> bool: return place.kind in SeaProps.DECORATIONS).size()
+	_check(found.size() == expected and SeaProps.DECORATIONS.all(func(kind: String) -> bool: return kind in found), "all %d are there" % expected)
+	_check(nearest > SeaTube.HALF_WIDTH + 0.8 and highest < 0.0, "%.1f m from the centre line, below the surface" % nearest)
+	_check(crowded == 0, "nothing grows through them")
 
 
 ## Along the whole way around, each animal stays outside the tube, below the surface and above the ground.
