@@ -47,12 +47,15 @@ func _ready() -> void:
 	var display := HBoxContainer.new()
 	page.add_child(display)
 
-	_add_option(display, "Units", "Used for display everywhere in the game.",
-			["Miles, mph", "Kilometers, km/h"], int(_settings.metric),
-			func(choice: int) -> void: _settings.metric = choice == 1)
-	_add_option(display, "Average power", "Zero power is time spent coasting or stopped.",
-			["Include zero power", "Leave out zero power"], int(_settings.exclude_zero_power),
-			func(choice: int) -> void: _settings.exclude_zero_power = choice == 1)
+	_add_option(display, "Units", "Everywhere in the game.",
+			["Miles, mph", "Km, km/h"], int(_settings.metric),
+			func(choice: int) -> void: _settings.metric = choice == 1, NARROW)
+	_add_option(display, "Average power", "Zero power is coasting or stopped.",
+			["With zeros", "No zeros"], int(_settings.exclude_zero_power),
+			func(choice: int) -> void: _settings.exclude_zero_power = choice == 1, NARROW)
+	_add_option(display, "Ghost rider", "Repeats your best lap next to you.",
+			GameSettings.GHOST_CHOICES, _settings.ghost,
+			func(choice: int) -> void: _settings.ghost = choice)
 	var cards := HBoxContainer.new()
 	page.add_child(cards)
 	_add_option(cards, "Track cards", "Small ones show more of the realm.",
@@ -130,7 +133,7 @@ func _add_option(page: Control, title: String, hint: String, choices: Array[Stri
 		var button := HexTheme.make_button(choices[i], HexTheme.CHOICE, _choose.bind(apply, i))
 		button.toggle_mode = true
 		button.button_group = group
-		button.custom_minimum_size.x = width if choices.size() == 2 else 116
+		button.custom_minimum_size.x = [width, 100.0, 116.0][choices.size() - 2]
 		button.set_pressed_no_signal(i == selected)
 		row.add_child(button)
 

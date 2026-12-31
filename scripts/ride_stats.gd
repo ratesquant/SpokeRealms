@@ -54,6 +54,11 @@ func current_lap_time() -> float:
 	return duration - _lap_start
 
 
+## Ride time when the last full lap began, s.
+func lap_start() -> float:
+	return _lap_start - last_lap()
+
+
 func last_lap() -> float:
 	return INF if lap_times.is_empty() else lap_times[-1]
 

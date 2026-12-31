@@ -14,6 +14,11 @@ var next_tip := 0                # number of the tip on the next loading screen;
 var next_message := 0            # number of the chalk message of the next ride; not in the menu
 var next_drawing := 0            # number of the next small chalk drawing; not in the menu
 
+enum { GHOST_OFF, GHOST_ON, GHOST_WITH_WATTS }
+const GHOST_CHOICES: Array[String] = ["Off", "On", "+ watts"]
+
+var ghost := GHOST_OFF           # a gray rider that repeats the best lap
+
 var _path: String
 
 
@@ -30,6 +35,9 @@ func _init(path: String = "user://settings.json") -> void:
 	music_volume = _volume(saved.get("music_volume"))
 	large_cards = saved.get("large_cards", false) == true
 	light_cards = saved.get("light_cards", false) == true
+	var choice: Variant = saved.get("ghost")
+	if choice is float:
+		ghost = clampi(int(choice), GHOST_OFF, GHOST_WITH_WATTS)
 	var tip: Variant = saved.get("next_tip")
 	if tip is float:
 		next_tip = maxi(int(tip), 0)
@@ -51,6 +59,7 @@ func save() -> void:
 		"music_volume": music_volume,
 		"large_cards": large_cards,
 		"light_cards": light_cards,
+		"ghost": ghost,
 		"next_tip": next_tip,
 		"next_message": next_message,
 		"next_drawing": next_drawing,

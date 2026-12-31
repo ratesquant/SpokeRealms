@@ -19,3 +19,4 @@ See all your rides and your power curve in Ride Stats.
 Ride hard for 20 minutes to get an estimate of your FTP.
 Yellow numbers after a ride are new personal bests.
 Meter not connecting? Close other apps that use it.
+Chase the ghost of your best lap: turn it on in Settings.

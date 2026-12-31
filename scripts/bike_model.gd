@@ -76,13 +76,13 @@ func _ready() -> void:
 	_pose_legs()
 
 
-## Turns the wheels and pedals. speed in m/s, power in W.
-func animate(speed: float, power: float, delta: float) -> void:
+## Turns the wheels and pedals. speed in m/s, power in W. rpm: measured cadence, if it is known.
+func animate(speed: float, power: float, delta: float, rpm := NAN) -> void:
 	_wheel_angle = fmod(_wheel_angle + speed / WHEEL_RADIUS * delta, TAU)
 	for wheel in _wheels:
 		wheel.rotation.x = -_wheel_angle
 	if power > 0.0:
-		var cadence := minf(MAX_CADENCE, speed / LOW_GEAR)
+		var cadence := minf(MAX_CADENCE, speed / LOW_GEAR) if is_nan(rpm) else rpm / 60.0
 		_pedal_angle = fmod(_pedal_angle + TAU * cadence * delta, TAU)
 		_pose_legs()
 
@@ -92,6 +92,14 @@ func set_shadow_only(shadow_only: bool) -> void:
 	for part in _parts:
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY \
 				if shadow_only else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+## All parts with this material instead of their own, and without a shadow.
+func make_ghost(material: Material) -> void:
+	for part in _parts:
+		part.material_override = material
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		part.layers = 1
 
 
 # Side 0 is at +x, the right side of the rider.

@@ -56,10 +56,15 @@ func _run() -> void:
 	_click("Settings")
 	await _wait()
 	_check(_main._screen is SettingsScreen, "Settings opens its own screen")
-	_click("Kilometers, km/h")
-	_click("Leave out zero power")
+	_click("Km, km/h")
+	_click("No zeros")
 	var saved := GameSettings.new(FOLDER.path_join("settings.json"))
 	_check(saved.metric and saved.exclude_zero_power, "choices are saved")
+	_check(saved.ghost == GameSettings.GHOST_OFF, "no ghost rider by default")
+	_click("+ watts")
+	_check(GameSettings.new(FOLDER.path_join("settings.json")).ghost == GameSettings.GHOST_WITH_WATTS, "a ghost with watts can be chosen")
+	_click("Off")
+	_check(GameSettings.new(FOLDER.path_join("settings.json")).ghost == GameSettings.GHOST_OFF, "and turned off")
 	_check(not saved.large_cards and not saved.light_cards, "small teal cards by default")
 	_click("Large")
 	_click("Light gray")
@@ -71,7 +76,7 @@ func _run() -> void:
 	_check(GameSettings.new(FOLDER.path_join("settings.json")).power_chart, "and the chart again")
 	_check_settings_fit()
 	var bus := AudioServer.get_bus_index(GameSound.EFFECTS)
-	_click("Off")
+	_click("Off", 1)  # the first one is that of the ghost
 	_check(AudioServer.is_bus_mute(bus), "Off silences the sound effects")
 	_click("Low")
 	saved = GameSettings.new(FOLDER.path_join("settings.json"))
@@ -338,9 +343,13 @@ func _visible_buttons() -> Array[Button]:
 	return found
 
 
-func _click(text: String) -> void:
+## skip: how many buttons with this text to pass over.
+func _click(text: String, skip := 0) -> void:
 	for button in _visible_buttons():
 		if button.text == text:
+			skip -= 1
+			if skip >= 0:
+				continue
 			if button.toggle_mode:
 				button.button_pressed = true
 			button.pressed.emit()
@@ -398,6 +407,10 @@ func _check_settings_fit() -> void:
 	var needed: float = scroll.get_child(0).get_combined_minimum_size().y
 	var place := scroll.size.y - (_main.size.y - 648.0)
 	_check(needed <= place, "all settings fit without scrolling (%.0f in %.0f)" % [needed, place])
+	var right := 0.0
+	for button in _visible_buttons():
+		right = maxf(right, button.get_global_rect().end.x)
+	_check(right <= _main.size.x - 20.0, "and inside the screen from side to side")
 
 
 ## Name, distance, climb, best time and number of rides.

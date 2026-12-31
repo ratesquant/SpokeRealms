@@ -2,7 +2,7 @@ class_name HudIcon
 extends Control
 ## Small icon at the top of a hexagon on the ride HUD, drawn in code so it is sharp at any size.
 
-enum Kind { POWER, HEART, STOPWATCH, CUP, GRADE, SPEED, DISTANCE, CADENCE, LAP }
+enum Kind { POWER, HEART, STOPWATCH, CUP, GRADE, SPEED, DISTANCE, CADENCE, LAP, GHOST }
 
 const SIZE := 15.0           # px, height
 const EDGE := 0.8            # px, smooth line around the shapes
@@ -72,6 +72,15 @@ func _draw() -> void:
 				if (i % 4 + i / 4) % 2 == 0:
 					draw_rect(Rect2((Vector2(-0.46, -0.47) + Vector2(i % 4, i / 4) * field) * SIZE, field * SIZE), _color)
 			draw_rect(Rect2(Vector2(-0.46, -0.47) * SIZE, Vector2(4, 3) * field * SIZE), _color, false, EDGE, true)
+		Kind.GHOST:  # under a sheet, with two eyes
+			var sheet: Array[Vector2] = []
+			for i in 13:
+				sheet.append(Vector2(0.0, -0.1) + Vector2.from_angle(PI + PI * i / 12.0) * 0.4)
+			for i in 7:  # the waves of its hem
+				sheet.append(Vector2(0.4 - 0.8 * i / 6.0, 0.5 if i % 2 == 0 else 0.34))
+			_shape(sheet)
+			for side: float in [-1.0, 1.0]:
+				draw_circle(Vector2(0.15 * side, -0.1) * SIZE, 0.085 * SIZE, HexTheme.DARK_GRAY, true, -1.0, true)
 
 
 func _shape(points: Array[Vector2]) -> void:

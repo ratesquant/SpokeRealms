@@ -54,6 +54,11 @@ func new_recorder(track_id: String) -> RideRecorder:
 	return RideRecorder.new(free_path + ".csv")
 
 
+## The file with a line per second that a ride names in "seconds_file".
+func seconds_path(file: String) -> String:
+	return _folder.path_join(file.get_file())
+
+
 func add_ride(track_id: String, ride: Dictionary) -> Error:
 	var rides := _read_rides(track_id)
 	rides.append(ride)

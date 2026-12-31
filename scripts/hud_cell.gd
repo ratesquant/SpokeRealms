@@ -12,6 +12,7 @@ const UNIT_SIZE := 11
 const ICON_TOP := 13.0             # px from the top of the hexagon
 
 var _number: Label
+var _unit: Label
 
 
 func _init(unit: String, color := HexTheme.LIGHT_GRAY, number_size := NUMBER_SIZE) -> void:
@@ -27,11 +28,20 @@ func _init(unit: String, color := HexTheme.LIGHT_GRAY, number_size := NUMBER_SIZ
 	column.add_child(balance)
 	_number = make_label("--", number_size, color)
 	column.add_child(_number)
-	column.add_child(make_label(unit, UNIT_SIZE))
+	_unit = make_label(unit, UNIT_SIZE)
+	column.add_child(_unit)
 
 
 func set_number(text: String) -> void:
 	_number.text = text
+
+
+func set_unit(text: String) -> void:
+	_unit.text = text
+
+
+func set_color(color: Color) -> void:
+	_number.add_theme_color_override("font_color", color)
 
 
 ## Returns the cell, so it can be made in one line.

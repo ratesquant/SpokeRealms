@@ -42,6 +42,8 @@ var _fade: ColorRect           # null on a loop
 var _message: ChalkMessage     # null without one, and after the rider has passed it
 var _drawings: ChalkDrawings
 var _finish: FinishShow
+var _ghost: GhostRider         # null if the settings leave it out
+var _best_ghost: GhostLap      # of lap 2 onward, null without one
 
 @onready var _track_view: TrackView = $Track
 @onready var _bike: PathFollow3D = $Track/Bike
@@ -80,6 +82,8 @@ func _ready() -> void:
 	_finish = FinishShow.new()
 	_track_view.add_child(_finish)
 	_finish.build(track, _track_view)
+	if settings.ghost != GameSettings.GHOST_OFF:
+		_add_ghost()
 	_nature.setup(_track_view, track.evening)
 	$Clouds.setup(track.cloud_amount, $Sun.global_basis.z, track.sky)
 	if track.evening:
@@ -98,6 +102,7 @@ func _physics_process(delta: float) -> void:
 	var brake := BRAKE_FORCE if Input.is_key_pressed(KEY_SPACE) else 0.0
 	physics.step(power, brake, delta)
 	var was_started := stats.started
+	var laps := stats.lap_times.size()
 	var heart_rate := _heart_rate()
 	stats.add_tick(_previous_s, physics.s, power, delta, heart_rate)
 	if stats.started and not was_started:
@@ -107,6 +112,8 @@ func _physics_process(delta: float) -> void:
 		_recorder.add_tick(power, delta, _values_now)
 		if heart_history != null:
 			heart_history.add_tick(heart_rate if heart_rate > 0 else NAN, delta)
+	if _ghost != null and stats.lap_times.size() > laps:
+		_start_ghost_lap()  # after the recorder, which may just have written the last second of the lap
 
 
 func _process(delta: float) -> void:
@@ -134,6 +141,8 @@ func _process(delta: float) -> void:
 	if _track_view.sea != null:
 		_track_view.sea.follow(_camera.global_position)
 		_daylight.set_sea(_camera.global_position.y)
+	if _ghost != null:
+		_follow_ghost(s, delta)
 	if _fade != null:
 		_fade.color.a = fade_at(s, physics.v, track.length)
 	_hud.show_motion(_power.get_power(), physics.v, track.sin_slope(s), s)
@@ -141,6 +150,36 @@ func _process(delta: float) -> void:
 	_hud.show_cadence(_cadence())
 	_hud.show_heart_rate(_heart_rate())
 	_hud.show_stats(stats, minf(_best_lap, RideStats.best_lap(stats.lap_times)))
+
+
+func _add_ghost() -> void:
+	var rides := storage.load_rides(track.id)
+	_best_ghost = GhostLap.best_of(rides, storage, false, track.length)
+	var first := GhostLap.best_of(rides, storage, true, track.length)
+	_ghost = GhostRider.new(track, settings.ghost == GameSettings.GHOST_WITH_WATTS)
+	_track_view.add_child(_ghost)
+	_ghost.start(first)
+	GameLog.write("ride", "ghost: first lap %s, best lap %s" % [Units.lap_time(first.seconds if first != null else INF),
+			Units.lap_time(_best_ghost.seconds if _best_ghost != null else INF)])
+
+
+## The rider has just begun another lap. A lap that was better than the ghost becomes the ghost.
+func _start_ghost_lap() -> void:
+	var last := stats.lap_times.size() - 1
+	if last > 0 and (_best_ghost == null or stats.last_lap() < _best_ghost.seconds):
+		var ridden := GhostLap.make(_recorder.recorded(), stats.lap_start(), stats.last_lap(), last, track.length)
+		if ridden != null:
+			_best_ghost = ridden
+	_ghost.start(_best_ghost)
+
+
+## s: the drawn place of the rider, a little behind the last physics tick.
+func _follow_ghost(s: float, delta: float) -> void:
+	var late := (1.0 - Engine.get_physics_interpolation_fraction()) / Engine.physics_ticks_per_second
+	var time := maxf(stats.current_lap_time() - late, 0.0)
+	_ghost.follow(time, _bike.progress_ratio, _camera.global_position, delta)
+	var in_lap := maxf(s - stats.lap_times.size() * track.length, 0.0)
+	_hud.show_gap(time - _ghost.lap.time_at(in_lap) if _ghost.lap != null else NAN)
 
 
 ## For the whole ride, also while a meter is not connected: a ride never mixes measured
