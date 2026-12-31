@@ -1,13 +1,14 @@
 [gd_resource type="Resource" script_class="StarTrack" format=3]
 
-[ext_resource type="Script" path="res://scripts/track_place.gd" id="1_e0x3s"]
-[ext_resource type="Script" path="res://scripts/star_track.gd" id="2_u51y2"]
-[ext_resource type="Script" path="res://scripts/sea_animal.gd" id="3_iivni"]
-[ext_resource type="Script" path="res://scripts/sea_zone.gd" id="4_b51wt"]
-[ext_resource type="Script" path="res://scripts/track_zone.gd" id="5_latx0"]
+[ext_resource type="Script" path="res://scripts/track_place.gd" id="1_u51y2"]
+[ext_resource type="Script" path="res://scripts/star_track.gd" id="2_iivni"]
+[ext_resource type="Script" path="res://scripts/sea_animal.gd" id="3_b51wt"]
+[ext_resource type="Script" path="res://scripts/sea_place.gd" id="4_latx0"]
+[ext_resource type="Script" path="res://scripts/sea_zone.gd" id="5_2vnvl"]
+[ext_resource type="Script" path="res://scripts/track_zone.gd" id="6_1o47d"]
 
-[sub_resource type="Resource" id="Resource_2vnvl"]
-script = ExtResource("3_iivni")
+[sub_resource type="Resource" id="Resource_87dh3"]
+script = ExtResource("3_b51wt")
 kind = "turtle"
 at = 0.066
 offset = 11.0
@@ -15,8 +16,8 @@ above = 2.0
 radius = Vector2(5, 16)
 speed = 0.9
 
-[sub_resource type="Resource" id="Resource_1o47d"]
-script = ExtResource("3_iivni")
+[sub_resource type="Resource" id="Resource_27fhk"]
+script = ExtResource("3_b51wt")
 kind = "butterflyfish"
 at = 0.086
 offset = -9.0
@@ -28,8 +29,8 @@ ring = true
 speed = 0.6
 size = 1.7
 
-[sub_resource type="Resource" id="Resource_87dh3"]
-script = ExtResource("3_iivni")
+[sub_resource type="Resource" id="Resource_kwl5e"]
+script = ExtResource("3_b51wt")
 kind = "blue_tang"
 at = 0.1
 offset = 9.5
@@ -41,8 +42,8 @@ ring = true
 speed = 0.9
 size = 1.6
 
-[sub_resource type="Resource" id="Resource_27fhk"]
-script = ExtResource("3_iivni")
+[sub_resource type="Resource" id="Resource_g0kgf"]
+script = ExtResource("3_b51wt")
 at = 0.118
 offset = -15.0
 above = 3.4
@@ -53,8 +54,8 @@ ring = true
 speed = 1.8
 size = 1.4
 
-[sub_resource type="Resource" id="Resource_kwl5e"]
-script = ExtResource("3_iivni")
+[sub_resource type="Resource" id="Resource_vn5sk"]
+script = ExtResource("3_b51wt")
 kind = "parrotfish"
 at = 0.128
 offset = 9.0
@@ -66,8 +67,8 @@ ring = true
 speed = 0.7
 size = 1.3
 
-[sub_resource type="Resource" id="Resource_g0kgf"]
-script = ExtResource("3_iivni")
+[sub_resource type="Resource" id="Resource_fbmb0"]
+script = ExtResource("3_b51wt")
 kind = "turtle"
 at = 0.138
 offset = 0.0
@@ -75,8 +76,8 @@ above = 6.6
 radius = Vector2(12, 8)
 speed = 0.9
 
-[sub_resource type="Resource" id="Resource_vn5sk"]
-script = ExtResource("3_iivni")
+[sub_resource type="Resource" id="Resource_v807g"]
+script = ExtResource("3_b51wt")
 kind = "butterflyfish"
 at = 0.149
 offset = 9.0
@@ -88,8 +89,8 @@ ring = true
 speed = -0.6
 size = 1.7
 
-[sub_resource type="Resource" id="Resource_fbmb0"]
-script = ExtResource("3_iivni")
+[sub_resource type="Resource" id="Resource_ryqgm"]
+script = ExtResource("3_b51wt")
 kind = "blue_tang"
 at = 0.163
 offset = -9.5
@@ -101,8 +102,8 @@ ring = true
 speed = -0.9
 size = 1.6
 
-[sub_resource type="Resource" id="Resource_v807g"]
-script = ExtResource("3_iivni")
+[sub_resource type="Resource" id="Resource_wg1g6"]
+script = ExtResource("3_b51wt")
 kind = "reef_shark"
 at = 0.176
 offset = 17.0
@@ -112,8 +113,8 @@ count = 3
 spread = 5.0
 ring = true
 
-[sub_resource type="Resource" id="Resource_ryqgm"]
-script = ExtResource("3_iivni")
+[sub_resource type="Resource" id="Resource_viij4"]
+script = ExtResource("3_b51wt")
 at = 0.19
 radius = Vector2(6, 13)
 count = 150
@@ -122,8 +123,8 @@ ring = true
 speed = -1.8
 size = 1.4
 
-[sub_resource type="Resource" id="Resource_wg1g6"]
-script = ExtResource("3_iivni")
+[sub_resource type="Resource" id="Resource_sxuoi"]
+script = ExtResource("3_b51wt")
 kind = "butterflyfish"
 at = 0.204
 offset = -9.0
@@ -135,201 +136,900 @@ ring = true
 speed = 0.6
 size = 1.7
 
-[sub_resource type="Resource" id="Resource_viij4"]
-script = ExtResource("3_iivni")
-kind = "manta"
-at = 0.45
+[sub_resource type="Resource" id="Resource_eykna"]
+script = ExtResource("3_b51wt")
+kind = "blue_tang"
+at = 0.368
+offset = 9.5
+above = 2.2
+radius = Vector2(3, 10)
+count = 34
+spread = 3.0
+ring = true
+speed = 0.9
+size = 1.7
+
+[sub_resource type="Resource" id="Resource_v4p7o"]
+script = ExtResource("3_b51wt")
+kind = "turtle"
+at = 0.38
+offset = -11.0
+above = 3.4
+radius = Vector2(5, 16)
+speed = -0.9
+
+[sub_resource type="Resource" id="Resource_3mwu0"]
+script = ExtResource("3_b51wt")
+at = 0.412
+offset = -14.0
+above = 3.6
+radius = Vector2(6, 16)
+count = 160
+spread = 5.0
+ring = true
+speed = 1.9
+size = 1.5
+
+[sub_resource type="Resource" id="Resource_2este"]
+script = ExtResource("3_b51wt")
+kind = "parrotfish"
+at = 0.426
+offset = 9.0
+above = 2.0
+radius = Vector2(2.6, 10)
+count = 9
+spread = 2.6
+ring = true
+speed = 0.7
+size = 1.5
+
+[sub_resource type="Resource" id="Resource_1j2nl"]
+script = ExtResource("3_b51wt")
+kind = "hammerhead"
+at = 0.462
+offset = 0.0
+above = 10.5
+radius = Vector2(17, 24)
+count = 6
+spread = 4.0
+ring = true
+speed = 1.7
+
+[sub_resource type="Resource" id="Resource_4v1xq"]
+script = ExtResource("3_b51wt")
+kind = "hammerhead"
+at = 0.47
+offset = 19.0
+above = 4.4
+radius = Vector2(9, 24)
+count = 3
+spread = 3.0
+ring = true
+speed = -1.6
+
+[sub_resource type="Resource" id="Resource_40x7q"]
+script = ExtResource("3_b51wt")
+kind = "jellyfish"
+at = 0.491
+offset = 11.6
+above = 3.4
+radius = Vector2(3.5, 11)
+count = 24
+spread = 5.0
+ring = true
+speed = 0.22
+size = 1.7
+
+[sub_resource type="Resource" id="Resource_uty3d"]
+script = ExtResource("3_b51wt")
+kind = "jellyfish"
+at = 0.495
+offset = -11.6
+above = 3.4
+radius = Vector2(3.5, 11)
+count = 24
+spread = 5.0
+ring = true
+speed = -0.22
+size = 1.5
+
+[sub_resource type="Resource" id="Resource_ua5j8"]
+script = ExtResource("3_b51wt")
+kind = "humpback"
+at = 0.508
+offset = -23.0
+above = 8.5
+radius = Vector2(8, 48)
+speed = 2.2
+
+[sub_resource type="Resource" id="Resource_4rvgo"]
+script = ExtResource("3_b51wt")
+kind = "jellyfish"
+at = 0.514
 offset = 0.0
 above = 9.0
-radius = Vector2(20, 16)
-count = 3
+radius = Vector2(9, 14)
+count = 30
+spread = 6.0
+ring = true
+speed = 0.25
+size = 1.8
+
+[sub_resource type="Resource" id="Resource_m4uav"]
+script = ExtResource("3_b51wt")
+kind = "jellyfish"
+at = 0.521
+offset = 11.0
+above = 3.6
+radius = Vector2(3.5, 12)
+count = 22
+spread = 5.0
+ring = true
+speed = 0.22
+size = 1.4
+
+[sub_resource type="Resource" id="Resource_s4g2u"]
+script = ExtResource("3_b51wt")
+kind = "manta"
+at = 0.538
+offset = 0.0
+above = 9.0
+radius = Vector2(18, 18)
+count = 4
 ring = true
 speed = 1.8
 
-[sub_resource type="Resource" id="Resource_sxuoi"]
-script = ExtResource("3_iivni")
+[sub_resource type="Resource" id="Resource_1nqsm"]
+script = ExtResource("3_b51wt")
 kind = "manta"
-at = 0.512
-offset = 0.0
-above = 10.0
-radius = Vector2(24, 18)
-count = 3
+at = 0.549
+above = 4.6
+radius = Vector2(7, 20)
+count = 2
 ring = true
-speed = -1.8
+speed = -1.7
 
-[sub_resource type="Resource" id="Resource_eykna"]
-script = ExtResource("3_iivni")
-at = 0.86
-offset = 13.0
-radius = Vector2(5, 14)
-count = 110
+[sub_resource type="Resource" id="Resource_cv5sq"]
+script = ExtResource("3_b51wt")
+kind = "stingray"
+at = 0.558
+offset = -10.0
+above = 1.5
+radius = Vector2(3, 13)
+count = 4
+spread = 1.5
+ring = true
+speed = 0.9
+
+[sub_resource type="Resource" id="Resource_pi7s8"]
+script = ExtResource("3_b51wt")
+kind = "whale_shark"
+at = 0.58
+offset = 19.0
+above = 5.0
+radius = Vector2(7, 40)
+
+[sub_resource type="Resource" id="Resource_j0mk6"]
+script = ExtResource("3_b51wt")
+at = 0.597
+offset = -14.0
+above = 3.6
+radius = Vector2(6, 14)
+count = 160
+spread = 5.0
+ring = true
+speed = -1.9
+size = 1.5
+
+[sub_resource type="Resource" id="Resource_bfpsu"]
+script = ExtResource("3_b51wt")
+kind = "butterflyfish"
+at = 0.622
+offset = 9.0
+above = 1.9
+radius = Vector2(2.5, 9)
+count = 26
+spread = 2.8
+ring = true
+speed = 0.6
+size = 1.7
+
+[sub_resource type="Resource" id="Resource_kppbx"]
+script = ExtResource("3_b51wt")
+kind = "reef_shark"
+at = 0.63
+offset = -16.0
+above = 2.6
+radius = Vector2(7, 20)
+count = 2
+spread = 3.0
+ring = true
+speed = 1.4
+
+[sub_resource type="Resource" id="Resource_7vknf"]
+script = ExtResource("3_b51wt")
+kind = "blue_tang"
+at = 0.792
+offset = -9.5
+above = 1.9
+radius = Vector2(3, 10)
+count = 36
+spread = 3.0
+ring = true
+speed = 0.9
+size = 1.7
+
+[sub_resource type="Resource" id="Resource_prwhw"]
+script = ExtResource("3_b51wt")
+kind = "parrotfish"
+at = 0.806
+offset = 9.0
+above = 1.8
+radius = Vector2(2.6, 10)
+count = 10
+spread = 2.6
+ring = true
+speed = -0.7
+size = 1.4
+
+[sub_resource type="Resource" id="Resource_1ytlx"]
+script = ExtResource("3_b51wt")
+at = 0.824
+above = 3.2
+radius = Vector2(6, 14)
+count = 150
 spread = 5.0
 ring = true
 speed = 1.8
 size = 1.4
 
-[sub_resource type="Resource" id="Resource_v4p7o"]
-script = ExtResource("4_b51wt")
+[sub_resource type="Resource" id="Resource_ddrsb"]
+script = ExtResource("3_b51wt")
+kind = "turtle"
+at = 0.85
+offset = -11.0
+above = 2.2
+radius = Vector2(5, 16)
+speed = 0.9
+
+[sub_resource type="Resource" id="Resource_3ywm0"]
+script = ExtResource("3_b51wt")
+kind = "turtle"
+at = 0.86
+offset = 0.0
+above = 6.4
+radius = Vector2(11, 9)
+count = 2
+ring = true
+speed = -0.9
+
+[sub_resource type="Resource" id="Resource_ns30t"]
+script = ExtResource("3_b51wt")
+kind = "stingray"
+at = 0.872
+offset = 10.0
+above = 1.4
+radius = Vector2(3, 14)
+count = 4
+spread = 1.5
+ring = true
+speed = 0.8
+
+[sub_resource type="Resource" id="Resource_04363"]
+script = ExtResource("3_b51wt")
+kind = "turtle"
+at = 0.884
+offset = 11.0
+above = 2.4
+radius = Vector2(5, 14)
+speed = -0.8
+
+[sub_resource type="Resource" id="Resource_dhbt2"]
+script = ExtResource("3_b51wt")
+kind = "butterflyfish"
+at = 0.902
+offset = -9.0
+above = 1.9
+radius = Vector2(2.5, 9)
+count = 26
+spread = 2.8
+ring = true
+speed = 0.6
+size = 1.7
+
+[sub_resource type="Resource" id="Resource_mbhrq"]
+script = ExtResource("3_b51wt")
+kind = "reef_shark"
+at = 0.914
+offset = 17.0
+above = 2.6
+radius = Vector2(8, 20)
+count = 3
+spread = 4.0
+ring = true
+
+[sub_resource type="Resource" id="Resource_de7bx"]
+script = ExtResource("3_b51wt")
+kind = "blue_tang"
+at = 0.928
+offset = 9.0
+above = 1.7
+radius = Vector2(2.8, 9)
+count = 30
+spread = 2.6
+ring = true
+speed = -0.9
+size = 1.6
+
+[sub_resource type="Resource" id="Resource_c5w4f"]
+script = ExtResource("4_latx0")
+kind = "bamboo_hut"
+at = 0.0084
+offset = -15.0
+
+[sub_resource type="Resource" id="Resource_fjhtk"]
+script = ExtResource("4_latx0")
+at = 0.0156
+offset = 10.5
+
+[sub_resource type="Resource" id="Resource_ab3gf"]
+script = ExtResource("4_latx0")
+kind = "lounger"
+at = 0.015
+offset = 10.6
+turn = 200.0
+
+[sub_resource type="Resource" id="Resource_vfcsu"]
+script = ExtResource("4_latx0")
+kind = "lounger"
+at = 0.0162
+offset = 10.6
+turn = 160.0
+
+[sub_resource type="Resource" id="Resource_rmsoa"]
+script = ExtResource("4_latx0")
+at = 0.0208
+offset = 10.5
+
+[sub_resource type="Resource" id="Resource_7nrhj"]
+script = ExtResource("4_latx0")
+kind = "lounger"
+at = 0.0202
+offset = 10.6
+turn = 200.0
+
+[sub_resource type="Resource" id="Resource_ebj16"]
+script = ExtResource("4_latx0")
+kind = "lounger"
+at = 0.0214
+offset = 10.6
+turn = 160.0
+
+[sub_resource type="Resource" id="Resource_rnuqg"]
+script = ExtResource("4_latx0")
+at = 0.0184
+offset = -10.5
+
+[sub_resource type="Resource" id="Resource_akeoo"]
+script = ExtResource("4_latx0")
+kind = "lounger"
+at = 0.0178
+offset = -10.6
+turn = 160.0
+
+[sub_resource type="Resource" id="Resource_30eq2"]
+script = ExtResource("4_latx0")
+kind = "lounger"
+at = 0.019
+offset = -10.6
+turn = 200.0
+
+[sub_resource type="Resource" id="Resource_hsofn"]
+script = ExtResource("4_latx0")
+kind = "canoe"
+at = 0.028
+offset = 10.0
+turn = 70.0
+
+[sub_resource type="Resource" id="Resource_vhkvw"]
+script = ExtResource("4_latx0")
+kind = "water_bungalow"
+at = 0.0496
+offset = -20.0
+turn = 20.0
+
+[sub_resource type="Resource" id="Resource_kmt8n"]
+script = ExtResource("4_latx0")
+kind = "water_bungalow"
+at = 0.0536
+offset = 20.0
+turn = -15.0
+
+[sub_resource type="Resource" id="Resource_u52tn"]
+script = ExtResource("4_latx0")
+kind = "nipa_hut"
+at = 0.28
+offset = 16.0
+turn = -10.0
+
+[sub_resource type="Resource" id="Resource_jhgxa"]
+script = ExtResource("4_latx0")
+kind = "canoe"
+at = 0.2524
+offset = -10.0
+turn = 100.0
+
+[sub_resource type="Resource" id="Resource_7754f"]
+script = ExtResource("4_latx0")
+kind = "canoe"
+at = 0.669
+offset = 9.5
+turn = 80.0
+
+[sub_resource type="Resource" id="Resource_l2iv0"]
+script = ExtResource("4_latx0")
+at = 0.6736
+offset = -9.5
+
+[sub_resource type="Resource" id="Resource_1hf3v"]
+script = ExtResource("4_latx0")
+kind = "lounger"
+at = 0.673
+offset = -9.6
+turn = 160.0
+
+[sub_resource type="Resource" id="Resource_pwy24"]
+script = ExtResource("4_latx0")
+kind = "lounger"
+at = 0.6742
+offset = -9.6
+turn = 200.0
+
+[sub_resource type="Resource" id="Resource_78afn"]
+script = ExtResource("4_latx0")
+kind = "bungalow"
+at = 0.6836
+offset = 16.0
+turn = 8.0
+
+[sub_resource type="Resource" id="Resource_l2fcx"]
+script = ExtResource("4_latx0")
+kind = "bamboo_hut"
+at = 0.6896
+offset = -14.5
+turn = -8.0
+
+[sub_resource type="Resource" id="Resource_hore8"]
+script = ExtResource("4_latx0")
+at = 0.694
+offset = 9.5
+
+[sub_resource type="Resource" id="Resource_j22da"]
+script = ExtResource("4_latx0")
+kind = "lounger"
+at = 0.6946
+offset = 9.6
+turn = 160.0
+
+[sub_resource type="Resource" id="Resource_vccl6"]
+script = ExtResource("4_latx0")
+kind = "nipa_hut"
+at = 0.7
+offset = 14.5
+
+[sub_resource type="Resource" id="Resource_osvph"]
+script = ExtResource("4_latx0")
+kind = "bungalow"
+at = 0.7064
+offset = -16.0
+turn = 5.0
+
+[sub_resource type="Resource" id="Resource_mwj4o"]
+script = ExtResource("4_latx0")
+at = 0.7112
+offset = 9.2
+
+[sub_resource type="Resource" id="Resource_g7nk3"]
+script = ExtResource("4_latx0")
+kind = "bamboo_hut"
+at = 0.716
+offset = 15.0
+turn = -6.0
+
+[sub_resource type="Resource" id="Resource_qeeju"]
+script = ExtResource("4_latx0")
+kind = "nipa_hut"
+at = 0.7224
+offset = -14.5
+turn = 10.0
+
+[sub_resource type="Resource" id="Resource_k1243"]
+script = ExtResource("4_latx0")
+at = 0.732
+offset = 10.0
+
+[sub_resource type="Resource" id="Resource_c3u2e"]
+script = ExtResource("4_latx0")
+kind = "lounger"
+at = 0.7314
+offset = 10.1
+turn = 200.0
+
+[sub_resource type="Resource" id="Resource_u3n0s"]
+script = ExtResource("4_latx0")
+kind = "lounger"
+at = 0.7326
+offset = 10.1
+turn = 160.0
+
+[sub_resource type="Resource" id="Resource_o4nys"]
+script = ExtResource("4_latx0")
+at = 0.738
+offset = -10.0
+
+[sub_resource type="Resource" id="Resource_4vyjm"]
+script = ExtResource("4_latx0")
+kind = "lounger"
+at = 0.7374
+offset = -10.1
+turn = 160.0
+
+[sub_resource type="Resource" id="Resource_16w5r"]
+script = ExtResource("4_latx0")
+kind = "lounger"
+at = 0.7386
+offset = -10.1
+turn = 200.0
+
+[sub_resource type="Resource" id="Resource_e5orb"]
+script = ExtResource("4_latx0")
+kind = "canoe"
+at = 0.746
+offset = 10.0
+turn = 110.0
+
+[sub_resource type="Resource" id="Resource_anhxn"]
+script = ExtResource("4_latx0")
+kind = "water_bungalow"
+at = 0.9516
+offset = -18.0
+turn = 15.0
+
+[sub_resource type="Resource" id="Resource_ra6u5"]
+script = ExtResource("4_latx0")
+kind = "water_bungalow"
+at = 0.9536
+offset = 17.0
+turn = -15.0
+
+[sub_resource type="Resource" id="Resource_ahfv1"]
+script = ExtResource("4_latx0")
+at = 0.981
+offset = 10.5
+
+[sub_resource type="Resource" id="Resource_h2g8w"]
+script = ExtResource("4_latx0")
+kind = "lounger"
+at = 0.9804
+offset = 10.6
+turn = 200.0
+
+[sub_resource type="Resource" id="Resource_6l7wx"]
+script = ExtResource("4_latx0")
+kind = "lounger"
+at = 0.9816
+offset = 10.6
+turn = 160.0
+
+[sub_resource type="Resource" id="Resource_h1has"]
+script = ExtResource("4_latx0")
+at = 0.9856
+offset = -10.5
+
+[sub_resource type="Resource" id="Resource_dj0r6"]
+script = ExtResource("4_latx0")
+kind = "lounger"
+at = 0.985
+offset = -10.6
+turn = 160.0
+
+[sub_resource type="Resource" id="Resource_us5vy"]
+script = ExtResource("4_latx0")
+kind = "lounger"
+at = 0.9862
+offset = -10.6
+turn = 200.0
+
+[sub_resource type="Resource" id="Resource_7xfm4"]
+script = ExtResource("4_latx0")
+kind = "bungalow"
+at = 0.993
+offset = 17.0
+turn = -10.0
+
+[sub_resource type="Resource" id="Resource_sx40l"]
+script = ExtResource("5_2vnvl")
 title = "Start beach"
 to = 0.037
 kinds = PackedStringArray()
 colors = PackedColorArray()
-palms = 14.0
+palms = 17.0
+plants = 68.0
+plant_kinds = PackedStringArray("hibiscus", "agave", "sago_palm", "strelitzia", "hibiscus")
+torch_every = 12.5
 beach_rocks = 7.0
 
-[sub_resource type="Resource" id="Resource_3mwu0"]
-script = ExtResource("4_b51wt")
+[sub_resource type="Resource" id="Resource_wnrxn"]
+script = ExtResource("5_2vnvl")
 title = "Seagrass"
 from = 0.037
 to = 0.08
-corals = 60.0
+corals = 90.0
 kinds = PackedStringArray("brain", "staghorn")
 colors = PackedColorArray()
-rocks = 2.0
-seagrass = 420.0
+cover = 0.3
+rocks = 3.0
+seagrass = 480.0
 starfish = 5.0
+plant_kinds = PackedStringArray()
 shafts = 5.0
 
-[sub_resource type="Resource" id="Resource_2este"]
-script = ExtResource("4_b51wt")
+[sub_resource type="Resource" id="Resource_xjuy1"]
+script = ExtResource("5_2vnvl")
 title = "Coral garden"
 from = 0.08
 to = 0.156
 corals = 290.0
 kinds = PackedStringArray("staghorn", "table", "brain", "elkhorn", "tube_sponge")
 colors = PackedColorArray()
-rocks = 16.0
-seagrass = 60.0
-starfish = 2.0
+cover = 0.42
+rocks = 14.0
+seagrass = 90.0
+starfish = 3.0
+plant_kinds = PackedStringArray()
 shafts = 12.0
 bubbles = 1.0
 
-[sub_resource type="Resource" id="Resource_1j2nl"]
-script = ExtResource("4_b51wt")
+[sub_resource type="Resource" id="Resource_1cmf4"]
+script = ExtResource("5_2vnvl")
 title = "Purple fans"
 from = 0.156
 to = 0.212
-corals = 280.0
+corals = 364.5
 kinds = PackedStringArray("sea_fan", "tube_sponge", "brain")
-colors = PackedColorArray(0.55, 0.14, 0.8, 1, 0.92, 0.2, 0.52, 1, 0.25, 0.22, 0.9, 1, 1, 0.5, 0.1, 1)
-rocks = 20.0
+colors = PackedColorArray(0.36, 0.2, 0.85, 1, 0.62, 0.17, 0.72, 1, 0.95, 0.25, 0.52, 1, 1, 0.42, 0.06, 1)
+cover = 0.42
+rocks = 18.0
+starfish = 3.0
+plant_kinds = PackedStringArray()
 shafts = 9.0
 bubbles = 1.0
 
-[sub_resource type="Resource" id="Resource_4v1xq"]
-script = ExtResource("4_b51wt")
+[sub_resource type="Resource" id="Resource_6x0ls"]
+script = ExtResource("5_2vnvl")
 title = "Lagoon edge"
 from = 0.212
 to = 0.239
-corals = 70.0
+corals = 80.0
 kinds = PackedStringArray("brain", "table")
 colors = PackedColorArray()
-seagrass = 330.0
+cover = 0.3
+seagrass = 380.0
 starfish = 7.0
+plant_kinds = PackedStringArray()
 
-[sub_resource type="Resource" id="Resource_40x7q"]
-script = ExtResource("4_b51wt")
+[sub_resource type="Resource" id="Resource_16w2a"]
+script = ExtResource("5_2vnvl")
 title = "Palm island"
 from = 0.239
 to = 0.3416
 kinds = PackedStringArray()
 colors = PackedColorArray()
-palms = 26.0
-beach_rocks = 9.0
+palms = 25.5
+plants = 68.0
+plant_kinds = PackedStringArray("banana", "monstera", "strelitzia", "windmill_palm", "hibiscus", "banana")
+beach_rocks = 7.0
 
-[sub_resource type="Resource" id="Resource_uty3d"]
-script = ExtResource("4_b51wt")
-title = "Way down"
+[sub_resource type="Resource" id="Resource_qp8lt"]
+script = ExtResource("5_2vnvl")
+title = "Drop-off"
 from = 0.3416
 to = 0.392
-corals = 12.0
-kinds = PackedStringArray("staghorn", "table")
-colors = PackedColorArray()
-rocks = 5.0
+corals = 283.5
+kinds = PackedStringArray("table", "staghorn", "elkhorn")
+colors = PackedColorArray(0.08, 0.62, 0.66, 1, 0.14, 0.38, 0.88, 1, 0.36, 0.2, 0.85, 1, 0.2, 0.62, 0.36, 1)
+cover = 0.45
+rocks = 9.0
 seagrass = 60.0
-shafts = 5.0
+plant_kinds = PackedStringArray()
+shafts = 8.0
+bubbles = 1.0
 
-[sub_resource type="Resource" id="Resource_ua5j8"]
-script = ExtResource("4_b51wt")
-title = "The deep"
+[sub_resource type="Resource" id="Resource_8q4c0"]
+script = ExtResource("5_2vnvl")
+title = "Kelp forest"
 from = 0.392
-to = 0.612
-kinds = PackedStringArray()
-colors = PackedColorArray()
-rocks = 5.0
+to = 0.448
+corals = 40.0
+kinds = PackedStringArray("brain", "tube_sponge")
+colors = PackedColorArray(0.2, 0.62, 0.36, 1, 0.95, 0.68, 0.1, 1, 1, 0.42, 0.06, 1)
+cover = 0.5
+rocks = 9.0
+kelp = 62.0
+plant_kinds = PackedStringArray()
+shafts = 12.0
 
-[sub_resource type="Resource" id="Resource_4rvgo"]
-script = ExtResource("4_b51wt")
+[sub_resource type="Resource" id="Resource_wlhq8"]
+script = ExtResource("5_2vnvl")
+title = "Shark plain"
+from = 0.448
+to = 0.484
+corals = 162.0
+kinds = PackedStringArray("sea_fan", "tube_sponge")
+colors = PackedColorArray(0.95, 0.2, 0.17, 1, 1, 0.42, 0.06, 1, 0.95, 0.2, 0.17, 1)
+cover = 0.35
+rocks = 16.0
+plant_kinds = PackedStringArray()
+
+[sub_resource type="Resource" id="Resource_23ea7"]
+script = ExtResource("5_2vnvl")
+title = "Jellyfish"
+from = 0.484
+to = 0.526
+corals = 121.5
+kinds = PackedStringArray("tube_sponge", "sea_fan")
+colors = PackedColorArray(0.36, 0.2, 0.85, 1, 0.95, 0.25, 0.52, 1, 0.14, 0.38, 0.88, 1)
+cover = 0.3
+rocks = 9.0
+plant_kinds = PackedStringArray()
+bubbles = 2.0
+
+[sub_resource type="Resource" id="Resource_ld0j0"]
+script = ExtResource("5_2vnvl")
+title = "Mantas"
+from = 0.526
+to = 0.564
+corals = 135.0
+kinds = PackedStringArray("brain", "sea_fan")
+colors = PackedColorArray(0.95, 0.68, 0.1, 1, 1, 0.42, 0.06, 1)
+cover = 0.35
+rocks = 12.0
+plant_kinds = PackedStringArray()
+bubbles = 1.0
+
+[sub_resource type="Resource" id="Resource_sga6w"]
+script = ExtResource("5_2vnvl")
 title = "Way up"
+from = 0.564
+to = 0.612
+corals = 175.5
+kinds = PackedStringArray("elkhorn", "tube_sponge", "table")
+colors = PackedColorArray(0.95, 0.25, 0.52, 1, 0.62, 0.17, 0.72, 1, 0.95, 0.2, 0.17, 1)
+rocks = 9.0
+plant_kinds = PackedStringArray()
+shafts = 7.0
+bubbles = 1.0
+
+[sub_resource type="Resource" id="Resource_6st6r"]
+script = ExtResource("5_2vnvl")
+title = "Sunny reef"
 from = 0.612
 to = 0.6584
-kinds = PackedStringArray()
-colors = PackedColorArray()
-rocks = 5.0
-seagrass = 60.0
+corals = 230.0
+kinds = PackedStringArray("staghorn", "elkhorn", "brain")
+colors = PackedColorArray(0.95, 0.68, 0.1, 1, 1, 0.42, 0.06, 1, 0.95, 0.68, 0.1, 1, 0.95, 0.25, 0.52, 1)
+cover = 0.45
+rocks = 9.0
+seagrass = 120.0
+starfish = 5.0
+plant_kinds = PackedStringArray()
+shafts = 9.0
 
-[sub_resource type="Resource" id="Resource_m4uav"]
-script = ExtResource("4_b51wt")
-title = "Second island"
+[sub_resource type="Resource" id="Resource_h5de0"]
+script = ExtResource("5_2vnvl")
+title = "Tiki village"
 from = 0.6584
 to = 0.7612
 kinds = PackedStringArray()
 colors = PackedColorArray()
-palms = 6.0
+palms = 18.7
+plants = 72.0
+plant_kinds = PackedStringArray("hibiscus", "banana", "strelitzia", "agave", "sago_palm", "monstera")
+torch_every = 25.0
 beach_rocks = 5.0
 
-[sub_resource type="Resource" id="Resource_s4g2u"]
-script = ExtResource("4_b51wt")
-title = "Second lagoon"
+[sub_resource type="Resource" id="Resource_r2mwb"]
+script = ExtResource("5_2vnvl")
+title = "Blue lagoon"
 from = 0.7612
-to = 0.9636
-kinds = PackedStringArray()
-colors = PackedColorArray()
-rocks = 4.0
-seagrass = 50.0
+to = 0.84
+corals = 230.0
+kinds = PackedStringArray("table", "staghorn", "brain")
+colors = PackedColorArray(0.14, 0.38, 0.88, 1, 0.08, 0.62, 0.66, 1, 0.36, 0.2, 0.85, 1, 0.08, 0.62, 0.66, 1)
+cover = 0.42
+rocks = 10.0
+seagrass = 90.0
+starfish = 3.0
+plant_kinds = PackedStringArray()
+shafts = 11.0
+bubbles = 1.0
 
-[sub_resource type="Resource" id="Resource_1nqsm"]
-script = ExtResource("4_b51wt")
+[sub_resource type="Resource" id="Resource_hgju1"]
+script = ExtResource("5_2vnvl")
+title = "Turtle meadow"
+from = 0.84
+to = 0.894
+corals = 94.5
+kinds = PackedStringArray("brain", "tube_sponge")
+colors = PackedColorArray(0.95, 0.25, 0.52, 1, 0.95, 0.68, 0.1, 1)
+cover = 0.22
+rocks = 4.0
+seagrass = 560.0
+starfish = 7.0
+plant_kinds = PackedStringArray()
+shafts = 7.0
+
+[sub_resource type="Resource" id="Resource_6d255"]
+script = ExtResource("5_2vnvl")
+title = "Red reef"
+from = 0.894
+to = 0.96
+corals = 230.0
+kinds = PackedStringArray("elkhorn", "table", "sea_fan", "staghorn")
+colors = PackedColorArray(0.95, 0.2, 0.17, 1, 1, 0.42, 0.06, 1, 0.95, 0.25, 0.52, 1, 0.95, 0.2, 0.17, 1)
+cover = 0.42
+rocks = 10.0
+seagrass = 90.0
+starfish = 4.0
+plant_kinds = PackedStringArray()
+shafts = 9.0
+bubbles = 1.0
+
+[sub_resource type="Resource" id="Resource_5py4v"]
+script = ExtResource("5_2vnvl")
 title = "Home beach"
-from = 0.9636
+from = 0.96
 to = 1.0
 kinds = PackedStringArray()
 colors = PackedColorArray()
-palms = 5.0
+palms = 15.3
+plants = 68.0
+plant_kinds = PackedStringArray("hibiscus", "agave", "sago_palm", "strelitzia", "hibiscus")
+torch_every = 12.5
 beach_rocks = 6.0
 
-[sub_resource type="Resource" id="Resource_cv5sq"]
-script = ExtResource("5_latx0")
+[sub_resource type="Resource" id="Resource_1oxsy"]
+script = ExtResource("6_1o47d")
 title = "Start beach"
 from = 0.0008
-to = 0.036
+to = 0.024
 tree_colors = PackedStringArray()
 flowers = PackedStringArray()
 shrubs = PackedStringArray("rhododendron_pink", "hydrangea_blue")
-shrub_count = 40
+shrub_count = 14
 
-[sub_resource type="Resource" id="Resource_pi7s8"]
-script = ExtResource("5_latx0")
+[sub_resource type="Resource" id="Resource_i6omk"]
+script = ExtResource("6_1o47d")
 title = "Palm island"
 from = 0.245
 to = 0.29
 tree_colors = PackedStringArray()
 flowers = PackedStringArray()
 shrubs = PackedStringArray("camellia_red", "rhododendron_pink")
-shrub_count = 75
+shrub_count = 45
 
-[sub_resource type="Resource" id="Resource_j0mk6"]
-script = ExtResource("5_latx0")
+[sub_resource type="Resource" id="Resource_co87y"]
+script = ExtResource("6_1o47d")
 title = "Palm island"
 from = 0.29
 to = 0.338
 tree_colors = PackedStringArray()
 flowers = PackedStringArray()
 shrubs = PackedStringArray("hydrangea_pink", "green", "rhododendron_purple")
-shrub_count = 75
+shrub_count = 45
 
 [resource]
-script = ExtResource("2_u51y2")
+script = ExtResource("2_iivni")
 id = "starfish"
 display_name = "Starfish"
 realm = "Reefhaven"
@@ -341,6 +1041,7 @@ rainbow_distance = 700.0
 rainbow_radius = 300.0
 hill_height = 5.0
 cloud_amount = 0.3
+sky = "tropical"
 hollies = PackedFloat32Array()
 tree_count = 0
 rock_count = 0
@@ -348,7 +1049,8 @@ boulder_count = 0
 house_count = 0
 roadside_house_count = 0
 roadside_stone_count = 0
-zones = Array[ExtResource("5_latx0")]([SubResource("Resource_cv5sq"), SubResource("Resource_pi7s8"), SubResource("Resource_j0mk6")])
+zones = Array[ExtResource("6_1o47d")]([SubResource("Resource_1oxsy"), SubResource("Resource_i6omk"), SubResource("Resource_co87y")])
 is_sea = true
-sea_zones = Array[ExtResource("4_b51wt")]([SubResource("Resource_v4p7o"), SubResource("Resource_3mwu0"), SubResource("Resource_2este"), SubResource("Resource_1j2nl"), SubResource("Resource_4v1xq"), SubResource("Resource_40x7q"), SubResource("Resource_uty3d"), SubResource("Resource_ua5j8"), SubResource("Resource_4rvgo"), SubResource("Resource_m4uav"), SubResource("Resource_s4g2u"), SubResource("Resource_1nqsm")])
-sea_animals = Array[ExtResource("3_iivni")]([SubResource("Resource_2vnvl"), SubResource("Resource_1o47d"), SubResource("Resource_87dh3"), SubResource("Resource_27fhk"), SubResource("Resource_kwl5e"), SubResource("Resource_g0kgf"), SubResource("Resource_vn5sk"), SubResource("Resource_fbmb0"), SubResource("Resource_v807g"), SubResource("Resource_ryqgm"), SubResource("Resource_wg1g6"), SubResource("Resource_viij4"), SubResource("Resource_sxuoi"), SubResource("Resource_eykna")])
+sea_zones = Array[ExtResource("5_2vnvl")]([SubResource("Resource_sx40l"), SubResource("Resource_wnrxn"), SubResource("Resource_xjuy1"), SubResource("Resource_1cmf4"), SubResource("Resource_6x0ls"), SubResource("Resource_16w2a"), SubResource("Resource_qp8lt"), SubResource("Resource_8q4c0"), SubResource("Resource_wlhq8"), SubResource("Resource_23ea7"), SubResource("Resource_ld0j0"), SubResource("Resource_sga6w"), SubResource("Resource_6st6r"), SubResource("Resource_h5de0"), SubResource("Resource_r2mwb"), SubResource("Resource_hgju1"), SubResource("Resource_6d255"), SubResource("Resource_5py4v")])
+sea_animals = Array[ExtResource("3_b51wt")]([SubResource("Resource_87dh3"), SubResource("Resource_27fhk"), SubResource("Resource_kwl5e"), SubResource("Resource_g0kgf"), SubResource("Resource_vn5sk"), SubResource("Resource_fbmb0"), SubResource("Resource_v807g"), SubResource("Resource_ryqgm"), SubResource("Resource_wg1g6"), SubResource("Resource_viij4"), SubResource("Resource_sxuoi"), SubResource("Resource_eykna"), SubResource("Resource_v4p7o"), SubResource("Resource_3mwu0"), SubResource("Resource_2este"), SubResource("Resource_1j2nl"), SubResource("Resource_4v1xq"), SubResource("Resource_40x7q"), SubResource("Resource_uty3d"), SubResource("Resource_ua5j8"), SubResource("Resource_4rvgo"), SubResource("Resource_m4uav"), SubResource("Resource_s4g2u"), SubResource("Resource_1nqsm"), SubResource("Resource_cv5sq"), SubResource("Resource_pi7s8"), SubResource("Resource_j0mk6"), SubResource("Resource_bfpsu"), SubResource("Resource_kppbx"), SubResource("Resource_7vknf"), SubResource("Resource_prwhw"), SubResource("Resource_1ytlx"), SubResource("Resource_ddrsb"), SubResource("Resource_3ywm0"), SubResource("Resource_ns30t"), SubResource("Resource_04363"), SubResource("Resource_dhbt2"), SubResource("Resource_mbhrq"), SubResource("Resource_de7bx")])
+sea_places = Array[ExtResource("4_latx0")]([SubResource("Resource_c5w4f"), SubResource("Resource_fjhtk"), SubResource("Resource_ab3gf"), SubResource("Resource_vfcsu"), SubResource("Resource_rmsoa"), SubResource("Resource_7nrhj"), SubResource("Resource_ebj16"), SubResource("Resource_rnuqg"), SubResource("Resource_akeoo"), SubResource("Resource_30eq2"), SubResource("Resource_hsofn"), SubResource("Resource_vhkvw"), SubResource("Resource_kmt8n"), SubResource("Resource_u52tn"), SubResource("Resource_jhgxa"), SubResource("Resource_7754f"), SubResource("Resource_l2iv0"), SubResource("Resource_1hf3v"), SubResource("Resource_pwy24"), SubResource("Resource_78afn"), SubResource("Resource_l2fcx"), SubResource("Resource_hore8"), SubResource("Resource_j22da"), SubResource("Resource_vccl6"), SubResource("Resource_osvph"), SubResource("Resource_mwj4o"), SubResource("Resource_g7nk3"), SubResource("Resource_qeeju"), SubResource("Resource_k1243"), SubResource("Resource_c3u2e"), SubResource("Resource_u3n0s"), SubResource("Resource_o4nys"), SubResource("Resource_4vyjm"), SubResource("Resource_16w5r"), SubResource("Resource_e5orb"), SubResource("Resource_anhxn"), SubResource("Resource_ra6u5"), SubResource("Resource_ahfv1"), SubResource("Resource_h2g8w"), SubResource("Resource_6l7wx"), SubResource("Resource_h1has"), SubResource("Resource_dj0r6"), SubResource("Resource_us5vy"), SubResource("Resource_7xfm4")])

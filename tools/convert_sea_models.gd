@@ -1,18 +1,19 @@
 extends SceneTree
-## Makes the corals, sea animals and the palm of Reefhaven from the Mint models (see
+## Makes the corals, sea animals, plants and huts of Reefhaven from the Mint models (see
 ## models/sea/SOURCE.txt): real size, stands and discs cut off, animals with the head towards -z.
-## Corals and the palm also get a light version for further away, <name>_far.res. It has no picture: the
+## Corals and plants also get a light version for further away, <name>_far.res. It has no picture: the
 ## color of every corner is in its UV (red, green) and UV2 (blue), so the corners on both sides of a seam
 ## in the picture can be joined, which makes far fewer triangles possible.
 ## Only needed after changing this script:
-## godot --headless --path <project> --script res://tools/convert_sea_models.gd -- <folder>
-## <folder> holds the downloaded .glb files.
+## godot --headless --path <project> --script res://tools/convert_sea_models.gd -- <folder> [names]
+## <folder> holds the downloaded .glb files in two folders, underwater and tropical.
 
 const MESHES := "res://models/sea/%s.res"
 const PICTURES := "res://textures/sea/%s_%s.jpg"
 
 ## size: m, the longest side. cut: everything below this share of the height is left out.
 ## most: triangles. picture: pixels. swims: the origin is in the middle, and it has one level.
+## The front of huts and furniture is towards +z.
 const MODELS: Dictionary[String, Dictionary] = {
 	"sardine": {"file": "sardine-fish", "size": 0.34, "most": 260, "picture": 512, "swims": true},
 	"blue_tang": {"file": "blue-tang-fish", "size": 0.42, "most": 700, "picture": 512, "swims": true},
@@ -30,6 +31,26 @@ const MODELS: Dictionary[String, Dictionary] = {
 	"tube_sponge": {"file": "tube-sponge", "size": 1.2, "most": 2000, "picture": 1024, "far": 260},
 	"starfish": {"file": "orange-starfish", "size": 0.42, "most": 900, "picture": 512},
 	"palm": {"file": "tropical-coconut-palm", "size": 9.0, "most": 12000, "picture": 2048, "far": 2600, "furthest": 700},
+	"whale_shark": {"file": "whale-shark", "size": 9.0, "most": 5000, "picture": 1024, "swims": true},
+	"humpback": {"file": "humpback-whale", "size": 13.0, "most": 6000, "picture": 1024, "swims": true},
+	"hammerhead": {"file": "hammerhead-shark", "size": 3.4, "most": 3500, "picture": 1024, "swims": true},
+	"stingray": {"file": "southern-stingray", "size": 1.6, "most": 2500, "picture": 512, "swims": true},
+	"jellyfish": {"file": "moon-jellyfish", "size": 0.55, "most": 9000, "picture": 512, "swims": true},
+	"kelp": {"file": "kelp-seaweed", "size": 9.0, "most": 3500, "picture": 1024, "cut": 0.02, "far": 800},
+	"agave": {"file": "agave-plant", "size": 1.5, "most": 2500, "picture": 512, "cut": 0.3, "far": 400},
+	"hibiscus": {"file": "potted-hibiscus-plant", "size": 1.6, "most": 7000, "picture": 1024, "cut": 0.31, "far": 900},
+	"sago_palm": {"file": "potted-sago-palm", "size": 2.0, "most": 4000, "picture": 1024, "cut": 0.38, "far": 420},
+	"strelitzia": {"file": "potted-bird-of-paradise-plant", "size": 2.5, "most": 2500, "picture": 1024, "cut": 0.42, "far": 300},
+	"monstera": {"file": "potted-monstera-plant", "size": 1.9, "most": 9000, "picture": 1024, "cut": 0.41, "far": 900},
+	"banana": {"file": "banana-plant-tree", "size": 4.6, "most": 5000, "picture": 1024, "far": 700},
+	"windmill_palm": {"file": "windmill-palm-tree", "size": 7.0, "most": 6000, "picture": 1024, "far": 900},
+	"torch": {"file": "bamboo-tiki-torch", "size": 2.1, "most": 900, "picture": 512},
+	"bungalow": {"file": "tropical-beach-bungalow", "size": 9.0, "most": 9000, "picture": 2048},
+	"bamboo_hut": {"file": "bamboo-hut", "size": 7.4, "most": 8000, "picture": 2048, "cut": 0.035},
+	"nipa_hut": {"file": "bahay-kubo-nipa-hut", "size": 7.0, "most": 8000, "picture": 2048},
+	"water_bungalow": {"file": "overwater-bungalow", "size": 11.0, "most": 14000, "picture": 2048},
+	"lounger": {"file": "wooden-sun-lounger", "size": 2.0, "most": 1500, "picture": 512},
+	"canoe": {"file": "outrigger-canoe", "size": 6.2, "most": 2500, "picture": 512},
 }
 
 
@@ -43,7 +64,10 @@ func _initialize() -> void:
 			continue
 		var model := MODELS[name]
 		var state := GLTFState.new()
-		if GLTFDocument.new().append_from_file("%s/%s.glb" % [arguments[0], model["file"]], state) != OK:
+		var path := "%s/underwater/%s.glb" % [arguments[0], model["file"]]
+		if not FileAccess.file_exists(path):
+			path = path.replace("/underwater/", "/tropical/")
+		if GLTFDocument.new().append_from_file(path, state) != OK:
 			push_error("Could not read %s" % model["file"])
 			quit(1)
 			return

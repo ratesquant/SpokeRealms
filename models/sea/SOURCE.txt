@@ -15,5 +15,26 @@ sea_fan: sea-fan-coral
 tube_sponge: tube-sponge
 starfish: orange-starfish
 palm: tropical-coconut-palm
-The models are released by Mint as CC0. The stands of the staghorn, brain and table coral were cut off.
+Downloaded on 31 December 2026:
+whale_shark: whale-shark
+humpback: humpback-whale
+hammerhead: hammerhead-shark
+stingray: southern-stingray
+jellyfish: moon-jellyfish
+kelp: kelp-seaweed
+agave: agave-plant
+hibiscus: potted-hibiscus-plant
+sago_palm: potted-sago-palm
+strelitzia: potted-bird-of-paradise-plant
+monstera: potted-monstera-plant
+banana: banana-plant-tree
+windmill_palm: windmill-palm-tree
+torch: bamboo-tiki-torch
+bungalow: tropical-beach-bungalow
+bamboo_hut: bamboo-hut
+nipa_hut: bahay-kubo-nipa-hut
+water_bungalow: overwater-bungalow
+lounger: wooden-sun-lounger
+canoe: outrigger-canoe
+The models are released by Mint as CC0. The stands of the staghorn, brain and table coral and the pots of the plants were cut off.
 License: CC0 1.0 (free for any use, no credit needed)

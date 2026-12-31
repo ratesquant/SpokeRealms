@@ -35,7 +35,7 @@ void fragment() {
 		// Foam rolls up the beach.
 		float grain = texture(sea_variation_map, at.xz / 5.0 + slope * 0.05).r;
 		float roll = 0.09 * sin(TIME * TAU * 650.0 / HOUR + 9.0 * texture(sea_variation_map, at.xz / 70.0).r);
-		float foam = smoothstep(0.30, 0.05, depth + roll + 0.35 * (grain - 0.5));
+		float foam = smoothstep(0.16, 0.02, depth + roll + 0.35 * (grain - 0.5));
 		foam = max(foam, 0.7 * smoothstep(0.07, 0.0, abs(depth - 0.5 - 2.0 * roll + 0.3 * (grain - 0.5))));
 		ALBEDO = mix(color, vec3(0.92, 0.95, 0.94), foam);
 		ROUGHNESS = mix(0.12, 0.8, foam);

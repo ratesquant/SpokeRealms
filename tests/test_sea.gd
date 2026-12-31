@@ -1,6 +1,7 @@
 extends SceneTree
 ## Headless test of the undersea track: exact length, tube wherever the road is under water, nothing
-## inside the tube, everything in the right depth, and the sounds above and below the water.
+## inside the tube, everything in the right depth, corals in clusters, plants, huts and torches on the
+## beaches, and the sounds above and below the water.
 ## godot --headless --path <project> --script res://tests/test_sea.gd
 
 const SPEED := 12.0          # m/s
@@ -26,6 +27,8 @@ func _run() -> void:
 		var section := view.sections()[i]
 		_test_life(track, view, section, again.sections()[i])
 	again.free()
+	_test_clusters(view)
+	_test_beaches(track, view)
 	_test_animals(track, view)
 	await _test_sounds(track, view)
 	_test_light()
@@ -78,12 +81,12 @@ func _test_life(track: TrackData, view: TrackView, section: TrackSection, other:
 	var on_land := 0
 	var amount := 0
 	for kind: String in placed:
-		if kind in ["coral", "rock", "palm", "shaft"]:
+		if kind in ["coral", "rock", "palm", "shaft", "plant", "flame", "poles"] or kind in SeaLife.PLANTS or kind in SeaProps.KINDS:
 			continue
 		for place: Transform3D in placed[kind]:
 			amount += 1
 			on_land += int(place.origin.y > 0.0)
-			if kind in SeaLife.CORALS:
+			if kind in SeaLife.CORALS or kind == "kelp":
 				var size := place.basis.get_scale().x
 				nearest = minf(nearest, view.road_distance(place.origin) - size * SeaLife._reach(kind))
 				too_high += int(place.origin.y + size * SeaLife.mesh_of(kind).get_aabb().end.y > 0.0)
@@ -98,6 +101,80 @@ func _test_life(track: TrackData, view: TrackView, section: TrackSection, other:
 	_check(driest > 0.7 and closest > 7.0, "%d palms on dry land beside the road" % palms.size())
 	if section.number == 1:
 		_check(placed["coral"].size() > 300 * track.length / 5000.0, "%d corals in the coral garden" % placed["coral"].size())
+
+
+## Counted in squares of 8 m within 20 m of the tube. Spread evenly, the numbers would vary about as
+## much as their average; in clusters far more.
+func _test_clusters(view: TrackView) -> void:
+	print("Clusters")
+	for number: int in [1, 8]:
+		var counts: Dictionary[Vector2i, int] = {}
+		var section := view.sections()[number]
+		for i in range(section.from_sample, section.to_sample):
+			for offset: float in [-20, -16, -12, -8, 8, 12, 16, 20]:
+				var ground := view.ground_at(i, offset)
+				if ground.y < -2.5:
+					counts[Vector2i((Vector2(ground.x, ground.z) / 8.0).floor())] = 0
+		for coral: Transform3D in section.sea_life.placed.get("coral", []):
+			var square := Vector2i((Vector2(coral.origin.x, coral.origin.z) / 8.0).floor())
+			if square in counts:
+				counts[square] += 1
+		var average := 0.0
+		for square in counts:
+			average += float(counts[square]) / counts.size()
+		var spread := 0.0
+		var empty := 0
+		for square in counts:
+			spread += (counts[square] - average) ** 2 / counts.size()
+			empty += int(counts[square] == 0)
+		_check(spread > 2.5 * average, "section %d: corals in clusters, spread %.1f times that of even ones" % [number, spread / average])
+		_check(empty > 0.15 * counts.size() and empty < 0.75 * counts.size(), "bare sand on %d%% of the seabed" % (100.0 * empty / counts.size()))
+
+
+func _test_beaches(track: TrackData, view: TrackView) -> void:
+	print("Beaches")
+	var plants := 0
+	var torches := 0
+	var props := 0
+	var lowest_plant := INF
+	var nearest_plant := INF
+	var nearest_prop := INF
+	var torch_range := Vector2(INF, 0.0)
+	var in_huts := 0
+	var is_lit := true
+	var wrong_depth: PackedStringArray = []
+	for section in view.sections():
+		var placed := section.sea_life.placed
+		is_lit = is_lit and placed.get("torch", []).size() == placed.get("flame", []).size()
+		for torch: Transform3D in placed.get("torch", []):
+			torches += 1
+			var away := view.road_distance(torch.origin)
+			torch_range = Vector2(minf(torch_range.x, away), maxf(torch_range.y, away))
+		for kind: String in SeaLife.PLANTS:
+			for place: Transform3D in placed.get(kind, []):
+				plants += 1
+				lowest_plant = minf(lowest_plant, place.origin.y)
+				nearest_plant = minf(nearest_plant, view.road_distance(place.origin) - place.basis.get_scale().x * SeaLife._reach(kind))
+				for hut in track.sea_places:
+					var middle := view.road.plan_at(hut.at * view.samples, hut.offset)
+					in_huts += int(middle.distance_to(Vector2(place.origin.x, place.origin.z)) < 0.9 * SeaProps.KINDS[hut.kind]["space"])
+		for kind: String in SeaProps.KINDS:
+			if kind == "torch":
+				continue
+			for place: Transform3D in placed.get(kind, []):
+				props += 1
+				var box := SeaLife.mesh_of(kind).get_aabb()
+				for x: float in [box.position.x, box.end.x]:
+					for z: float in [box.position.z, box.end.z]:
+						nearest_prop = minf(nearest_prop, view.road_distance(place * Vector3(x, 0, z)))
+				var ground := view.on_ground(place.origin).y
+				if (kind == "water_bungalow") != (ground < -0.5) or ground < -1.8:
+					wrong_depth.append("%s on ground at %.1f m" % [kind, ground])
+	_check(plants > 500 and lowest_plant > 0.6, "%d plants on dry land" % plants)
+	_check(nearest_plant > 3.9 and in_huts == 0, "nearest leaf %.1f m from the centre line, %d plants in huts" % [nearest_plant, in_huts])
+	_check(props == track.sea_places.size() and nearest_prop > 6.0, "%d huts, umbrellas and the like, nearest corner %.1f m from the centre line" % [props, nearest_prop])
+	_check(wrong_depth.is_empty(), "huts on the water in shallow water, everything else on dry land %s" % ", ".join(wrong_depth))
+	_check(torches > 60 and is_lit and torch_range.x > 4.0 and torch_range.y < 4.6, "%d burning torches beside the asphalt" % torches)
 
 
 ## Along the whole way around, each animal stays outside the tube, below the surface and above the ground.

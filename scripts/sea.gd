@@ -75,7 +75,12 @@ static func add_surface(section: TrackSection, view: TrackView, material: Materi
 			for side in 2:
 				for k in 3:
 					var a := i * 8 + side * 4 + k
+					# Nothing where it would lie hidden below an island: that costs 2 ms.
+					if minf(minf(depths[a].x, depths[a + 1].x), minf(depths[a + 8].x, depths[a + 9].x)) > 0.1:
+						continue
 					indices.append_array([a, a + 8, a + 9, a, a + 9, a + 1])
+		if indices.is_empty():
+			continue
 		var arrays: Array = []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = points

@@ -81,7 +81,7 @@ func _ready() -> void:
 	_track_view.add_child(_finish)
 	_finish.build(track, _track_view)
 	_nature.setup(_track_view, track.evening)
-	$Clouds.setup(track.cloud_amount, $Sun.global_basis.z)
+	$Clouds.setup(track.cloud_amount, $Sun.global_basis.z, track.sky)
 	if track.evening:
 		$Clouds.set_evening()
 	if not track.is_loop:

@@ -1,8 +1,11 @@
 class_name Clouds
 extends MeshInstance3D
-## Drifting clouds on a dome around the camera (clouds.gdshader).
+## Drifting clouds on a dome around the camera (clouds.gdshader), or a photographed sky
+## (photo_sky.gdshader), whose sun stands where the light of a summer day comes from.
 
 const SHADER := preload("res://shaders/clouds.gdshader")
+const PHOTO_SHADER := preload("res://shaders/photo_sky.gdshader")
+const PHOTOS: Dictionary[String, String] = {"tropical": "res://textures/sky/tropical.jpg"}  # by TrackData.sky
 const NOISE := preload("res://textures/sky/cloud_noise.png")
 
 ## Noise images passed per TIME period, about 11 m/s for the low clouds.
@@ -11,8 +14,9 @@ const HIGH_DRIFT := Vector2i(3, 4)
 
 
 ## amount: share of the sky covered, 0 to 1. to_sun: direction towards the sun.
-func setup(amount: float, to_sun: Vector3) -> void:
-	visible = amount > 0.0
+## photo: one of PHOTOS, instead of clouds.
+func setup(amount: float, to_sun: Vector3, photo := "") -> void:
+	visible = amount > 0.0 or photo in PHOTOS
 	var dome := SphereMesh.new()
 	dome.radius = 1.0
 	dome.height = 1.0
@@ -22,8 +26,12 @@ func setup(amount: float, to_sun: Vector3) -> void:
 	# The shader moves the dome to the camera, so never hide it for being off screen.
 	custom_aabb = AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4)
 	var material := ShaderMaterial.new()
-	material.shader = SHADER
+	material.shader = PHOTO_SHADER if photo in PHOTOS else SHADER
 	material.render_priority = -2  # behind the rainbow and everything else that is transparent
+	material_override = material
+	if photo in PHOTOS:
+		material.set_shader_parameter("photo", load(PHOTOS[photo]))
+		return
 	var parameters: Dictionary[String, Variant] = {
 		"noise_map": NOISE,
 		"amount": amount,
@@ -34,7 +42,6 @@ func setup(amount: float, to_sun: Vector3) -> void:
 	}
 	for key in parameters:
 		material.set_shader_parameter(key, parameters[key])
-	material_override = material
 
 
 func set_evening() -> void:

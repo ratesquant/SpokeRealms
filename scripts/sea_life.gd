@@ -1,7 +1,11 @@
 class_name SeaLife
 extends Node3D
-## Corals, rocks, seagrass, palms and animals of one section of an undersea track. The amounts come
-## from the SeaZones, and each animal from a SeaAnimal. Always the same for a track.
+## Corals, rocks, seagrass, kelp, animals, and everything on the beaches of one section of an undersea
+## track. The amounts come from the SeaZones, each animal from a SeaAnimal, and huts and the like from
+## SeaPlaces. Always the same for a track.
+##
+## Life grows in clusters: Perlin noise says how good a place is, and a SeaZone which share of the seabed
+## is good enough. Corals are larger and closer together in the middle of a reef than at its edge.
 
 const NEAREST := 5.5         # m from the centre line, outside the tube
 const CLEAR := 4.8           # m, nothing comes nearer than this
@@ -13,7 +17,11 @@ const PALM_DETAILS := Vector2(26.0, 75.0)  # m, where the lighter versions of a 
 const BOULDERS: Array[int] = [1, 3, 6, 9]  # few shapes, so few groups are needed
 const CORAL_VISIBLE := 125.0 # m
 const GRASS_VISIBLE := 60.0
-const PATCH := 15.0          # m, size of the reefs, with sand between them
+const PATCH := 24.0          # m, about the distance between two reefs
+const SOFT_EDGE := 0.16      # of a reef, in shares of the seabed
+const COLOR_PATCH := 11.0    # m with corals of mostly one color
+const PLANT_CLEAR := 4.1     # m from the centre line, on dry land
+const TORCH_AT := 4.25
 
 ## size: smallest and largest, times the size of the model. sway: m per m of height.
 const CORALS: Dictionary[String, Dictionary] = {
@@ -24,6 +32,20 @@ const CORALS: Dictionary[String, Dictionary] = {
 	"sea_fan": {"size": Vector2(0.8, 2.1), "painted": 0.7, "sway": 0.05},
 	"tube_sponge": {"size": Vector2(0.8, 2.2), "painted": 0.55, "sway": 0.0},
 }
+const KELP_SIZE := Vector2(0.55, 1.5)
+## Plants of the beaches. group: how many stand together. apart: m between them.
+const PLANTS: Dictionary[String, Dictionary] = {
+	"agave": {"size": Vector2(0.6, 1.15), "group": 4, "apart": 1.0},
+	"hibiscus": {"size": Vector2(0.75, 1.25), "group": 5, "apart": 0.8},
+	"sago_palm": {"size": Vector2(0.6, 1.2), "group": 3, "apart": 1.2},
+	"strelitzia": {"size": Vector2(0.7, 1.2), "group": 4, "apart": 0.95},
+	"monstera": {"size": Vector2(0.7, 1.3), "group": 5, "apart": 0.8},
+	"banana": {"size": Vector2(0.65, 1.25), "group": 3, "apart": 2.0, "is_tall": true},
+	"windmill_palm": {"size": Vector2(0.6, 1.15), "group": 2, "apart": 2.6, "is_tall": true},
+}
+const LEVELS := Vector2(DETAILS_WITHIN, CORAL_VISIBLE)  # m, where the light version begins and ends
+const PLANT_LEVELS := Vector2(30.0, 190.0)
+const TALL_LEVELS := Vector2(38.0, 420.0)
 const COLORS: Array[Color] = [Color(0.95, 0.20, 0.17), Color(1.0, 0.42, 0.06), Color(0.95, 0.68, 0.10),
 		Color(0.62, 0.17, 0.72), Color(0.95, 0.25, 0.52), Color(0.20, 0.62, 0.36), Color(0.14, 0.38, 0.88)]
 const STARFISH_COLORS: Array[Color] = [Color(1.0, 0.45, 0.2), Color(0.85, 0.2, 0.25), Color(0.35, 0.45, 0.95), Color(0.95, 0.75, 0.3)]
@@ -38,6 +60,11 @@ const ANIMALS: Dictionary[String, Dictionary] = {
 	"turtle": {"body": 1.3, "beats": 0.32, "flap": 0.26, "half_span": 0.67, "roll": 0.3, "brightness": 1.3},
 	"manta": {"body": 3.8, "beats": 0.22, "flap": 0.75, "half_span": 2.3, "roll": 0.45, "brightness": 1.2},
 	"reef_shark": {"body": 1.7, "beats": 0.8, "wiggle": 0.12, "brightness": 1.0},
+	"hammerhead": {"body": 3.4, "beats": 0.55, "wiggle": 0.24, "brightness": 1.5},
+	"whale_shark": {"body": 9.0, "beats": 0.2, "wiggle": 0.5, "brightness": 1.7},
+	"humpback": {"body": 13.0, "beats": 0.12, "flap": 1.1, "half_span": 4.9, "roll": 0.12, "brightness": 2.2},
+	"stingray": {"body": 1.6, "beats": 0.6, "flap": 0.24, "half_span": 0.71, "roll": 0.2, "brightness": 1.5},
+	"jellyfish": {"body": 0.55, "beats": 0.45, "pulse": 0.13, "glow": 0.5, "brightness": 0.75},
 }
 
 static var _meshes: Dictionary[String, Mesh] = {}
@@ -50,7 +77,10 @@ var _view: TrackView
 var _part: TrackSection
 var _random := RandomNumberGenerator.new()
 var _patches := FastNoiseLite.new()
+var _tones := FastNoiseLite.new()
+var _ranks := PackedFloat32Array()  # values of the noise from low to high
 var _groups: Dictionary[String, Array] = {}  # places and colors by "kind chunk"
+var _spaces: Array[Vector3] = []     # around the SeaPlaces: x and z of the middle, and the radius
 
 
 func build(track: TrackData, view: TrackView, part: TrackSection) -> void:
@@ -58,13 +88,28 @@ func build(track: TrackData, view: TrackView, part: TrackSection) -> void:
 	_part = part
 	_random.seed = hash(track.id + " sea" + part.key)
 	_patches.seed = hash(track.id + " reef") & 0xffff
+	_patches.noise_type = FastNoiseLite.TYPE_PERLIN
 	_patches.frequency = 1.0 / PATCH
-	_patches.fractal_octaves = 2
+	_patches.fractal_octaves = 3
+	_tones.noise_type = FastNoiseLite.TYPE_PERLIN
+	_tones.seed = _patches.seed + 1
+	_tones.frequency = 1.0 / COLOR_PATCH
+	_tones.fractal_octaves = 1
+	for i in 900:
+		_ranks.append(_patches.get_noise_2d(i * 7.31, (i * 389) % 900 * 6.17))
+	_ranks.sort()
+	for place in track.sea_places:
+		var middle := view.road.plan_at(place.at * view.samples, place.offset)
+		_spaces.append(Vector3(middle.x, SeaProps.KINDS[place.kind]["space"] * place.size, middle.y))
 	for zone in track.sea_zones:
 		var from := maxf(zone.from * track.length, part.from_s)
 		var to := minf(zone.to * track.length, part.to_s)
 		if to > from:
 			_fill(zone, from, to)
+	for place in track.sea_places:
+		var s := place.at * track.length
+		if s >= part.from_s and s < part.to_s:
+			_add_place(place, s / track.length * view.samples)
 	_show()
 	for animal in track.sea_animals:
 		var s := animal.at * track.length
@@ -79,77 +124,187 @@ func _fill(zone: SeaZone, from: float, to: float) -> void:
 	for i in roundi(zone.corals * hundreds):
 		_place_coral(zone, from, to)
 	for i in roundi(zone.seagrass * hundreds):
-		var at := _find(from, to, 4.9, 20.0, 1.3, -0.25)
+		var at := _find(from, to, 4.9, 20.0, 1.3, zone.cover, true)
 		if at.is_finite() and at.y < -0.8:
 			var size := _random.randf_range(0.55, 1.25)
 			var turn := Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3(size * 1.1, minf(size, -at.y - 0.2), size * 1.1))
 			_keep("seagrass", Transform3D(turn, at), _pick(GRASS_COLORS))
+	for i in roundi(zone.kelp * hundreds):
+		_place_kelp(zone, from, to)
 	for i in roundi(zone.starfish * hundreds):
-		var at := _find(from, to, 4.9, 9.0, 1.2, -2.0)
+		var at := _find(from, to, 4.9, 9.0, 1.2)
 		if at.is_finite() and at.y < -0.3:
 			_keep("starfish", _on_slope(at, _random.randf_range(0.7, 1.4), 0.03), _pick(STARFISH_COLORS))
 	for i in roundi(zone.palms * hundreds):
-		var at := _find(from, to, 7.5, 60.0, 1.5, -2.0)
-		if at.is_finite() and at.y > 0.9 and _is_free("palm", at, 3.2):
+		var at := _find(from, to, 7.5, 60.0, 1.5)
+		if at.is_finite() and at.y > 0.9 and _is_free("palm", at, 3.2) and _has_space(at, 0.8):
 			var lean := Basis(Vector3.RIGHT.rotated(Vector3.UP, _random.randf() * TAU), _random.randf_range(0.02, 0.16))
 			var size := _random.randf_range(0.75, 1.25)
 			_keep("palm", Transform3D(lean * Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * size), at - Vector3(0, 0.15, 0)), Color.WHITE)
+	_place_plants(zone, from, to, roundi(zone.plants * hundreds))
+	if zone.torch_every > 0.0:
+		_place_torches(zone, from, to)
 	for i in roundi(zone.beach_rocks * hundreds):
-		var at := _find(from, to, 6.5, 45.0, 1.3, -2.0)
-		if at.is_finite() and at.y > -0.8:
+		var at := _find(from, to, 6.5, 45.0, 1.3)
+		if at.is_finite() and at.y > -0.8 and _has_space(at, 0.5):
 			_keep_rock(at, _random.randf_range(0.25, 1.0))
 	for i in roundi(zone.shafts * hundreds):
-		var at := _find(from, to, 8.0, 40.0, 1.0, -2.0)
+		var at := _find(from, to, 8.0, 40.0, 1.0)
 		if at.is_finite() and at.y < -3.0:
 			_keep("shaft", Transform3D(Basis(), at), Color.WHITE)
 	for i in roundi(zone.bubbles * hundreds):
-		var at := _find(from, to, 5.3, 8.0, 1.0, -2.0)
+		var at := _find(from, to, 5.3, 8.0, 1.0)
 		if at.is_finite() and at.y < -3.0:
 			for k in 26:
 				_keep("bubble", Transform3D(Basis(), at), Color(_random.randf(), _random.randf(), _random.randf(), _random.randf()))
 
 
 ## A free place on the ground, INF if none was found. closer: more than 1 puts more near the road.
-## reef: only where the noise of the patches is above this.
-func _find(from: float, to: float, nearest: float, furthest: float, closer: float, reef: float) -> Vector3:
-	for attempt in 6:
+## cover: only in the clusters that take this share of the seabed, or between them if `outside`.
+func _find(from: float, to: float, nearest: float, furthest: float, closer: float, cover := 1.0, outside := false) -> Vector3:
+	for attempt in 6 if cover >= 1.0 else 16:
 		var sample := _random.randf_range(from, to) / _view.sample_length()
 		var side := -1.0 if _random.randf() < 0.5 else 1.0
 		var offset := side * lerpf(nearest, furthest, _random.randf() ** closer)
 		var at := _view.ground_at(sample, offset)
-		if _patches.get_noise_2d(at.x, at.z) > reef and _view.road_distance(at) >= nearest - 0.05 and _part.owns(_view, at):
+		if cover < 1.0:
+			var good := _inside(at, cover)
+			# Seagrass grows in clusters of its own, on the sand between the reefs.
+			if outside:
+				good = (1.0 - good) * _inside(at + Vector3(370, 0, 0), 0.6)
+			if _random.randf() >= good:
+				continue
+		if _view.road_distance(at) >= nearest - 0.05 and _part.owns(_view, at):
 			return at
 	return Vector3.INF
 
 
+## 0 outside the clusters that take this share of the ground, 1 in the middle of one.
+func _inside(at: Vector3, cover: float) -> float:
+	var rank := float(_ranks.bsearch(_patches.get_noise_2d(at.x, at.z))) / _ranks.size()
+	return smoothstep(1.0 - cover - SOFT_EDGE / 2.0, 1.0 - cover + SOFT_EDGE / 2.0, rank)
+
+
 func _place_coral(zone: SeaZone, from: float, to: float) -> void:
-	var at := _find(from, to, NEAREST + 0.7, CORALS_TO, 2.0, -0.12)
+	var at := _find(from, to, NEAREST + 0.7, CORALS_TO, 2.0, zone.cover)
 	if not at.is_finite() or zone.kinds.is_empty():
 		return
 	# One reef has mostly one kind.
-	var here := _patches.get_noise_2d(at.x * 0.45 + 900.0, at.z * 0.45) + _random.randf_range(-0.28, 0.28)
+	var here := 1.6 * _tones.get_noise_2d(at.x * 0.45 + 900.0, at.z * 0.45) + _random.randf_range(-0.16, 0.16)
 	var kind := zone.kinds[clampi(int((here * 0.9 + 0.5) * zone.kinds.size()), 0, zone.kinds.size() - 1)]
-	_keep_coral(zone, kind, at)
+	_keep_coral(zone, kind, at, _inside(at, 0.55 * zone.cover))
 
 
-func _keep_coral(zone: SeaZone, kind: String, at: Vector3) -> void:
+## middle: 0 at the edge of a reef to 1 in its middle, where corals grow larger.
+func _keep_coral(zone: SeaZone, kind: String, at: Vector3, middle: float) -> void:
 	var range_of: Vector2 = CORALS[kind]["size"]
-	var size := lerpf(range_of.x, range_of.y, _random.randf() ** 1.4)
+	var size := lerpf(range_of.x, range_of.y, _random.randf() ** 1.4) * lerpf(0.72, 1.12, middle)
 	var height := mesh_of(kind).get_aabb().end.y
 	size = minf(size, (-at.y - 0.35) / height)
 	size = minf(size, (_view.road_distance(at) - CLEAR) / _reach(kind))
-	if size < 0.5 * range_of.x or not _is_free("coral", at, 0.62 * size):
+	if size < 0.5 * range_of.x or not _is_free("coral", at, 0.55 * size):
 		return
 	var colors: Array = COLORS if zone.colors.is_empty() else Array(zone.colors)
 	var place := _on_slope(at, size, CORALS[kind].get("sunk", 0.06))
-	_keep(kind, place, _pick(colors).lightened(_random.randf_range(0.0, 0.12)))
+	# Neighbours mostly have the same color.
+	var color := _pick(colors)
+	if _random.randf() < 0.72:
+		color = colors[clampi(int((1.5 * _tones.get_noise_2d(at.x, at.z) + 0.5) * colors.size()), 0, colors.size() - 1)]
+	_keep(kind, place, color.lightened(_random.randf_range(0.0, 0.12)))
 	_list("coral").append(place)
+
+
+## From the seabed up towards the light.
+func _place_kelp(zone: SeaZone, from: float, to: float) -> void:
+	var at := _find(from, to, 6.4, 34.0, 1.5, zone.cover)
+	if not at.is_finite():
+		return
+	var size := _random.randf_range(KELP_SIZE.x, KELP_SIZE.y)
+	size = minf(size, (-at.y - 0.6) / mesh_of("kelp").get_aabb().end.y)
+	size = minf(size, (_view.road_distance(at) - CLEAR - 0.5) / _reach("kelp"))
+	if size >= KELP_SIZE.x and _is_free("kelp", at, 1.3):
+		var turn := Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3(size, size, size))
+		_keep("kelp", Transform3D(turn, at), GRASS_COLORS[1])
+
+
+## Groups of one kind on dry land.
+func _place_plants(zone: SeaZone, from: float, to: float, wanted: int) -> void:
+	if zone.plant_kinds.is_empty():
+		return
+	var count := 0
+	for attempt in 4 * wanted:
+		if count >= wanted:
+			return
+		var kind := zone.plant_kinds[_random.randi() % zone.plant_kinds.size()]
+		var plant: Dictionary = PLANTS[kind]
+		var is_tall: bool = plant.get("is_tall", false)
+		var middle := _find(from, to, 5.6 if not is_tall else 8.0, 17.0 if not is_tall else 34.0, 1.7)
+		if not middle.is_finite():
+			continue
+		for i in _random.randi_range(1, plant["group"]):
+			var around: float = plant["apart"] * _random.randf_range(0.9, 1.9)
+			var turn := _random.randf() * TAU
+			var at := middle if i == 0 else _view.on_ground(middle + Vector3(cos(turn), 0, sin(turn)) * around)
+			var size := lerpf(plant["size"].x, plant["size"].y, _random.randf())
+			var reach := size * _reach(kind)
+			if at.y < 0.75 or _view.road_distance(at) - reach < PLANT_CLEAR or not _part.owns(_view, at) \
+					or not _is_free("plant", at, plant["apart"]) or not _is_free("palm", at, 1.0) or not _has_space(at, 0.6 * reach):
+				continue
+			var place := Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * size), at - Vector3(0, 0.03, 0))
+			_keep(kind, place, Color.WHITE)
+			_list("plant").append(place)
+			count += 1
+
+
+## In pairs along both sides, where there is no tube. Half a step away from the marker posts.
+func _place_torches(zone: SeaZone, from: float, to: float) -> void:
+	for i in range(ceili(from / zone.torch_every - 0.5), ceili(to / zone.torch_every - 0.5)):
+		var sample := (i + 0.5) * zone.torch_every / _view.sample_length()
+		if _view.is_in_tube(sample) or _view.is_in_tube(sample + 3.0) or _view.is_in_tube(maxf(sample - 3.0, 0.0)):
+			continue
+		for side: float in [-1.0, 1.0]:
+			_add_torch(_view.ground_at(sample, side * TORCH_AT))
+
+
+func _add_torch(at: Vector3) -> void:
+	var lean := Basis(Vector3.RIGHT.rotated(Vector3.UP, _random.randf() * TAU), _random.randf_range(0.0, 0.05))
+	var place := Transform3D(lean * Basis(Vector3.UP, _random.randf() * TAU), at - Vector3(0, 0.12, 0))
+	_keep("torch", place, Color.WHITE)
+	_keep("flame", Transform3D(Basis(), place * Vector3(0, mesh_of("torch").get_aabb().end.y - 0.06, 0)), Color.WHITE)
+
+
+## Its front is towards the road, unless it is turned.
+func _add_place(place: SeaPlace, sample: float) -> void:
+	var prop: Dictionary = SeaProps.KINDS[place.kind]
+	var at := _view.ground_at(sample, place.offset)
+	if place.kind == "torch":
+		_add_torch(at)
+		return
+	var turn := _view.facing(sample) * Basis(Vector3.UP, -signf(place.offset) * PI / 2.0 + deg_to_rad(place.turn))
+	if "floats" in prop and at.y < -0.3:
+		at.y = -float(prop["floats"])
+	else:
+		if place.kind in SeaProps.HUTS:  # on the lowest ground below it
+			var box := mesh_of(place.kind).get_aabb()
+			for x: float in [box.position.x, box.end.x]:
+				for z: float in [box.position.z, box.end.z]:
+					at.y = minf(at.y, _view.on_ground(at + turn * (0.7 * place.size * Vector3(x, 0, z))).y + 0.25)
+		at.y -= prop.get("sunk", 0.0)
+	var where := Transform3D(turn.scaled(Vector3.ONE * place.size), at)
+	_keep(place.kind, where, Color.WHITE)
+	if place.kind == "water_bungalow":
+		_keep("poles", where, Color.WHITE)
+
+
+## False beside a hut or another SeaPlace.
+func _has_space(at: Vector3, needed: float) -> bool:
+	return not _spaces.any(func(other: Vector3) -> bool: return Vector2(at.x - other.x, at.z - other.z).length() < other.y + needed)
 
 
 ## Large ones carry corals.
 func _place_rock(zone: SeaZone, from: float, to: float) -> void:
 	var size := _random.randf_range(0.7, 3.4)
-	var at := _find(from, to, NEAREST + BoulderMesh.REACH * size, CORALS_TO + 6.0, 1.3, -0.15)
+	var at := _find(from, to, NEAREST + BoulderMesh.REACH * size, CORALS_TO + 6.0, 1.3, minf(1.0, 1.2 * zone.cover))
 	if not at.is_finite() or at.y > -1.5 or not _is_free("rock", at, size):
 		return
 	size = minf(size, (-at.y - 0.8) / 1.2)
@@ -160,7 +315,7 @@ func _place_rock(zone: SeaZone, from: float, to: float) -> void:
 		var turn := _random.randf() * TAU
 		var out := _random.randf_range(0.0, 0.35) * size
 		_keep_coral(zone, zone.kinds[_random.randi() % zone.kinds.size()],
-				Vector3(at.x + cos(turn) * out, top.end.y - 0.22 * top.size.y, at.z + sin(turn) * out))
+				Vector3(at.x + cos(turn) * out, top.end.y - 0.22 * top.size.y, at.z + sin(turn) * out), 0.8)
 
 
 ## Returns the space it takes.
@@ -231,19 +386,25 @@ func _show() -> void:
 		group.multimesh = _many(mesh_of(kind), places, colors, kind == "bubble")
 		group.material_override = material_of(kind)
 		group.visibility_range_end = GRASS_VISIBLE if kind in ["seagrass", "bubble", "starfish"] else CORAL_VISIBLE
+		if kind in SeaProps.KINDS or kind in ["flame", "poles"]:
+			group.visibility_range_end = 700.0 if kind in SeaProps.HUTS or kind == "poles" else 260.0
 		if kind in ["shaft", "bubble"]:
 			group.custom_aabb = AABB(places[0].origin, Vector3.ZERO).merge(group.multimesh.get_aabb()).grow(24.0)
-		if kind in ["seagrass", "shaft", "bubble", "starfish"]:
+		if kind in ["seagrass", "shaft", "bubble", "starfish", "flame", "poles"]:
 			group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(group)
-		if kind in CORALS:
-			group.visibility_range_end = DETAILS_WITHIN
+		if kind in CORALS or kind in PLANTS or kind == "kelp":
+			var levels := LEVELS
+			if kind in PLANTS:
+				levels = TALL_LEVELS if PLANTS[kind].get("is_tall", false) else PLANT_LEVELS
+			group.visibility_range_end = levels.x
 			var far := MultiMeshInstance3D.new()
 			far.multimesh = _many(mesh_of(kind + "_far"), places, colors, false)
 			far.material_override = far_material(kind)
-			far.visibility_range_begin = DETAILS_WITHIN
-			far.visibility_range_end = CORAL_VISIBLE
-			far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			far.visibility_range_begin = levels.x
+			far.visibility_range_end = levels.y
+			if levels != TALL_LEVELS:
+				far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(far)
 	_groups.clear()
 
@@ -326,15 +487,30 @@ static func mesh_of(kind: String) -> Mesh:
 				_meshes[kind] = card
 			"bubble":
 				_meshes[kind] = QuadMesh.new()
+			"flame":
+				_meshes[kind] = SeaProps.flame()
+			"umbrella":
+				_meshes[kind] = SeaProps.umbrella()
+			"poles":
+				_meshes[kind] = SeaProps.poles()
 			_:
 				_meshes[kind] = load("res://models/sea/%s.res" % kind)
 	return _meshes[kind]
 
 
 static func far_material(kind: String) -> ShaderMaterial:
-	var settings: Dictionary = {"is_far": true, "sway": 0.012, "brightness": 1.2} if kind == "palm" \
-			else {"is_far": true, "painted": CORALS[kind]["painted"]}
+	var settings: Dictionary = {"is_far": true}
+	if kind in CORALS:
+		settings["painted"] = CORALS[kind]["painted"]
+	elif kind == "palm":
+		settings.merge({"sway": 0.012, "brightness": 1.2})
+	else:
+		settings.merge(_plant_look(kind))
 	return SeaLook.shared(kind + " far", SeaLook.OBJECT, settings)
+
+
+static func _plant_look(kind: String) -> Dictionary:
+	return {"sway": 0.05, "brightness": 1.5} if kind == "kelp" else {"sway": 0.012, "brightness": 1.15}
 
 
 static func material_of(kind: String) -> ShaderMaterial:
@@ -346,7 +522,15 @@ static func material_of(kind: String) -> ShaderMaterial:
 		return SeaLook.model(kind, SeaLook.SWIM, ANIMALS[kind])
 	if kind in CORALS:
 		return SeaLook.model(kind, SeaLook.OBJECT, {"painted": CORALS[kind]["painted"], "sway": CORALS[kind]["sway"]})
+	if kind in PLANTS or kind == "kelp":
+		return SeaLook.model(kind, SeaLook.OBJECT, _plant_look(kind))
+	if kind in ["umbrella", "poles"]:
+		return SeaLook.shared("built", SeaLook.OBJECT, {"is_far": true})
+	if kind in SeaProps.KINDS:
+		return SeaLook.model(kind, SeaLook.OBJECT)
 	match kind:
+		"flame":
+			return SeaLook.shared(kind, SeaLook.FLAME)
 		"seagrass":
 			return SeaLook.shared(kind, SeaLook.SEAGRASS, {"tuft_map": preload("res://textures/grass/tuft.png"), "visible_to": GRASS_VISIBLE})
 		"shaft":

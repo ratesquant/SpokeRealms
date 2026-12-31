@@ -2,13 +2,14 @@
 #include "res://shaders/sea/sea.gdshaderinc"
 
 uniform sampler2D sand_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D sand_far_map : source_color, filter_linear_mipmap, repeat_enable;  // the same picture
 uniform sampler2D sand_normal_map : filter_linear_mipmap, repeat_enable;
 uniform sampler2D sea_variation_map : filter_linear_mipmap, repeat_enable;
 
 const mat2 TURN = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
 
 vec3 sand_texture(vec2 at) {
-	vec3 large = texture(sand_map, at / 24.0).rgb;
+	vec3 large = texture(sand_far_map, at / 24.0).rgb;
 	vec3 small = texture(sand_map, TURN * at / 7.0).rgb;
 	return mix(large, small, 0.5);
 }

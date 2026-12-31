@@ -1,0 +1,84 @@
+class_name SeaProps
+extends RefCounted
+## Things that people put on the beaches of an undersea track: huts, furniture, and what is built in
+## code (a thatched umbrella, the poles below a hut on the water, the flame of a torch).
+
+## space: m around the middle without plants. floats: m of its lower part below the surface, if it
+## stands on water. The front is towards +z.
+const KINDS: Dictionary[String, Dictionary] = {
+	"bungalow": {"space": 6.0},
+	"bamboo_hut": {"space": 5.0, "sunk": 0.12},
+	"nipa_hut": {"space": 4.6},
+	"water_bungalow": {"space": 7.0, "floats": 0.75},
+	"umbrella": {"space": 1.7},
+	"lounger": {"space": 1.2},
+	"canoe": {"space": 3.2, "sunk": 0.08, "floats": 0.35},
+	"torch": {"space": 0.7},
+}
+const HUTS: Array[String] = ["bungalow", "bamboo_hut", "nipa_hut", "water_bungalow"]
+const POLES := 9.0           # m below a hut on the water
+
+const STRAW: Array[Color] = [Color(0.80, 0.66, 0.42), Color(0.72, 0.57, 0.34), Color(0.86, 0.74, 0.50), Color(0.66, 0.51, 0.30)]
+const BAMBOO := Color(0.74, 0.55, 0.30)
+const DARK_WOOD := Color(0.27, 0.18, 0.13)
+
+
+## Three rings of palm leaves on a bamboo pole. The colors are in the corners, as in the light
+## versions of the models (see tools/convert_sea_models.gd).
+static func umbrella() -> ArrayMesh:
+	var random := RandomNumberGenerator.new()
+	random.seed = 5
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_pole(st, Vector3(0, -0.4, 0), 2.95, 0.05, BAMBOO)
+	for ring: Vector4 in [Vector4(1.0, 1.75, 2.02, 2.52), Vector4(0.6, 1.28, 2.28, 2.68), Vector4(0.0, 0.78, 2.52, 2.98)]:
+		var strands := 30
+		for i in strands:
+			var color := STRAW[random.randi() % STRAW.size()] * random.randf_range(0.88, 1.08)
+			var out := ring.y * random.randf_range(0.93, 1.06)
+			var hem := ring.z - random.randf_range(0.0, 0.13)
+			var from := TAU * (i - 0.12) / strands
+			var to := TAU * (i + 1.12) / strands
+			var middle := (from + to) / 2.0
+			var normal := Vector3(cos(middle) * 0.45, 0.9, sin(middle) * 0.45).normalized()
+			var points: Array[Vector3] = [Vector3(cos(from) * ring.x, ring.w, sin(from) * ring.x), Vector3(cos(to) * ring.x, ring.w, sin(to) * ring.x),
+					Vector3(cos(to) * out, hem, sin(to) * out), Vector3(cos(from) * out, hem, sin(from) * out)]
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				_corner(st, points[k], normal, color * (1.0 if k < 2 else 0.8))
+	st.index()
+	return st.commit()
+
+
+## From the water down to the seabed, below the corners of the hut.
+static func poles() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for x: float in [-3.4, 0.0, 3.4]:
+		for z: float in [-4.6, -0.6, 2.4]:
+			_pole(st, Vector3(x, -POLES, z), POLES + 0.9, 0.14, DARK_WOOD)
+	st.index()
+	return st.commit()
+
+
+static func flame() -> QuadMesh:
+	var card := QuadMesh.new()
+	card.size = Vector2(0.42, 0.62)
+	card.center_offset = Vector3(0, 0.27, 0)
+	return card
+
+
+static func _pole(st: SurfaceTool, foot: Vector3, height: float, radius: float, color: Color) -> void:
+	for i in 6:
+		var a := Vector3(cos(TAU * i / 6.0), 0, sin(TAU * i / 6.0))
+		var b := Vector3(cos(TAU * (i + 1) / 6.0), 0, sin(TAU * (i + 1) / 6.0))
+		var top := Vector3(0, height, 0)
+		var points: Array[Vector3] = [foot + a * radius, foot + b * radius, foot + b * radius + top, foot + a * radius + top]
+		for k: int in [0, 2, 1, 0, 3, 2]:
+			_corner(st, points[k], a if k in [0, 3] else b, color)
+
+
+static func _corner(st: SurfaceTool, at: Vector3, normal: Vector3, color: Color) -> void:
+	st.set_normal(normal)
+	st.set_uv(Vector2(color.r, color.g))
+	st.set_uv2(Vector2(color.b, 0.0))
+	st.add_vertex(at)

@@ -14,6 +14,7 @@ const GLASS := preload("res://shaders/sea/glass.gdshader")
 const FRAME := preload("res://shaders/sea/tube_frame.gdshader")
 const SHAFTS := preload("res://shaders/sea/shafts.gdshader")
 const BUBBLES := preload("res://shaders/sea/bubbles.gdshader")
+const FLAME := preload("res://shaders/sea/flame.gdshader")
 const WALL := preload("res://shaders/sea/sea_wall.gdshader")
 
 const CAUSTICS := preload("res://textures/sea/caustics.png")
@@ -32,6 +33,7 @@ static func sandy(shader: Shader) -> ShaderMaterial:
 static func set_sand(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("caustics_map", CAUSTICS)
 	material.set_shader_parameter("sand_map", preload("res://textures/sea/sand_color.jpg"))
+	material.set_shader_parameter("sand_far_map", preload("res://textures/sea/sand_color.jpg"))
 	material.set_shader_parameter("sand_normal_map", preload("res://textures/sea/sand_normal.jpg"))
 	material.set_shader_parameter("sea_variation_map", Clouds.NOISE)
 

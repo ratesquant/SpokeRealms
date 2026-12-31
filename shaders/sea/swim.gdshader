@@ -12,6 +12,8 @@ uniform float beats = 2.0;       // per second
 uniform float wiggle = 0.0;      // m, of the tail to the side
 uniform float flap = 0.0;        // m, of the tips of the wings up and down
 uniform float half_span = 1.0;   // m, from the middle to the tips of the wings
+uniform float pulse = 0.0;       // a jellyfish opens and closes, share of its width
+uniform float glow = 0.0;        // light of its own
 uniform float roll = 0.0;        // lean into the bend
 
 instance uniform vec2 radius = vec2(10.0, 6.0);  // m
@@ -47,6 +49,8 @@ void vertex() {
 	shape.x += wiggle * (0.15 + along * along) * sin(5.0 * along - time);
 	float out_of_middle = clamp(abs(VERTEX.x) / half_span, 0.0, 1.0);
 	shape.y += flap * pow(out_of_middle, 1.4) * sin(time - 1.2 * along);
+	shape.xz *= 1.0 + pulse * sin(time);
+	shape.y *= 1.0 - 0.6 * pulse * sin(time);
 	shape *= INSTANCE_CUSTOM.w * 2.0;
 	mat3 turn = mat3(side, top, -ahead);
 	VERTEX = place + turn * shape;
@@ -57,6 +61,10 @@ void vertex() {
 
 void fragment() {
 	ALBEDO = texture(color_map, UV).rgb * brightness * sea_tint(at.y, length(VERTEX)) * (1.0 + 1.3 * caustic_light(at, up.y));
+	if (glow > 0.0) {
+		float edge = 1.0 - abs(dot(NORMAL, VIEW));
+		EMISSION = glow * vec3(0.30, 0.62, 1.0) * texture(color_map, UV).g * (0.35 + edge * edge);
+	}
 	ROUGHNESS = 0.55;
 	SPECULAR = 0.35;
 	FOG = sea_fog(at, CAMERA_POSITION_WORLD, 1.0);
