@@ -27,6 +27,8 @@ const SAMPLES := 2000
 @export_range(-1.0, 1.0) var rainbow_at := -1.0  # share of the lap where the rider looks at the rainbow, negative = none
 @export var rainbow_distance := 600.0  # m from there to its middle
 @export var rainbow_radius := 280.0    # m
+@export_range(-1.0, 1.0) var fireworks_at := -1.0  # share of the lap where the fireworks begin, negative = none
+@export var fireworks_distance := 480.0  # m
 @export var hill_height := 14.0  # m, highest hills near the road
 @export_range(-1.0, 1.0) var bridge_at := -1.0  # share of the lap, negative = no bridge
 @export_range(0.0, 1.0) var cloud_amount := 0.4  # share of the sky covered

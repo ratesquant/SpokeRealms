@@ -127,7 +127,10 @@ func _process(delta: float) -> void:
 	var fog := _track_view.fog.thickness(fmod(s, track.length))
 	_daylight.set_fog(fog)
 	$Clouds.set_visibility(1.0 - 0.7 * fog)
-	_track_view.rainbow.follow(_bike.progress_ratio * _track_view.samples, _camera.global_position, fog)
+	_track_view.rainbow.follow(_bike.progress_ratio * _track_view.samples, _camera.global_position, fog, _track_view.fireworks.dusk)
+	if _track_view.fireworks.start_s >= 0.0:
+		_track_view.fireworks.follow(s, _camera.global_position, delta)
+		_daylight.set_dusk(_track_view.fireworks.dusk)
 	if _track_view.sea != null:
 		_track_view.sea.follow(_camera.global_position)
 		_daylight.set_sea(_camera.global_position.y)

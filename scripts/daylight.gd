@@ -16,6 +16,7 @@ const EVENING: Dictionary[String, Color] = {
 	"cloud_lit": Color(1.0, 0.79, 0.62),
 	"cloud_shaded": Color(0.50, 0.44, 0.54),
 }
+const DUSK_FOG := Color(0.33, 0.29, 0.37)
 const DAY_SUN := Vector3(-50, 40, 0)      # degrees
 const EVENING_SUN := Vector3(-13, 62, 0)
 
@@ -24,6 +25,7 @@ var fog_color := DAY_FOG
 var _environment: Environment
 var _sun: DirectionalLight3D
 var _sun_energy := 1.0
+var _ambient_energy := 1.0
 
 
 func _init(track: TrackData, world: WorldEnvironment, sun: DirectionalLight3D) -> void:
@@ -43,6 +45,7 @@ func _init(track: TrackData, world: WorldEnvironment, sun: DirectionalLight3D) -
 		_environment.ambient_light_energy = 0.8
 		sun.light_color = EVENING["sun"]
 		fog_color = EVENING["fog"]
+	_ambient_energy = _environment.ambient_light_energy
 	_environment.fog_enabled = true
 	_environment.fog_light_color = fog_color
 	_environment.fog_sky_affect = 0.0
@@ -64,6 +67,14 @@ func set_sea(height: float) -> void:
 	_environment.ambient_light_energy = lerpf(1.0, 0.7, dark)
 	_environment.fog_light_color = Sea.water_color(height) if is_under else fog_color
 	_environment.fog_density = Sea.THICKNESS if is_under else HAZE
+
+
+## How dark it is during a firework show, 0 to 1 (see Fireworks).
+func set_dusk(dusk: float) -> void:
+	var dark := smoothstep(0.0, 1.0, dusk)
+	_sun.light_energy = _sun_energy * lerpf(1.0, 0.4, dark)
+	_environment.ambient_light_energy = _ambient_energy * lerpf(1.0, 0.6, dark)
+	_environment.fog_light_color = fog_color.lerp(DUSK_FOG, dark)
 
 
 ## thickness: 0 outside a fog bank to 1 in the middle of one.

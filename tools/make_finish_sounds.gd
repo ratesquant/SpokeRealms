@@ -1,6 +1,6 @@
 extends "res://tools/make_sounds.gd"
 ## Makes the sounds in sounds/finish/: the bell before the finish line, the fanfare at the
-## line and the confetti cannon. All are calculated here, without any recording.
+## line, the confetti cannon and fireworks far away. All are calculated here, without any recording.
 ## godot --headless --path <project> --script res://tools/make_finish_sounds.gd
 
 const RATE := 44100
@@ -26,6 +26,7 @@ func _initialize() -> void:
 	_make_bell()
 	_make_fanfare()
 	_make_cannon()
+	_make_firework()
 	quit()
 
 
@@ -115,6 +116,39 @@ func _make_cannon() -> void:
 		var rustle := smoothstep(0.03, 0.12, time) * exp(-time / 0.45)
 		sound[i] += 0.10 * (noise - soft) * rustle * (0.6 + 0.4 * sin(TAU * 23.0 * time + 3.0 * sin(TAU * 7.0 * time)))
 	_finish("finish/cannon", [sound], 0.85, 0.2)
+
+
+## Heard from far away: a deep thump without its sharp edge, a crackle, and its echo from the hills.
+func _make_firework() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 7
+	var dry := PackedFloat32Array()
+	dry.resize(int(3.4 * RATE))
+	var low := 0.0
+	var lower := 0.0
+	var turn := 0.0
+	for i in dry.size():
+		var time := float(i) / RATE
+		low += (random.randf_range(-1.0, 1.0) - low) * lerpf(0.035, 0.22, exp(-time / 0.05))
+		lower += (low - lower) * 0.12
+		turn += TAU * lerpf(38.0, 92.0, exp(-time / 0.06)) / RATE
+		dry[i] = (1.5 * low * exp(-time / 0.11) + 2.6 * lower * exp(-time / 0.55) + 0.8 * sin(turn) * exp(-time / 0.16)) * minf(1.0, time / 0.004)
+	# The sparks crackle softly at the end of their life.
+	for k in 90:
+		var start := int((0.75 + 1.25 * pow(random.randf(), 0.8)) * RATE)
+		var loud := random.randf_range(0.02, 0.07)
+		var soft := 0.0
+		for i in 260:
+			soft += (random.randf_range(-1.0, 1.0) - soft) * 0.45
+			dry[start + i] += loud * soft * exp(-i / 60.0)
+	var sound := dry.duplicate()
+	for echo: Vector2 in [Vector2(0.19, 0.22), Vector2(0.43, 0.26), Vector2(0.71, 0.17), Vector2(1.08, 0.12), Vector2(1.52, 0.07)]:
+		var late := int(echo.x * RATE)
+		var dull := 0.0
+		for i in dry.size() - late:
+			dull += (dry[i] - dull) * 0.05
+			sound[i + late] += dull * echo.y * 3.0
+	_finish("finish/firework", [sound], 0.8, 0.6)
 
 
 ## Sets the highest peak, and fades out the last `fade` s.

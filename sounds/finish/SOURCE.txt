@@ -1,1 +1,1 @@
-bell.wav, fanfare.wav, cannon.wav: calculated by tools/make_finish_sounds.gd, no other source.
+bell.wav, fanfare.wav, cannon.wav, firework.wav: calculated by tools/make_finish_sounds.gd, no other source.

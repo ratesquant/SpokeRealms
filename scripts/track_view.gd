@@ -25,6 +25,7 @@ var terrain: Terrain
 var fog: RoadFog
 var balloons: Balloons
 var rainbow: Rainbow
+var fireworks: Fireworks
 var sea: Sea                 # null on land
 var message_at := -1.0       # sample where a chalk message can be, -1 without a free place
 
@@ -72,6 +73,9 @@ func build(track: TrackData, fog_color := Daylight.DAY_FOG, everywhere := false)
 	fog = RoadFog.new()
 	add_child(fog)
 	fog.build(track, self, fog_color)
+	fireworks = Fireworks.new()  # before the balloons, which leave its sky free
+	add_child(fireworks)
+	fireworks.build(track, self)
 	balloons = Balloons.new()
 	add_child(balloons)
 	balloons.build(track, self)

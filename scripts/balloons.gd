@@ -41,7 +41,7 @@ func build(track: TrackData, view: TrackView) -> void:
 			var away := random.randf_range(AWAY.x, AWAY.y)
 			var from := view.road.plan_at(sample, 0.0)
 			var at := from + Vector2(0, -1).rotated(-view.road.yaw_at(sample) + turn) * away
-			if view.road.distance(at) < FROM_ROAD or placed.any(func(other: Vector3) -> bool:
+			if view.road.distance(at) < FROM_ROAD or view.fireworks.is_near(at, view) or placed.any(func(other: Vector3) -> bool:
 					return Vector2(other.x, other.z).distance_to(at) < APART):
 				continue
 			var y := maxf(view.road.height_at(sample) + away * random.randf_range(RISE.x, RISE.y), view.terrain.height(at) + ABOVE_GROUND)

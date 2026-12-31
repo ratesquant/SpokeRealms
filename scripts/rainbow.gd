@@ -51,9 +51,9 @@ func strength_at(sample: float) -> float:
 	return smoothstep(-BEFORE, -BEFORE + FADE, past) * (1.0 - smoothstep(AFTER - FADE, AFTER, past))
 
 
-## fog: 0 outside a fog bank to 1 in the middle of one.
-func follow(sample: float, eye: Vector3, fog: float) -> void:
-	var strength := strength_at(sample) * (1.0 - 0.85 * fog)
+## fog: 0 outside a fog bank to 1 in the middle of one. dusk: 1 when it is dark for the fireworks.
+func follow(sample: float, eye: Vector3, fog: float, dusk := 0.0) -> void:
+	var strength := strength_at(sample) * (1.0 - 0.85 * fog) * (1.0 - dusk)
 	visible = strength > 0.004
 	if visible:
 		rotation.y = atan2(eye.x - position.x, eye.z - position.z)
