@@ -43,7 +43,7 @@ var _message: ChalkMessage     # null without one, and after the rider has passe
 var _drawings: ChalkDrawings
 var _finish: FinishShow
 var _ghost: GhostRider         # null if the settings leave it out
-var _best_ghost: GhostLap      # of lap 2 onward, null without one
+var _best_ghost: GhostLap      # from lap 2 onward the best lap ever, null without one
 
 @onready var _track_view: TrackView = $Track
 @onready var _bike: PathFollow3D = $Track/Bike
@@ -166,7 +166,7 @@ func _add_ghost() -> void:
 ## The rider has just begun another lap. A lap that was better than the ghost becomes the ghost.
 func _start_ghost_lap() -> void:
 	var last := stats.lap_times.size() - 1
-	if last > 0 and (_best_ghost == null or stats.last_lap() < _best_ghost.seconds):
+	if _best_ghost == null or stats.last_lap() < _best_ghost.seconds:
 		var ridden := GhostLap.make(_recorder.recorded(), stats.lap_start(), stats.last_lap(), last, track.length)
 		if ridden != null:
 			_best_ghost = ridden

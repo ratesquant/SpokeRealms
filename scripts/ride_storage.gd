@@ -79,10 +79,5 @@ static func best_lap(rides: Array[Dictionary]) -> float:
 	return best
 
 
-## The fastest full lap, also from a standing start: a long track is often ridden only once.
-static func best_time(rides: Array[Dictionary]) -> float:
-	return minf(best_lap(rides), best_standing_lap(rides))
-
-
 func _path(track_id: String) -> String:
 	return _folder.path_join(track_id + ".json")

@@ -29,7 +29,7 @@ func _init(track: TrackData, rides: Array[Dictionary], metric: bool, side: float
 	add_child(profile)
 	_add_row(0, HudIcon.Kind.DISTANCE, "distance", Units.distance_text(track.length, metric))
 	_add_row(1, HudIcon.Kind.GRADE, "climb", Units.elevation_text(track.total_climb(), metric))
-	_add_row(2, HudIcon.Kind.CUP, "best", Units.lap_time(RideStorage.best_time(rides)), true)
+	_add_row(2, HudIcon.Kind.CUP, "best", Units.lap_time(RideStorage.best_lap(rides)), true)
 	_add_row(3, HudIcon.Kind.LAP, "rides", str(rides.size()))
 
 

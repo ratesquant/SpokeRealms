@@ -79,17 +79,17 @@ func average_speed() -> float:
 	return distance / duration if duration > 0.0 else 0.0
 
 
-## Lap 1 is a standing start and has its own best. INF if there is none.
-static func best_standing_lap(laps: Array) -> float:
-	return INF if laps.is_empty() else float(laps[0])
-
-
-## Best of lap 2 onward. INF if there is none.
+## Of all laps, also the first one with its standing start. INF if there is none.
 static func best_lap(laps: Array) -> float:
 	var best := INF
-	for i in range(1, laps.size()):
-		best = minf(best, laps[i])
+	for lap: float in laps:
+		best = minf(best, lap)
 	return best
+
+
+## Lap 1 is a standing start, so it also has a best of its own. INF if there is none.
+static func best_standing_lap(laps: Array) -> float:
+	return INF if laps.is_empty() else float(laps[0])
 
 
 ## Data for the ride history. Names carry the unit. Both power averages are

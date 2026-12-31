@@ -17,6 +17,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	_clear()
+	_clear(FOLDER + "_once")
 	var storage := RideStorage.new(FOLDER)
 	storage.with_keyboard_rides = true
 	print("Laps from a recording")
@@ -55,6 +56,14 @@ func _run() -> void:
 	storage.with_keyboard_rides = false
 	_check(storage.load_rides(_track.id).is_empty(), "keyboard rides give no ghost outside debug mode")
 	storage.with_keyboard_rides = true
+
+	print("After a single lap")
+	var once := RideStorage.new(FOLDER + "_once")
+	once.with_keyboard_rides = true
+	_make_ride(once, 210.0, 1)
+	var only := GhostLap.best_of(once.load_rides(_track.id), once, false, _track.length)
+	_check(only != null and absf(only.seconds - RideStorage.best_lap(once.load_rides(_track.id))) < 1e-6 and is_finite(only.seconds),
+			"a first lap is the best lap, and its ghost is there for lap 2 (%.2f s)" % only.seconds)
 
 	print("A ride against it")
 	var settings := GameSettings.new(FOLDER.path_join("settings.json"))
@@ -107,6 +116,7 @@ func _run() -> void:
 	game._saved = true
 	game.free()
 	_clear()
+	_clear(FOLDER + "_once")
 	await create_timer(0.2).timeout  # lets the audio thread let go of the sounds
 	print("PASS" if _failures == 0 else "FAIL: %d check(s)" % _failures)
 	quit(0 if _failures == 0 else 1)
@@ -165,10 +175,10 @@ func _open_ride(storage: RideStorage, settings: GameSettings) -> Node:
 	return ride
 
 
-func _clear() -> void:
-	if DirAccess.dir_exists_absolute(FOLDER):
-		for file in DirAccess.get_files_at(FOLDER):
-			DirAccess.remove_absolute(FOLDER.path_join(file))
+func _clear(folder := FOLDER) -> void:
+	if DirAccess.dir_exists_absolute(folder):
+		for file in DirAccess.get_files_at(folder):
+			DirAccess.remove_absolute(folder.path_join(file))
 
 
 func _check(ok: bool, text: String) -> void:

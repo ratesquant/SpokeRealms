@@ -72,9 +72,9 @@ func _test_laps() -> void:
 	_near(steady.lap_times[0], 10.0 / 3.0, 1e-9, "interpolated lap 1 (s)")
 	_near(steady.lap_times[1], 10.0 / 3.0, 1e-9, "interpolated lap 2 (s)")
 
-	_check(RideStats.best_lap([5.0, 9.0, 8.0]) == 8.0, "best lap ignores lap 1")
+	_check(RideStats.best_lap([9.0, 5.0, 8.0]) == 5.0 and RideStats.best_lap([5.0, 9.0, 8.0]) == 5.0, "best lap is the fastest one, also if it is lap 1")
 	_check(RideStats.best_standing_lap([5.0, 9.0]) == 5.0, "lap 1 has its own best")
-	_check(RideStats.best_lap([5.0]) == INF, "no best lap after one lap")
+	_check(RideStats.best_lap([5.0]) == 5.0 and RideStats.best_lap([]) == INF, "one lap is enough for a best lap")
 
 
 func _test_clock_and_averages() -> void:
@@ -179,7 +179,7 @@ func _test_units() -> void:
 	_check(Units.lap_time(INF) == "--", "missing time")
 	_check(Units.lap_time(4148.2) == "1:09:08" and Units.lap_time(3599.999) == "1:00:00", "an hour or more")
 	var rides: Array[Dictionary] = [{"lap_times_s": [200.0, 190.0]}, {"lap_times_s": [185.0]}, {}]
-	_check(RideStorage.best_lap(rides) == 190.0 and RideStorage.best_time(rides) == 185.0, "best time counts a first lap too")
+	_check(RideStorage.best_lap(rides) == 185.0, "best lap counts a first lap too")
 
 
 func _test_power_history() -> void:

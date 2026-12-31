@@ -16,15 +16,15 @@ var _powers := PackedFloat64Array()     # W
 var _cadences := PackedFloat64Array()   # rpm, NAN if unknown
 
 
-## The fastest lap of these rides that has a recording: the first ones if is_first, because they
-## have a standing start, otherwise all others. Null if there is none.
+## The fastest lap of these rides that has a recording: only the first ones of each ride
+## if is_first, because they have a standing start. Null if there is none.
 static func best_of(rides: Array[Dictionary], storage: RideStorage, is_first: bool, length: float) -> GhostLap:
 	var laps: Array[Dictionary] = []
 	for ride in rides:
 		var start := 0.0
 		var times: Array = ride.get("lap_times_s", [])
 		for i in times.size():
-			if (i == 0) == is_first and ride.has("seconds_file"):
+			if (i == 0 or not is_first) and ride.has("seconds_file"):
 				laps.append({"time": float(times[i]), "start": start, "number": i, "file": ride["seconds_file"]})
 			start += float(times[i])
 	laps.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["time"] < b["time"])

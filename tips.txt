@@ -13,7 +13,7 @@ You can change the volume of the music and sounds in Settings.
 Your ride is saved when you leave it, even if you close the window.
 The orange line on the road profile shows where you are.
 The power graph shows the last 10 minutes.
-Lap 1 is a standing start, so it has its own best time.
+Lap 1 is a standing start, so there is also a best first lap.
 Coasting can be left out of your average power in Settings.
 See all your rides and your power curve in Ride Stats.
 Ride hard for 20 minutes to get an estimate of your FTP.
