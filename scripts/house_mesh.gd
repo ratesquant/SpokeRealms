@@ -8,13 +8,14 @@ enum {COTTAGE, FARMHOUSE, BARN}
 const SHAPES := 3            # the first ones are used in places chosen at random
 const KINDS: Array[String] = ["cottage", "farmhouse", "barn", "english_cottage", "rose_cottage",
 		"timbered_house", "manor", "italian_farmhouse", "yellow_house", "brick_farmhouse", "church",
-		"windmill", "red_barn", "tent_teal", "tent_orange", "tent_white"]
+		"windmill", "red_barn", "tent_teal", "tent_orange", "tent_white", "well"]
 const FIRST_TENT := 13
+const WELL := 16
 ## Width along the road and depth in m; without the overhanging roof for the first three.
 const SIZES: Array[Vector2] = [Vector2(9.0, 6.4), Vector2(12.4, 7.0), Vector2(7.0, 10.0),
 		Vector2(8.2, 6.3), Vector2(7.2, 6.5), Vector2(6.4, 6.4), Vector2(13.4, 7.1), Vector2(10.2, 7.4),
 		Vector2(9.0, 9.3), Vector2(10.1, 5.5), Vector2(9.6, 17.0), Vector2(11.8, 7.4), Vector2(9.7, 11.0),
-		EventProps.TENT_SIZE, EventProps.TENT_SIZE, EventProps.TENT_SIZE]
+		EventProps.TENT_SIZE, EventProps.TENT_SIZE, EventProps.TENT_SIZE, Vector2(2.9, 2.9)]
 ## Width and depth of the stone base below the models, for sloping ground.
 const BASES: Dictionary[int, Vector2] = {3: Vector2(7.2, 5.2), 4: Vector2(6.0, 5.2), 5: Vector2(5.1, 5.1),
 		6: Vector2(12.0, 5.6), 7: Vector2(8.6, 5.4), 8: Vector2(8.2, 8.2), 9: Vector2(7.0, 4.4),
@@ -85,6 +86,13 @@ static func create(shape: int) -> ArrayMesh:
 				house._build_farmhouse()
 			BARN:
 				house._build_barn()
+			WELL:
+				# Round, like the paving around it.
+				for i in 4:
+					house._at = Transform3D(Basis(Vector3.UP, PI * i / 8.0), Vector3.ZERO)
+					house._box(STONE, Vector3(2.55, BASE_DEPTH, 1.06), Vector3(0, 0.04 - BASE_DEPTH / 2.0, 0), Color(0.8, 0.8, 0.8))
+				_meshes[shape] = house._commit(model(KINDS[shape], KINDS[shape]))
+				return _meshes[shape]
 			_:
 				if shape >= FIRST_TENT:
 					_meshes[shape] = EventProps.tent(shape - FIRST_TENT)
@@ -124,7 +132,8 @@ static func model(name: String, picture: String) -> ArrayMesh:
 	return mesh
 
 
-static func is_tent(shape: int) -> bool:
+## Tents and wells, which need less space than a building.
+static func is_small(shape: int) -> bool:
 	return shape >= FIRST_TENT
 
 

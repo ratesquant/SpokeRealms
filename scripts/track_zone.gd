@@ -6,8 +6,10 @@ extends Resource
 
 ## In the order of textures/flowers/flowers.png.
 const FLOWERS: Array[String] = ["poppy", "daisy", "cornflower", "buttercup", "cosmos", "lavender", "sunflower"]
-## The first ones in the order of textures/shrubs/twigs.png; golden and rust are autumn colors.
-const SHRUBS: Array[String] = ["green", "white", "pink", "purple", "golden", "rust"]
+## The first ones in the order of textures/shrubs/twigs.png; golden and rust are autumn colors. The
+## others are real flowers, each with a picture of its own (see Shrubs.FLOWERING).
+const SHRUBS: Array[String] = ["green", "white", "pink", "purple", "golden", "rust", "hydrangea_blue", "hydrangea_pink",
+		"rhododendron_purple", "rhododendron_pink", "camellia_red", "camellia_white"]
 
 # Write an empty list as PackedStringArray(), never as ": PackedStringArray = []": Godot 4.8 loses
 # such a list in an exported game.

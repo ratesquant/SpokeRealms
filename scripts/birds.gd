@@ -29,7 +29,7 @@ func build(track: TrackData, view: TrackView, trees: Trees, scenery: Scenery,
 					+ (i + random.randf_range(0.15, 0.85)) * (part.to_sample - part.from_sample) / amount
 			var side := 1.0 if random.randf() < 0.5 else -1.0
 			var at := view.surface_at(sample, side * random.randf_range(4.6, 6.5))
-			if view.road_distance(at) < 4.4 or view.distance_to_bridge(sample) < 12.0 or scenery.is_at_house(at, false) \
+			if view.road_distance(at) < 4.4 or view.distance_to_bridge(sample) < 12.0 or scenery.is_at_house(at, false) or scenery.is_at_boulder(at, 0.4) \
 					or (trees != null and trees.nearest_trunk(at) < 2.8):
 				continue
 			_add_group(view, sample, side, at, random)

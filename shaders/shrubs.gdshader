@@ -6,6 +6,7 @@ render_mode cull_disabled, vertex_lighting, specular_disabled, shadows_disabled;
 uniform sampler2D twig_map : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec3 blossom : source_color = vec3(1.0);
 uniform float has_blossom = 0.0;
+uniform float is_photo = 0.0;  // photographs of real flowers keep all their colors
 uniform vec3 autumn_color : source_color = vec3(1.0);
 uniform float autumn = 0.0;
 
@@ -31,6 +32,7 @@ void fragment() {
 	// Leaves are green; everything else is blossom.
 	float petal = has_blossom * smoothstep(-0.10, 0.03, max(leaf.r, leaf.b) - leaf.g + 0.35 * leaf.b);
 	vec3 color = mix(leaf.rgb * tint, mix(leaf.rgb, blossom, 0.45) * 1.25, petal) * light * 1.05;
+	color = mix(color, leaf.rgb * light * 1.2, is_photo);
 	vec2 size = vec2(textureSize(twig_map, 0));
 	vec2 dx = dFdx(UV * size);
 	vec2 dy = dFdy(UV * size);

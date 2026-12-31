@@ -3,7 +3,7 @@ extends SceneTree
 ## godot --headless --path <project> --script res://tests/test_scenery.gd
 
 ## Largest distance in m from an object's origin to its edge, at size 1.
-const REACH: Dictionary[String, float] = {"pine": 1.5, "leafy": 1.8, "rock": 1.4}
+const REACH: Dictionary[String, float] = {"pine": 1.5, "leafy": 1.8, "rock": 1.4, "boulder": 1.25}
 const ROAD_EDGE := 3.0       # m from the centre line
 
 var _failures := 0
@@ -12,6 +12,7 @@ var _failures := 0
 func _initialize() -> void:
 	for track in preload("res://tests/chosen_tracks.gd").load_all():
 		_test_scenery(track)
+	_test_boulders()
 	_test_houses()
 	_test_windows()
 	_test_pumpkin()
@@ -33,6 +34,8 @@ func _test_scenery(track: TrackData) -> void:
 	for section in view.sections():
 		_test_section(track, view, section)
 	_test_zones(track, view)
+	_test_boulder_places(track, view)
+	_test_gardens(track, view)
 	view.free()
 
 
@@ -78,8 +81,78 @@ func _test_section(track: TrackData, view: TrackView, section: TrackSection) -> 
 
 	var again := Scenery.new()
 	again.build(track, view, section)
-	_check(again.placed == placed, "same placement every time")
+	_check(again.placed == placed and (scenery.shrubs == null or again.shrubs.placed == scenery.shrubs.placed),
+			"same placement every time")
 	again.free()
+
+
+## Boulders are free of trees, shrubs, houses and fences, and there are enough of them.
+func _test_boulder_places(track: TrackData, view: TrackView) -> void:
+	var count := 0
+	var blocked := 0
+	for section in view.sections():
+		var scenery := section.scenery
+		var roadside: Roadside = section.find_children("*", "Roadside", true, false)[0]
+		count += scenery.placed["boulder"].size()
+		for at: Transform3D in scenery.placed["boulder"]:
+			var reach := BoulderMesh.REACH * at.basis.get_scale().x
+			if scenery.is_at_house(at.origin, true, reach) or scenery.trees.nearest_trunk(at.origin) < reach \
+					or scenery.shrubs != null and scenery.shrubs.is_taken(at.origin, reach):
+				blocked += 1
+			for post in roadside.fence + roadside.flags:
+				if post.origin.distance_to(at.origin) < 0.9 * reach:
+					blocked += 1
+		for kind: String in section.countryside.placed:
+			for animal: Transform3D in section.countryside.placed[kind]:
+				if scenery.is_at_boulder(animal.origin, 1.0):
+					blocked += 1
+	_check(count >= 0.9 * track.boulder_count and blocked == 0, "%d boulders, %d in the way of something" % [count, blocked])
+
+
+## Shrubs along the houses near the road and at the bridge, and never in front of a door.
+func _test_gardens(track: TrackData, view: TrackView) -> void:
+	var gardens := 0
+	var homes := 0
+	var at_bridge := 0
+	var wells := 0
+	for section in view.sections():
+		var scenery := section.scenery
+		if scenery.shrubs == null:
+			continue
+		gardens += scenery.shrubs.in_gardens
+		for i in scenery.house_shapes.size():
+			wells += int(scenery.house_shapes[i] == HouseMesh.WELL)
+			homes += int(not HouseMesh.is_small(scenery.house_shapes[i])
+					and view.road_distance(scenery.placed["house"][i].origin) < Shrubs.GARDEN_REACH)
+		for at in scenery.shrubs.placed.slice(-scenery.shrubs.in_gardens):
+			var near := view.along_road(at.origin)
+			at_bridge += int(view.distance_to_bridge(near.x) < Bridge.HALF_DEPTH + 4.0)
+			if view.distance_to_bridge(near.x) < Bridge.HALF_DEPTH and absf(near.y) < Bridge.OPENING:
+				_check(false, "a shrub stands under the bridge")
+	_check(gardens - at_bridge > 4 * homes and (track.bridge_at < 0.0 or at_bridge > 20) and wells > 0,
+			"%d shrubs at %d houses, %d at the bridge, %d wells" % [gardens - at_bridge, homes, at_bridge, wells])
+
+
+func _test_boulders() -> void:
+	print("Boulders")
+	var is_right := true
+	var most := 0
+	for shape in BoulderMesh.SHAPES:
+		var mesh := BoulderMesh.create(shape)
+		var box := mesh.get_aabb()
+		most = maxi(most, mesh.surface_get_array_index_len(0) / 3)
+		is_right = is_right and absf(maxf(box.size.x, box.size.z) - 2.0) < 0.05 and box.position.y > -0.05
+	_check(is_right and most <= 5000, "%d shapes of 2 m, at most %d triangles" % [BoulderMesh.SHAPES, most])
+	var sunk := true
+	var shapes := {}
+	for i in 100:
+		var place := Transform3D(Basis(Vector3.UP, i).scaled(Vector3.ONE * 0.9), Vector3(i * 3.0, 5.0, i * 7.0))
+		var lying := BoulderMesh.lying(place, Vector3.UP)
+		var height := BoulderMesh.create(BoulderMesh.shape_at(place)).get_aabb().size.y
+		shapes[BoulderMesh.shape_at(place)] = true
+		sunk = sunk and lying.origin.y < 5.0 - 0.1 * height and lying.origin.y > 5.0 - 0.6 * height \
+				and lying == BoulderMesh.lying(place, Vector3.UP)
+	_check(sunk and shapes.size() > 10, "sunk into the ground, %d shapes in 100 places" % shapes.size())
 
 
 func _test_houses() -> void:
@@ -194,6 +267,9 @@ func _test_zones(track: TrackData, view: TrackView) -> void:
 		flags.append_array(roadside.flags)
 		zone_flowers += roadside.zone_flowers
 	_check(chosen == track.places.size(), "%d of %d chosen places are free" % [chosen, track.places.size()])
+	var gardens := 0
+	for section in view.sections():
+		gardens += section.scenery.shrubs.in_gardens if section.scenery.shrubs != null else 0
 	var wanted_shrubs := 0
 	var wanted_flowers := 0
 	var wanted_pumpkins := 0
@@ -210,9 +286,9 @@ func _test_zones(track: TrackData, view: TrackView) -> void:
 		until = zone.to
 	if track.zones.is_empty():
 		return
-	_check(shrubs.size() >= 0.9 * wanted_shrubs and zone_flowers >= 0.9 * wanted_flowers
+	_check(shrubs.size() - gardens >= 0.9 * wanted_shrubs and zone_flowers >= 0.9 * wanted_flowers
 			and pumpkins.size() >= 0.9 * wanted_pumpkins,
-			"%d shrubs, %d flowers and %d pumpkins in the stretches" % [shrubs.size(), zone_flowers, pumpkins.size()])
+			"%d shrubs, %d flowers and %d pumpkins in the stretches" % [shrubs.size() - gardens, zone_flowers, pumpkins.size()])
 	var nearest := INF
 	for at in shrubs:
 		nearest = minf(nearest, view.road_distance(at.origin) - 0.95 * at.basis.get_scale().x)

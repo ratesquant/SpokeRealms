@@ -23,6 +23,7 @@ func setup(amount: float, to_sun: Vector3) -> void:
 	custom_aabb = AABB(Vector3.ONE * -1e4, Vector3.ONE * 2e4)
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
+	material.render_priority = -2  # behind the rainbow and everything else that is transparent
 	var parameters: Dictionary[String, Variant] = {
 		"noise_map": NOISE,
 		"amount": amount,

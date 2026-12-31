@@ -1,6 +1,6 @@
 class_name Scenery
 extends Node3D
-## Trees, rocks and houses around a track. Amounts come from the TrackData.
+## Trees, rocks, boulders and houses around a track. Amounts come from the TrackData.
 ## Placement is random but always the same for the same track.
 
 const ROAD_CLEARANCE := 9.0  # m from the road's centre line to the nearest object
@@ -14,10 +14,12 @@ const BARK := Color("6b4a32")
 const PINE := Color("2f6b4a")
 const LEAVES := Color("5a9a3c")
 const ROCK_VISIBLE := 260.0  # m
-const ROCK_DETAILED := 45.0  # m
+const BOULDER_NEAREST := 4.9 # m from the centre line to its edge, behind the fences
+const BOULDER_FURTHEST := 11.0  # m from the centre line to its middle
+const BOULDER_FROM_BRIDGE := 16.0  # m
 
 ## Where everything stands, by kind. Also used by the tests.
-var placed: Dictionary[String, Array] = {"pine": [], "leafy": [], "rock": [], "house": []}
+var placed: Dictionary[String, Array] = {"pine": [], "leafy": [], "rock": [], "boulder": [], "house": []}
 var house_shapes: Array[int] = []  # HouseMesh shape of each house
 var chosen := 0              # the first houses are in the places given by the track
 var trees: Trees             # null without realistic trees
@@ -54,7 +56,6 @@ func build(track: TrackData, view: TrackView, part: TrackSection) -> void:
 		_show("leafy", _leafy_mesh())
 	if trees == null or not track.realistic_pines:
 		_show("pine", _pine_mesh())
-	_show_rocks()
 	_show_houses(track.evening)
 	if part.count == 1 or not track.zones.is_empty():
 		shrubs = Shrubs.new()
@@ -63,6 +64,8 @@ func build(track: TrackData, view: TrackView, part: TrackSection) -> void:
 		pumpkins = Pumpkins.new()
 		add_child(pumpkins)
 		pumpkins.build(track, view, self, part)
+	_place_boulders(track, view)
+	_show_rocks(view)
 	var roadside := Roadside.new()
 	add_child(roadside)
 	roadside.build(track, view, trees, self, part)
@@ -83,6 +86,43 @@ func _place(track: TrackData, view: TrackView, kind: String, size: float) -> voi
 		var turn := Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * size)
 		placed[kind].append(Transform3D(turn, point))
 		return
+
+
+## In groups of one large one and up to two small ones. Last, and with random numbers of their own, so
+## they never move anything else.
+func _place_boulders(track: TrackData, view: TrackView) -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = hash(track.id + " boulders" + _part.key)
+	var wanted := _part.share(track.boulder_count)
+	for attempt in 12 * wanted:
+		if placed["boulder"].size() >= wanted:
+			return
+		var middle := random.randf_range(_part.from_sample, _part.to_sample)
+		var side := 1.0 if random.randf() < 0.5 else -1.0
+		var away := random.randf() ** 1.4
+		for i in random.randi_range(1, 3):
+			var size := random.randf_range(0.65, 1.4) if i == 0 else random.randf_range(0.25, 0.6)
+			var reach := BoulderMesh.REACH * size
+			var sample := middle + (0.0 if i == 0 else random.randf_range(-2.6, 2.6) / view.sample_length())
+			var offset := side * lerpf(BOULDER_NEAREST + reach, BOULDER_FURTHEST, clampf(away + (0.0 if i == 0 else random.randf_range(-0.3, 0.3)), 0.0, 1.0))
+			if sample < _part.from_sample or sample >= _part.to_sample or view.distance_to_bridge(sample) < BOULDER_FROM_BRIDGE \
+					or is_in_field(track, view, sample, offset):
+				continue
+			var at := view.ground_at(sample, offset)
+			if view.road_distance(at) < BOULDER_NEAREST + reach - 0.05 or not _part.owns(view, at) \
+					or is_at_house(at, true, reach + 0.8) or is_at_boulder(at, 0.3 * reach) \
+					or (trees != null and trees.nearest_trunk(at) < reach + 0.3) \
+					or (shrubs != null and shrubs.is_taken(at, reach + 0.5)):
+				continue
+			placed["boulder"].append(Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3.ONE * size), at))
+
+
+## True on a boulder, or less than `extra` m from it.
+func is_at_boulder(point: Vector3, extra := 0.0) -> bool:
+	for place: Transform3D in placed["boulder"]:
+		if Vector2(place.origin.x - point.x, place.origin.z - point.z).length() < BoulderMesh.REACH * place.basis.get_scale().x + extra:
+			return true
+	return false
 
 
 ## In a field of flowers, where nothing else may stand.
@@ -133,7 +173,7 @@ func _place_distant_house(track: TrackData, view: TrackView) -> void:
 func _try_house(track: TrackData, view: TrackView, s: float, front: float, shape: int,
 		uneven: float) -> bool:
 	var size := HouseMesh.SIZES[shape]
-	var margin := 6.0 if HouseMesh.is_tent(shape) else HOUSE_SPACE + 8.0
+	var margin := 6.0 if HouseMesh.is_small(shape) else HOUSE_SPACE + 8.0
 	if s < _part.from_s + margin or s > _part.to_s - margin:
 		return false  # the start line and the next section need space
 	var per_metre := view.samples / track.length
@@ -152,7 +192,7 @@ func _try_house(track: TrackData, view: TrackView, s: float, front: float, shape
 		return false
 	for i in _houses.near(point):
 		var apart := HOUSE_SPACE + 3.5
-		if HouseMesh.is_tent(shape) or HouseMesh.is_tent(house_shapes[i]):
+		if HouseMesh.is_small(shape) or HouseMesh.is_small(house_shapes[i]):
 			apart = (size.length() + HouseMesh.SIZES[house_shapes[i]].length()) / 2.0
 		if placed["house"][i].origin.distance_to(point) < apart:
 			return false
@@ -181,7 +221,7 @@ func is_near_house(point: Vector3) -> bool:
 
 ## m around a house without trees or rocks.
 static func _space(shape: int) -> float:
-	return 4.5 if HouseMesh.is_tent(shape) else maxf(HOUSE_SPACE, HouseMesh.SIZES[shape].length() / 2.0 + 3.0)
+	return 4.5 if HouseMesh.is_small(shape) else maxf(HOUSE_SPACE, HouseMesh.SIZES[shape].length() / 2.0 + 3.0)
 
 
 func house_within(point: Vector3, distance: float) -> bool:
@@ -218,7 +258,7 @@ func _show_houses(evening: bool) -> void:
 			var house := MeshInstance3D.new()
 			house.mesh = HouseMesh.create(shape)
 			house.transform = place
-			house.visibility_range_end = HOUSE_VISIBLE if not HouseMesh.is_tent(shape) else 200.0
+			house.visibility_range_end = HOUSE_VISIBLE if not HouseMesh.is_small(shape) else 200.0
 			add_child(house)
 			if shape == HouseMesh.WINDMILL:
 				var turning := MeshInstance3D.new()
@@ -229,15 +269,14 @@ func _show_houses(evening: bool) -> void:
 				sails.append(turning)
 
 
-func _show_rocks() -> void:
-	for i in placed["rock"].size():
-		for near: bool in [true, false]:
-			var rock := MeshInstance3D.new()
-			rock.mesh = RockMesh.create(i % RockMesh.SHAPES, 3 if near else 1)
-			rock.transform = placed["rock"][i]
-			rock.visibility_range_begin = 0.0 if near else ROCK_DETAILED
-			rock.visibility_range_end = ROCK_DETAILED if near else ROCK_VISIBLE
-			add_child(rock)
+func _show_rocks(view: TrackView) -> void:
+	for place: Transform3D in placed["rock"] + placed["boulder"]:
+		var at := view.along_road(place.origin)
+		var rock := MeshInstance3D.new()
+		rock.mesh = BoulderMesh.create(BoulderMesh.shape_at(place))
+		rock.transform = BoulderMesh.lying(place, view.surface_normal(at.x, at.y))
+		rock.visibility_range_end = ROCK_VISIBLE
+		add_child(rock)
 
 
 func _show(kind: String, mesh: Mesh) -> void:

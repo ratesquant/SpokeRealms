@@ -24,6 +24,9 @@ const SAMPLES := 2000
 @export_enum("asphalt_020l", "asphalt_031", "asphalt_pit_lane") var road_texture := "asphalt_031"
 @export var chalk_spacing := 804.0  # m of road per small chalk drawing (two per mile), 0 = none
 @export var balloon_spacing := 230.0  # m of road per hot air balloon in the distance, 0 = none
+@export_range(-1.0, 1.0) var rainbow_at := -1.0  # share of the lap where the rider looks at the rainbow, negative = none
+@export var rainbow_distance := 600.0  # m from there to its middle
+@export var rainbow_radius := 280.0    # m
 @export var hill_height := 14.0  # m, highest hills near the road
 @export_range(-1.0, 1.0) var bridge_at := -1.0  # share of the lap, negative = no bridge
 @export_range(0.0, 1.0) var cloud_amount := 0.4  # share of the sky covered
@@ -34,6 +37,7 @@ const SAMPLES := 2000
 @export var tree_count := 260
 @export_range(0.0, 1.0) var pine_share := 0.5  # the rest are leafy trees
 @export var rock_count := 60
+@export var boulder_count := 40  # close to the road; rocks are further away
 @export var house_count := 6
 @export var roadside_house_count := 4  # how many of them stand close to the road
 @export var evening := false  # low sun and lit street lamps along the whole lap

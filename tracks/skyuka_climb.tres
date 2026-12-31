@@ -505,7 +505,7 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("red", "white", "pink")
 flowers = PackedStringArray("cosmos", "daisy")
 flower_count = 1008
-shrubs = PackedStringArray("white", "pink")
+shrubs = PackedStringArray("hydrangea_blue", "hydrangea_pink")
 shrub_count = 88
 
 [sub_resource type="Resource" id="Resource_dxu81"]
@@ -544,7 +544,7 @@ trees = 0.5
 tree_colors = PackedStringArray()
 flowers = PackedStringArray("cosmos")
 flower_count = 792
-shrubs = PackedStringArray("pink", "white")
+shrubs = PackedStringArray("rhododendron_purple", "rhododendron_pink")
 shrub_count = 146
 
 [sub_resource type="Resource" id="Resource_njudl"]
@@ -557,7 +557,7 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("purple", "white", "red")
 flowers = PackedStringArray("cornflower")
 flower_count = 755
-shrubs = PackedStringArray("purple", "white")
+shrubs = PackedStringArray("purple", "hydrangea_blue")
 shrub_count = 163
 
 [sub_resource type="Resource" id="Resource_doamr"]
@@ -583,7 +583,7 @@ tree_kind = "magnolia"
 tree_colors = PackedStringArray("white", "light_pink", "natural")
 flowers = PackedStringArray("daisy", "cornflower")
 flower_count = 1142
-shrubs = PackedStringArray("green", "pink")
+shrubs = PackedStringArray("green", "camellia_red")
 shrub_count = 59
 
 [sub_resource type="Resource" id="Resource_mca00"]
@@ -596,7 +596,7 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("white", "red")
 flowers = PackedStringArray("daisy")
 flower_count = 818
-shrubs = PackedStringArray("white", "green")
+shrubs = PackedStringArray("camellia_white", "camellia_red")
 shrub_count = 95
 
 [sub_resource type="Resource" id="Resource_wnn53"]
@@ -661,7 +661,7 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("red", "white", "pink")
 flowers = PackedStringArray("cosmos", "daisy")
 flower_count = 741
-shrubs = PackedStringArray("white", "pink")
+shrubs = PackedStringArray("hydrangea_blue", "hydrangea_pink")
 shrub_count = 65
 
 [sub_resource type="Resource" id="Resource_dnfec"]
@@ -700,7 +700,7 @@ trees = 0.5
 tree_colors = PackedStringArray()
 flowers = PackedStringArray("cosmos")
 flower_count = 898
-shrubs = PackedStringArray("pink", "white")
+shrubs = PackedStringArray("rhododendron_purple", "rhododendron_pink")
 shrub_count = 165
 
 [sub_resource type="Resource" id="Resource_332ff"]
@@ -713,7 +713,7 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("purple", "white", "red")
 flowers = PackedStringArray("cornflower")
 flower_count = 688
-shrubs = PackedStringArray("purple", "white")
+shrubs = PackedStringArray("purple", "hydrangea_blue")
 shrub_count = 149
 
 [sub_resource type="Resource" id="Resource_ev8pp"]
@@ -739,7 +739,7 @@ tree_kind = "magnolia"
 tree_colors = PackedStringArray("white", "light_pink", "natural")
 flowers = PackedStringArray("daisy", "cornflower")
 flower_count = 1065
-shrubs = PackedStringArray("green", "pink")
+shrubs = PackedStringArray("green", "camellia_red")
 shrub_count = 55
 
 [sub_resource type="Resource" id="Resource_m0avv"]
@@ -752,7 +752,7 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("white", "red")
 flowers = PackedStringArray("daisy")
 flower_count = 940
-shrubs = PackedStringArray("white", "green")
+shrubs = PackedStringArray("camellia_white", "camellia_red")
 shrub_count = 109
 
 [sub_resource type="Resource" id="Resource_6rrgt"]
@@ -817,7 +817,7 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("red", "white", "pink")
 flowers = PackedStringArray("cosmos", "daisy")
 flower_count = 1058
-shrubs = PackedStringArray("white", "pink")
+shrubs = PackedStringArray("hydrangea_blue", "hydrangea_pink")
 shrub_count = 92
 
 [sub_resource type="Resource" id="Resource_47ll4"]
@@ -856,7 +856,7 @@ trees = 0.25
 tree_colors = PackedStringArray()
 flowers = PackedStringArray("cosmos")
 flower_count = 741
-shrubs = PackedStringArray("pink", "white")
+shrubs = PackedStringArray("rhododendron_purple", "rhododendron_pink")
 shrub_count = 136
 
 [sub_resource type="Resource" id="Resource_031qy"]
@@ -869,7 +869,7 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("purple", "white", "red")
 flowers = PackedStringArray("cornflower")
 flower_count = 705
-shrubs = PackedStringArray("purple", "white")
+shrubs = PackedStringArray("purple", "hydrangea_blue")
 shrub_count = 153
 
 [sub_resource type="Resource" id="Resource_sydn7"]
@@ -895,7 +895,7 @@ tree_kind = "magnolia"
 tree_colors = PackedStringArray("white", "light_pink", "natural")
 flowers = PackedStringArray("daisy", "cornflower")
 flower_count = 1234
-shrubs = PackedStringArray("green", "pink")
+shrubs = PackedStringArray("green", "camellia_red")
 shrub_count = 65
 
 [sub_resource type="Resource" id="Resource_3qkj1"]
@@ -908,7 +908,7 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("white", "red")
 flowers = PackedStringArray("daisy")
 flower_count = 1057
-shrubs = PackedStringArray("white", "green")
+shrubs = PackedStringArray("camellia_white", "camellia_red")
 shrub_count = 123
 
 [sub_resource type="Resource" id="Resource_kjjii"]
@@ -973,7 +973,7 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("red", "white", "pink")
 flowers = PackedStringArray("cosmos", "daisy")
 flower_count = 993
-shrubs = PackedStringArray("white", "pink")
+shrubs = PackedStringArray("hydrangea_blue", "hydrangea_pink")
 shrub_count = 86
 
 [sub_resource type="Resource" id="Resource_btubl"]
@@ -1012,7 +1012,7 @@ trees = 0.5
 tree_colors = PackedStringArray()
 flowers = PackedStringArray("cosmos")
 flower_count = 796
-shrubs = PackedStringArray("pink", "white")
+shrubs = PackedStringArray("rhododendron_purple", "rhododendron_pink")
 shrub_count = 146
 
 [sub_resource type="Resource" id="Resource_1alcp"]
@@ -1025,7 +1025,7 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("purple", "white", "red")
 flowers = PackedStringArray("cornflower")
 flower_count = 756
-shrubs = PackedStringArray("purple", "white")
+shrubs = PackedStringArray("purple", "hydrangea_blue")
 shrub_count = 163
 
 [sub_resource type="Resource" id="Resource_fuejm"]
@@ -1051,7 +1051,7 @@ tree_kind = "magnolia"
 tree_colors = PackedStringArray("white", "light_pink", "natural")
 flowers = PackedStringArray("daisy", "cornflower")
 flower_count = 1054
-shrubs = PackedStringArray("green", "pink")
+shrubs = PackedStringArray("green", "camellia_red")
 shrub_count = 55
 
 [sub_resource type="Resource" id="Resource_ajpd5"]
@@ -1064,7 +1064,7 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("white", "red")
 flowers = PackedStringArray("daisy")
 flower_count = 1055
-shrubs = PackedStringArray("white", "green")
+shrubs = PackedStringArray("camellia_white", "camellia_red")
 shrub_count = 122
 
 [sub_resource type="Resource" id="Resource_00340"]
@@ -1129,7 +1129,7 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("red", "white", "pink")
 flowers = PackedStringArray("cosmos", "daisy")
 flower_count = 880
-shrubs = PackedStringArray("white", "pink")
+shrubs = PackedStringArray("hydrangea_blue", "hydrangea_pink")
 shrub_count = 77
 
 [sub_resource type="Resource" id="Resource_wffdk"]
@@ -1168,7 +1168,7 @@ trees = 0.5
 tree_colors = PackedStringArray()
 flowers = PackedStringArray("cosmos")
 flower_count = 1087
-shrubs = PackedStringArray("pink", "white")
+shrubs = PackedStringArray("rhododendron_purple", "rhododendron_pink")
 shrub_count = 198
 
 [sub_resource type="Resource" id="Resource_s1lee"]
@@ -1181,7 +1181,7 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("purple", "white", "red")
 flowers = PackedStringArray("cornflower")
 flower_count = 559
-shrubs = PackedStringArray("purple", "white")
+shrubs = PackedStringArray("purple", "hydrangea_blue")
 shrub_count = 120
 
 [sub_resource type="Resource" id="Resource_504ym"]
@@ -1207,7 +1207,7 @@ tree_kind = "magnolia"
 tree_colors = PackedStringArray("white", "light_pink", "natural")
 flowers = PackedStringArray("daisy", "cornflower")
 flower_count = 1140
-shrubs = PackedStringArray("green", "pink")
+shrubs = PackedStringArray("green", "camellia_red")
 shrub_count = 59
 
 [sub_resource type="Resource" id="Resource_pxmfd"]
@@ -1220,7 +1220,7 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("white", "red")
 flowers = PackedStringArray("daisy")
 flower_count = 762
-shrubs = PackedStringArray("white", "green")
+shrubs = PackedStringArray("camellia_white", "camellia_red")
 shrub_count = 88
 
 [sub_resource type="Resource" id="Resource_rsfow"]
@@ -1285,7 +1285,7 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("red", "white", "pink")
 flowers = PackedStringArray("cosmos", "daisy")
 flower_count = 985
-shrubs = PackedStringArray("white", "pink")
+shrubs = PackedStringArray("hydrangea_blue", "hydrangea_pink")
 shrub_count = 85
 
 [sub_resource type="Resource" id="Resource_tydww"]
@@ -1324,7 +1324,7 @@ trees = 0.5
 tree_colors = PackedStringArray()
 flowers = PackedStringArray("cosmos")
 flower_count = 895
-shrubs = PackedStringArray("pink", "white")
+shrubs = PackedStringArray("rhododendron_purple", "rhododendron_pink")
 shrub_count = 163
 
 [sub_resource type="Resource" id="Resource_4hnpp"]
@@ -1337,7 +1337,7 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("purple", "white", "red")
 flowers = PackedStringArray("cornflower")
 flower_count = 766
-shrubs = PackedStringArray("purple", "white")
+shrubs = PackedStringArray("purple", "hydrangea_blue")
 shrub_count = 165
 
 [sub_resource type="Resource" id="Resource_cyf5c"]
@@ -1363,7 +1363,7 @@ tree_kind = "magnolia"
 tree_colors = PackedStringArray("white", "light_pink", "natural")
 flowers = PackedStringArray("daisy", "cornflower")
 flower_count = 1152
-shrubs = PackedStringArray("green", "pink")
+shrubs = PackedStringArray("green", "camellia_red")
 shrub_count = 61
 
 [sub_resource type="Resource" id="Resource_jd71o"]
@@ -1376,7 +1376,7 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("white", "red")
 flowers = PackedStringArray("daisy")
 flower_count = 855
-shrubs = PackedStringArray("white", "green")
+shrubs = PackedStringArray("camellia_white", "camellia_red")
 shrub_count = 99
 
 [sub_resource type="Resource" id="Resource_txg8d"]
@@ -1441,7 +1441,7 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("red", "white", "pink")
 flowers = PackedStringArray("cosmos", "daisy")
 flower_count = 776
-shrubs = PackedStringArray("white", "pink")
+shrubs = PackedStringArray("hydrangea_blue", "hydrangea_pink")
 shrub_count = 68
 
 [sub_resource type="Resource" id="Resource_7qqjp"]
@@ -1480,7 +1480,7 @@ trees = 0.5
 tree_colors = PackedStringArray()
 flowers = PackedStringArray("cosmos")
 flower_count = 834
-shrubs = PackedStringArray("pink", "white")
+shrubs = PackedStringArray("rhododendron_purple", "rhododendron_pink")
 shrub_count = 153
 
 [sub_resource type="Resource" id="Resource_4l18m"]
@@ -1493,7 +1493,7 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("purple", "white", "red")
 flowers = PackedStringArray("cornflower")
 flower_count = 717
-shrubs = PackedStringArray("purple", "white")
+shrubs = PackedStringArray("purple", "hydrangea_blue")
 shrub_count = 155
 
 [sub_resource type="Resource" id="Resource_71dd2"]
@@ -1519,7 +1519,7 @@ tree_kind = "magnolia"
 tree_colors = PackedStringArray("white", "light_pink", "natural")
 flowers = PackedStringArray("daisy", "cornflower")
 flower_count = 1084
-shrubs = PackedStringArray("green", "pink")
+shrubs = PackedStringArray("green", "camellia_red")
 shrub_count = 57
 
 [sub_resource type="Resource" id="Resource_xlo86"]
@@ -1532,7 +1532,7 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("white", "red")
 flowers = PackedStringArray("daisy")
 flower_count = 1061
-shrubs = PackedStringArray("white", "green")
+shrubs = PackedStringArray("camellia_white", "camellia_red")
 shrub_count = 123
 
 [sub_resource type="Resource" id="Resource_gnk0o"]
@@ -1597,7 +1597,7 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("red", "white", "pink")
 flowers = PackedStringArray("cosmos", "daisy")
 flower_count = 1007
-shrubs = PackedStringArray("white", "pink")
+shrubs = PackedStringArray("hydrangea_blue", "hydrangea_pink")
 shrub_count = 88
 
 [sub_resource type="Resource" id="Resource_ti1od"]
@@ -1636,8 +1636,110 @@ trees = 0.5
 tree_colors = PackedStringArray()
 flowers = PackedStringArray("cosmos")
 flower_count = 896
-shrubs = PackedStringArray("pink", "white")
+shrubs = PackedStringArray("rhododendron_purple", "rhododendron_pink")
 shrub_count = 165
+
+[sub_resource type="Resource" id="well_1"]
+script = ExtResource("1_txk0h")
+kind = "well"
+at = 0.02745
+front = 5.7
+
+[sub_resource type="Resource" id="well_2"]
+script = ExtResource("1_txk0h")
+kind = "well"
+at = 0.10362
+front = 5.7
+
+[sub_resource type="Resource" id="well_3"]
+script = ExtResource("1_txk0h")
+kind = "well"
+at = 0.13185
+front = -5.7
+
+[sub_resource type="Resource" id="well_4"]
+script = ExtResource("1_txk0h")
+kind = "well"
+at = 0.18012
+front = -5.7
+
+[sub_resource type="Resource" id="well_5"]
+script = ExtResource("1_txk0h")
+kind = "well"
+at = 0.24974
+front = -5.7
+
+[sub_resource type="Resource" id="well_6"]
+script = ExtResource("1_txk0h")
+kind = "well"
+at = 0.30019
+front = 5.7
+
+[sub_resource type="Resource" id="well_7"]
+script = ExtResource("1_txk0h")
+kind = "well"
+at = 0.36018
+front = 5.7
+
+[sub_resource type="Resource" id="well_8"]
+script = ExtResource("1_txk0h")
+kind = "well"
+at = 0.42254
+front = -5.7
+
+[sub_resource type="Resource" id="well_9"]
+script = ExtResource("1_txk0h")
+kind = "well"
+at = 0.46514
+front = -5.7
+
+[sub_resource type="Resource" id="well_10"]
+script = ExtResource("1_txk0h")
+kind = "well"
+at = 0.51573
+front = -5.7
+
+[sub_resource type="Resource" id="well_11"]
+script = ExtResource("1_txk0h")
+kind = "well"
+at = 0.58345
+front = -5.7
+
+[sub_resource type="Resource" id="well_12"]
+script = ExtResource("1_txk0h")
+kind = "well"
+at = 0.6315
+front = -5.7
+
+[sub_resource type="Resource" id="well_13"]
+script = ExtResource("1_txk0h")
+kind = "well"
+at = 0.69911
+front = 5.7
+
+[sub_resource type="Resource" id="well_14"]
+script = ExtResource("1_txk0h")
+kind = "well"
+at = 0.75015
+front = -5.7
+
+[sub_resource type="Resource" id="well_15"]
+script = ExtResource("1_txk0h")
+kind = "well"
+at = 0.81419
+front = 5.7
+
+[sub_resource type="Resource" id="well_16"]
+script = ExtResource("1_txk0h")
+kind = "well"
+at = 0.86717
+front = 5.7
+
+[sub_resource type="Resource" id="well_17"]
+script = ExtResource("1_txk0h")
+kind = "well"
+at = 0.89921
+front = -5.7
 
 [resource]
 script = ExtResource("1_pqxfb")
@@ -1647,6 +1749,9 @@ id = "skyuka_climb"
 display_name = "Skyuka Climb"
 length = 19608.16897365964
 is_loop = false
+rainbow_at = 0.4135
+rainbow_distance = 1000.0
+rainbow_radius = 470.0
 hill_height = 16.0
 bridge_at = 0.1018971848225214
 cloud_amount = 0.35
@@ -1668,5 +1773,6 @@ sheep_count = 110
 cow_count = 97
 bird_groups = 73
 bird_flocks = 10
-places = Array[ExtResource("1_txk0h")]([SubResource("Resource_pwxty"), SubResource("Resource_8nbap"), SubResource("Resource_qyxim"), SubResource("Resource_ng4hx"), SubResource("Resource_ejtao"), SubResource("Resource_o7e3d"), SubResource("Resource_gmxm0"), SubResource("Resource_hioe1"), SubResource("Resource_3dsk6"), SubResource("Resource_aukpe"), SubResource("Resource_uhv30"), SubResource("Resource_8fkkc"), SubResource("Resource_s0tjs"), SubResource("Resource_p4qp2"), SubResource("Resource_h6dob"), SubResource("Resource_ve7ql"), SubResource("Resource_jenko"), SubResource("Resource_k31bk"), SubResource("Resource_5crkt"), SubResource("Resource_fdauk"), SubResource("Resource_5mnsa"), SubResource("Resource_tvp4m"), SubResource("Resource_qcukx"), SubResource("Resource_us8vq"), SubResource("Resource_ek52b"), SubResource("Resource_drqwg"), SubResource("Resource_w4imk"), SubResource("Resource_e1vio"), SubResource("Resource_fftjr"), SubResource("Resource_nije8"), SubResource("Resource_1us3x"), SubResource("Resource_5nrmd"), SubResource("Resource_grev6"), SubResource("Resource_r2nye"), SubResource("Resource_1pjo1"), SubResource("Resource_7asqa"), SubResource("Resource_8pnvd"), SubResource("Resource_sw800"), SubResource("Resource_ha5ii"), SubResource("Resource_klu04"), SubResource("Resource_iovyn"), SubResource("Resource_urao5"), SubResource("Resource_bmswp"), SubResource("Resource_fcovi"), SubResource("Resource_2op1u"), SubResource("Resource_qebap"), SubResource("Resource_s4ah8"), SubResource("Resource_wmtma"), SubResource("Resource_7if1y"), SubResource("Resource_i42ei"), SubResource("Resource_h18fs"), SubResource("Resource_dhb3b"), SubResource("Resource_o6gvt"), SubResource("Resource_a14rq"), SubResource("Resource_mmsnc"), SubResource("Resource_fl0db"), SubResource("Resource_qi0rb"), SubResource("Resource_ciohi"), SubResource("Resource_n3h62"), SubResource("Resource_kxc3g"), SubResource("Resource_cbkat"), SubResource("Resource_838er"), SubResource("Resource_hepk5"), SubResource("Resource_uqqa2"), SubResource("Resource_bwgos"), SubResource("Resource_o4ui2"), SubResource("Resource_14ps5"), SubResource("Resource_otok8"), SubResource("Resource_xjiyn"), SubResource("Resource_8ycab"), SubResource("Resource_m787f"), SubResource("Resource_51y74"), SubResource("Resource_roqr1"), SubResource("Resource_v5fx4"), SubResource("Resource_4l6fl"), SubResource("Resource_4tuj7"), SubResource("Resource_bqh5w"), SubResource("Resource_52nqk"), SubResource("Resource_8spjo")])
+boulder_count = 640
+places = Array[ExtResource("1_txk0h")]([SubResource("Resource_pwxty"), SubResource("Resource_8nbap"), SubResource("Resource_qyxim"), SubResource("Resource_ng4hx"), SubResource("Resource_ejtao"), SubResource("Resource_o7e3d"), SubResource("Resource_gmxm0"), SubResource("Resource_hioe1"), SubResource("Resource_3dsk6"), SubResource("Resource_aukpe"), SubResource("Resource_uhv30"), SubResource("Resource_8fkkc"), SubResource("Resource_s0tjs"), SubResource("Resource_p4qp2"), SubResource("Resource_h6dob"), SubResource("Resource_ve7ql"), SubResource("Resource_jenko"), SubResource("Resource_k31bk"), SubResource("Resource_5crkt"), SubResource("Resource_fdauk"), SubResource("Resource_5mnsa"), SubResource("Resource_tvp4m"), SubResource("Resource_qcukx"), SubResource("Resource_us8vq"), SubResource("Resource_ek52b"), SubResource("Resource_drqwg"), SubResource("Resource_w4imk"), SubResource("Resource_e1vio"), SubResource("Resource_fftjr"), SubResource("Resource_nije8"), SubResource("Resource_1us3x"), SubResource("Resource_5nrmd"), SubResource("Resource_grev6"), SubResource("Resource_r2nye"), SubResource("Resource_1pjo1"), SubResource("Resource_7asqa"), SubResource("Resource_8pnvd"), SubResource("Resource_sw800"), SubResource("Resource_ha5ii"), SubResource("Resource_klu04"), SubResource("Resource_iovyn"), SubResource("Resource_urao5"), SubResource("Resource_bmswp"), SubResource("Resource_fcovi"), SubResource("Resource_2op1u"), SubResource("Resource_qebap"), SubResource("Resource_s4ah8"), SubResource("Resource_wmtma"), SubResource("Resource_7if1y"), SubResource("Resource_i42ei"), SubResource("Resource_h18fs"), SubResource("Resource_dhb3b"), SubResource("Resource_o6gvt"), SubResource("Resource_a14rq"), SubResource("Resource_mmsnc"), SubResource("Resource_fl0db"), SubResource("Resource_qi0rb"), SubResource("Resource_ciohi"), SubResource("Resource_n3h62"), SubResource("Resource_kxc3g"), SubResource("Resource_cbkat"), SubResource("Resource_838er"), SubResource("Resource_hepk5"), SubResource("Resource_uqqa2"), SubResource("Resource_bwgos"), SubResource("Resource_o4ui2"), SubResource("Resource_14ps5"), SubResource("Resource_otok8"), SubResource("Resource_xjiyn"), SubResource("Resource_8ycab"), SubResource("Resource_m787f"), SubResource("Resource_51y74"), SubResource("Resource_roqr1"), SubResource("Resource_v5fx4"), SubResource("Resource_4l6fl"), SubResource("Resource_4tuj7"), SubResource("Resource_bqh5w"), SubResource("Resource_52nqk"), SubResource("Resource_8spjo"), SubResource("well_1"), SubResource("well_2"), SubResource("well_3"), SubResource("well_4"), SubResource("well_5"), SubResource("well_6"), SubResource("well_7"), SubResource("well_8"), SubResource("well_9"), SubResource("well_10"), SubResource("well_11"), SubResource("well_12"), SubResource("well_13"), SubResource("well_14"), SubResource("well_15"), SubResource("well_16"), SubResource("well_17")])
 zones = Array[ExtResource("3_7ka1c")]([SubResource("Resource_ry4yo"), SubResource("Resource_bf8nt"), SubResource("Resource_r3uyd"), SubResource("Resource_dxu81"), SubResource("Resource_22wvy"), SubResource("Resource_xia2l"), SubResource("Resource_njudl"), SubResource("Resource_doamr"), SubResource("Resource_dgbkv"), SubResource("Resource_mca00"), SubResource("Resource_wnn53"), SubResource("Resource_iiw1r"), SubResource("Resource_wwhh7"), SubResource("Resource_yqq5h"), SubResource("Resource_awu4v"), SubResource("Resource_dnfec"), SubResource("Resource_s7yjm"), SubResource("Resource_38840"), SubResource("Resource_332ff"), SubResource("Resource_ev8pp"), SubResource("Resource_jb8cj"), SubResource("Resource_m0avv"), SubResource("Resource_6rrgt"), SubResource("Resource_xhi0n"), SubResource("Resource_o0nw8"), SubResource("Resource_6uqx4"), SubResource("Resource_pa35f"), SubResource("Resource_47ll4"), SubResource("Resource_yn0j7"), SubResource("Resource_mbr7d"), SubResource("Resource_031qy"), SubResource("Resource_sydn7"), SubResource("Resource_qbimm"), SubResource("Resource_3qkj1"), SubResource("Resource_kjjii"), SubResource("Resource_4i0d6"), SubResource("Resource_x1vo6"), SubResource("Resource_c77u5"), SubResource("Resource_30bhq"), SubResource("Resource_btubl"), SubResource("Resource_v2wee"), SubResource("Resource_1ftj3"), SubResource("Resource_1alcp"), SubResource("Resource_fuejm"), SubResource("Resource_421cx"), SubResource("Resource_ajpd5"), SubResource("Resource_00340"), SubResource("Resource_dsrbh"), SubResource("Resource_ga0rf"), SubResource("Resource_ucag1"), SubResource("Resource_v73vf"), SubResource("Resource_wffdk"), SubResource("Resource_qtgw1"), SubResource("Resource_hgmiv"), SubResource("Resource_s1lee"), SubResource("Resource_504ym"), SubResource("Resource_o3au8"), SubResource("Resource_pxmfd"), SubResource("Resource_rsfow"), SubResource("Resource_0h4hp"), SubResource("Resource_lalc4"), SubResource("Resource_gkv6t"), SubResource("Resource_lef6l"), SubResource("Resource_tydww"), SubResource("Resource_dk7xy"), SubResource("Resource_8x2th"), SubResource("Resource_4hnpp"), SubResource("Resource_cyf5c"), SubResource("Resource_vu2nr"), SubResource("Resource_jd71o"), SubResource("Resource_txg8d"), SubResource("Resource_afuwc"), SubResource("Resource_cffs4"), SubResource("Resource_twgu5"), SubResource("Resource_d2f6f"), SubResource("Resource_7qqjp"), SubResource("Resource_jiqs1"), SubResource("Resource_w1hqm"), SubResource("Resource_4l18m"), SubResource("Resource_71dd2"), SubResource("Resource_asfjb"), SubResource("Resource_xlo86"), SubResource("Resource_gnk0o"), SubResource("Resource_gctya"), SubResource("Resource_pi86h"), SubResource("Resource_ynu7x"), SubResource("Resource_1hb3a"), SubResource("Resource_ti1od"), SubResource("Resource_5vare"), SubResource("Resource_jcya2")])

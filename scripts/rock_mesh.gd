@@ -1,6 +1,6 @@
 class_name RockMesh
 extends RefCounted
-## Rocks with flat faces and worn edges: a ball cut by random planes. About 1 m in radius,
+## The small stones beside the road. Rocks with flat faces and worn edges: a ball cut by random planes. About 1 m in radius,
 ## sunk a little into the ground.
 
 const SHAPES := 4

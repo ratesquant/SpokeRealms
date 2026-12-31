@@ -127,6 +127,7 @@ func _process(delta: float) -> void:
 	var fog := _track_view.fog.thickness(fmod(s, track.length))
 	_daylight.set_fog(fog)
 	$Clouds.set_visibility(1.0 - 0.7 * fog)
+	_track_view.rainbow.follow(_bike.progress_ratio * _track_view.samples, _camera.global_position, fog)
 	if _fade != null:
 		_fade.color.a = fade_at(s, physics.v, track.length)
 	_hud.show_motion(_power.get_power(), physics.v, track.sin_slope(s), s)

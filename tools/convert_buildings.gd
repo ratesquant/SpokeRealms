@@ -23,6 +23,7 @@ const BUILDINGS: Dictionary[String, Array] = {
 	"church": ["old-stone-church", 9.0],
 	"windmill": ["dutch-wooden-windmill", 7.3],
 	"red_barn": ["red-wooden-barn", 5.8],
+	"well": ["medieval-stone-well", 1.65],
 }
 ## The windmill is one piece, and only its thin axle joins the sails to the roof. It is cut
 ## there: middle of the axle, where the cut is, and how far around it (units of the file).

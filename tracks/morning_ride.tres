@@ -74,7 +74,7 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("red", "white", "pink")
 flowers = PackedStringArray("cosmos", "daisy")
 flower_count = 893
-shrubs = PackedStringArray("white", "pink")
+shrubs = PackedStringArray("hydrangea_blue", "hydrangea_pink")
 shrub_count = 57
 
 [sub_resource type="Resource" id="Resource_735f2"]
@@ -126,7 +126,7 @@ trees = 0.5
 tree_colors = PackedStringArray()
 flowers = PackedStringArray("cosmos")
 flower_count = 564
-shrubs = PackedStringArray("pink", "white")
+shrubs = PackedStringArray("rhododendron_purple", "rhododendron_pink")
 shrub_count = 77
 
 [sub_resource type="Resource" id="Resource_dibcj"]
@@ -141,7 +141,7 @@ tree_colors = PackedStringArray()
 flowers = PackedStringArray("cornflower", "daisy", "cosmos")
 flower_count = 2800
 flower_reach = 14.0
-shrubs = PackedStringArray("pink", "purple", "white")
+shrubs = PackedStringArray("hydrangea_pink", "rhododendron_purple", "white")
 shrub_count = 110
 
 [sub_resource type="Resource" id="Resource_u53oj"]
@@ -154,8 +154,20 @@ tree_kind = "crape_myrtle"
 tree_colors = PackedStringArray("purple", "white", "red")
 flowers = PackedStringArray("cornflower")
 flower_count = 684
-shrubs = PackedStringArray("purple", "white")
+shrubs = PackedStringArray("purple", "hydrangea_blue")
 shrub_count = 110
+
+[sub_resource type="Resource" id="well_1"]
+script = ExtResource("1_735f2")
+kind = "well"
+at = 0.22764
+front = 5.7
+
+[sub_resource type="Resource" id="well_2"]
+script = ExtResource("1_735f2")
+kind = "well"
+at = 0.64314
+front = -5.7
 
 [resource]
 script = ExtResource("2_dibcj")
@@ -164,6 +176,9 @@ height_points = PackedFloat64Array(-2.9458900000000003, -2.97201, -2.99809000000
 id = "morning_ride"
 display_name = "Morning Ride"
 length = 2215.1369666068076
+rainbow_at = 0.69
+rainbow_distance = 380.0
+rainbow_radius = 165.0
 hill_height = 16.0
 cloud_amount = 0.35
 roadside_tree = "broad"
@@ -183,5 +198,6 @@ sheep_count = 12
 cow_count = 11
 bird_groups = 8
 bird_flocks = 1
-places = Array[ExtResource("1_735f2")]([SubResource("Resource_kgu5a"), SubResource("Resource_2rhs8"), SubResource("Resource_ctjq2"), SubResource("Resource_8si1q"), SubResource("Resource_rn8il"), SubResource("Resource_fg72x")])
+boulder_count = 60
+places = Array[ExtResource("1_735f2")]([SubResource("Resource_kgu5a"), SubResource("Resource_2rhs8"), SubResource("Resource_ctjq2"), SubResource("Resource_8si1q"), SubResource("Resource_rn8il"), SubResource("Resource_fg72x"), SubResource("well_1"), SubResource("well_2")])
 zones = Array[ExtResource("3_kgu5a")]([SubResource("Resource_jifky"), SubResource("Resource_o5xwq"), SubResource("Resource_1c0tt"), SubResource("Resource_735f2"), SubResource("Resource_v28y3"), SubResource("Resource_34cwt"), SubResource("Resource_do1q0"), SubResource("Resource_dibcj"), SubResource("Resource_u53oj")])

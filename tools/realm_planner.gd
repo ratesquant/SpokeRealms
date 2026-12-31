@@ -1,6 +1,6 @@
 class_name RealmPlanner
 extends RefCounted
-## Lays out the stretches, buildings and hollies of Meadowvale along a track, so that a track
+## Lays out the stretches, buildings, wells, hollies, boulders and the rainbow of Meadowvale along a track, so that a track
 ## from a GPS file is as varied as the ones made by hand. Used by convert_gpx.gd and
 ## plan_realm.gd. Always the same for a track. Stretches the track already has stay as they
 ## are, and only the road between them is filled. Everything can be changed afterwards
@@ -11,6 +11,10 @@ const GAP := Vector2(35.0, 95.0)       # m of ordinary road after it
 const FROM_START := 45.0     # m, left free for the confetti and the tents
 const LEAST := 70.0          # m, a shorter stretch is not worth it
 const HOLLY_EVERY := 210.0   # m
+const RAINBOW_AWAY := Vector2(380.0, 1000.0)  # m
+const WELL_EVERY := 1100.0   # m of road, about; always beside a house
+const NO_WELL_AT: Array[String] = ["windmill", "red_barn", "manor"]
+const BOULDERS_EVERY := 32.0 # m of road
 const TRIES := 14            # places tried for each building
 
 ## In this order, again and again, so neighbours are always different. Amounts of flowers,
@@ -22,23 +26,23 @@ const STRETCHES: Dictionary[String, Array] = {
 				"buildings": {"english_cottage": 8.0}},
 		{"title": "Poppies", "trees": 0.8, "flowers": ["poppy"], "flower_count": 1300, "flower_reach": 14.0},
 		{"title": "Crape myrtles", "trees": 1.3, "tree_kind": "crape_myrtle", "tree_colors": ["red", "white", "pink"],
-				"flowers": ["cosmos", "daisy"], "flower_count": 700, "shrubs": ["white", "pink"], "shrub_count": 60,
+				"flowers": ["cosmos", "daisy"], "flower_count": 700, "shrubs": ["hydrangea_blue", "hydrangea_pink"], "shrub_count": 60,
 				"buildings": {"rose_cottage": 7.5, "timbered_house": 7.5}},
 		{"title": "Lavender", "trees": 0.4, "flowers": ["lavender"], "flower_count": 4800, "flower_reach": 22.0, "flower_rows": true,
 				"buildings": {"manor": 12.0}},
 		{"title": "Ginkgos", "trees": 1.6, "tree_kind": "ginkgo", "tree_colors": ["natural"],
 				"flowers": ["cornflower", "poppy"], "flower_count": 1500, "flower_reach": 14.0, "shrubs": ["green", "white"],
 				"shrub_count": 40, "buildings": {"windmill": 14.0}},
-		{"title": "Pink hedges", "trees": 0.5, "shrubs": ["pink", "white"], "shrub_count": 125,
+		{"title": "Pink hedges", "trees": 0.5, "shrubs": ["rhododendron_purple", "rhododendron_pink"], "shrub_count": 125,
 				"flowers": ["cosmos"], "flower_count": 700, "buildings": {"yellow_house": 8.5}},
 		{"title": "Lilac crape myrtles", "trees": 1.2, "tree_kind": "crape_myrtle", "tree_colors": ["purple", "white", "red"],
-				"shrubs": ["purple", "white"], "shrub_count": 105, "flowers": ["cornflower"], "flower_count": 500},
+				"shrubs": ["purple", "hydrangea_blue"], "shrub_count": 105, "flowers": ["cornflower"], "flower_count": 500},
 		{"title": "Sunflowers", "trees": 0.5, "flowers": ["sunflower"], "flower_count": 1900, "flower_reach": 22.0, "flower_rows": true,
 				"buildings": {"red_barn": 12.0}},
 		{"title": "White magnolias", "trees": 1.35, "tree_kind": "magnolia", "tree_colors": ["white", "light_pink", "natural"],
-				"flowers": ["daisy", "cornflower"], "flower_count": 900, "shrubs": ["green", "pink"], "shrub_count": 45},
+				"flowers": ["daisy", "cornflower"], "flower_count": 900, "shrubs": ["green", "camellia_red"], "shrub_count": 45},
 		{"title": "Church", "trees": 1.0, "tree_kind": "crape_myrtle", "tree_colors": ["white", "red"],
-				"shrubs": ["white", "green"], "shrub_count": 80, "flowers": ["daisy"], "flower_count": 700,
+				"shrubs": ["camellia_white", "camellia_red"], "shrub_count": 80, "flowers": ["daisy"], "flower_count": 700,
 				"buildings": {"church": 11.0, "brick_farmhouse": 8.0, "timbered_house": 7.5}},
 		{"title": "Golden avenue", "trees": 1.8, "tree_kind": "ginkgo", "tree_colors": ["natural"], "falling_leaves": 0.5,
 				"flowers": ["cosmos", "daisy"], "flower_count": 700, "shrubs": ["green", "pink"], "shrub_count": 35},
@@ -52,7 +56,7 @@ const STRETCHES: Dictionary[String, Array] = {
 		{"title": "Asters", "trees": 0.8, "flowers": ["cosmos", "cornflower"], "flower_count": 1700, "flower_reach": 14.0},
 		{"title": "Pumpkins", "trees": 0.4, "pumpkin_count": 130, "buildings": {"red_barn": 12.0}},
 		{"title": "Red crape myrtles", "trees": 1.3, "tree_kind": "crape_myrtle", "tree_colors": ["red", "white"],
-				"shrubs": ["rust", "golden"], "shrub_count": 80, "flowers": ["cosmos", "daisy"], "flower_count": 600,
+				"shrubs": ["rust", "camellia_white"], "shrub_count": 80, "flowers": ["cosmos", "daisy"], "flower_count": 600,
 				"buildings": {"timbered_house": 7.5, "rose_cottage": 7.5}},
 		{"title": "Vineyard", "trees": 0.15, "shrubs": ["golden", "rust", "green"], "shrub_rows": true, "shrub_count": 700,
 				"buildings": {"italian_farmhouse": 9.0}},
@@ -61,26 +65,26 @@ const STRETCHES: Dictionary[String, Array] = {
 		{"title": "Heather", "trees": 0.2, "flowers": ["lavender", "cosmos"], "flower_count": 1700, "flower_reach": 14.0,
 				"shrubs": ["rust"], "shrub_count": 35, "buildings": {"windmill": 14.0}},
 		{"title": "Late magnolias", "trees": 1.2, "tree_kind": "magnolia", "tree_colors": ["natural", "white"],
-				"shrubs": ["golden", "green"], "shrub_count": 65, "flowers": ["cosmos"], "flower_count": 600},
-		{"title": "Church", "trees": 0.7, "shrubs": ["white", "golden", "rust"], "shrub_count": 80,
+				"shrubs": ["golden", "camellia_red"], "shrub_count": 65, "flowers": ["cosmos"], "flower_count": 600},
+		{"title": "Church", "trees": 0.7, "shrubs": ["camellia_white", "golden", "camellia_red"], "shrub_count": 80,
 				"flowers": ["cosmos", "daisy"], "flower_count": 700,
 				"buildings": {"church": 11.0, "brick_farmhouse": 8.0, "yellow_house": 8.5}},
 		{"title": "Leaf storm", "trees": 1.1, "falling_leaves": 1.0, "shrubs": ["golden", "rust"], "shrub_count": 65},
 	],
 	"evening": [
 		{"title": "White magnolias", "trees": 1.35, "tree_kind": "magnolia", "tree_colors": ["white", "light_pink", "natural"],
-				"flowers": ["daisy"], "flower_count": 800, "shrubs": ["white", "green"], "shrub_count": 50,
+				"flowers": ["daisy"], "flower_count": 800, "shrubs": ["camellia_white", "green"], "shrub_count": 50,
 				"buildings": {"english_cottage": 8.0, "rose_cottage": 7.5}},
 		{"title": "Fireflies in the meadow", "trees": 0.7, "fireflies": 1.0, "flowers": ["buttercup", "daisy"],
 				"flower_count": 1300, "flower_reach": 14.0},
 		{"title": "Lilac crape myrtles", "trees": 1.2, "tree_kind": "crape_myrtle", "tree_colors": ["purple", "white", "pink"],
-				"shrubs": ["purple", "white"], "shrub_count": 80, "flowers": ["cornflower"], "flower_count": 700,
+				"shrubs": ["hydrangea_blue", "white"], "shrub_count": 80, "flowers": ["cornflower"], "flower_count": 700,
 				"buildings": {"church": 11.0, "timbered_house": 7.5}},
 		{"title": "Lavender at dusk", "trees": 0.4, "fireflies": 1.0, "flowers": ["lavender"], "flower_count": 4400,
 				"flower_reach": 22.0, "flower_rows": true, "buildings": {"manor": 12.0}},
 		{"title": "Ginkgos", "trees": 1.6, "tree_kind": "ginkgo", "tree_colors": ["natural"], "falling_leaves": 0.6,
 				"shrubs": ["green", "white"], "shrub_count": 40, "flowers": ["daisy", "buttercup"], "flower_count": 700},
-		{"title": "Alpine roses", "trees": 0.6, "fireflies": 0.5, "shrubs": ["pink"], "shrub_count": 130,
+		{"title": "Alpine roses", "trees": 0.6, "fireflies": 0.5, "shrubs": ["rhododendron_purple", "rhododendron_pink"], "shrub_count": 130,
 				"flowers": ["daisy"], "flower_count": 400, "buildings": {"windmill": 14.0}},
 	],
 }
@@ -96,9 +100,16 @@ func plan(track: TrackData, mood: String) -> void:
 	view.build(track, Daylight.DAY_FOG, true)
 	var wanted := _add_stretches(track, view, STRETCHES[mood], random)
 	_add_buildings(track, view, wanted)
+	add_wells(track, view)
+	track.boulder_count = roundi(track.length / BOULDERS_EVERY)
 	_add_hollies(track, view, random)
+	if track.rainbow_at < 0.0:
+		track.rainbow_at = snappedf(Rainbow.find_place(view, Daylight.to_sun(track)), 0.0001)
+		track.rainbow_distance = roundf(random.randf_range(RAINBOW_AWAY.x, RAINBOW_AWAY.y))
+		track.rainbow_radius = roundf(0.45 * track.rainbow_distance)
 	view.free()
-	report = "%d stretches, %d buildings, %d hollies" % [track.zones.size(), track.places.size(), track.hollies.size()]
+	report = "%d stretches, %d buildings, %d hollies, a rainbow at %.0f m" % [track.zones.size(), track.places.size(),
+			track.hollies.size(), track.rainbow_at * track.length]
 
 
 ## Returns the wanted buildings: kind, m along the lap, m to the front.
@@ -174,6 +185,53 @@ func _add_buildings(track: TrackData, view: TrackView, wanted: Array[Array]) -> 
 					break
 		scenery.free()
 	track.places = places
+
+
+## An old well beside a house now and then, if the track has none.
+func add_wells(track: TrackData, view: TrackView) -> void:
+	if track.places.any(func(place: TrackPlace) -> bool: return place.kind == "well"):
+		return
+	var well := HouseMesh.WELL
+	var homes := track.places.filter(func(place: TrackPlace) -> bool:
+		var shape := HouseMesh.KINDS.find(place.kind)
+		return shape < HouseMesh.FIRST_TENT and place.kind not in NO_WELL_AT)
+	var amount := maxi(1, roundi(track.length / WELL_EVERY))
+	var places: Array[TrackPlace] = track.places.duplicate()
+	for i in amount:
+		var middle := (i + 0.5) / amount
+		homes.sort_custom(func(a: TrackPlace, b: TrackPlace) -> bool: return absf(a.at - middle) < absf(b.at - middle))
+		for home: TrackPlace in homes:
+			if absf(home.at - middle) > 0.6 / amount:
+				break
+			var place := _well_at(track, view, home, well)
+			if place != null:
+				places.append(place)
+				homes.erase(home)
+				break
+	track.places = places
+
+
+## Beside this house, on the side the rider sees first if there is room.
+func _well_at(track: TrackData, view: TrackView, home: TrackPlace, well: int) -> TrackPlace:
+	var half := HouseMesh.SIZES[HouseMesh.KINDS.find(home.kind)].x / 2.0
+	for section in view.sections():
+		if home.at * track.length < section.from_s or home.at * track.length >= section.to_s:
+			continue
+		var scenery := Scenery.new()
+		scenery._part = section
+		scenery._place_chosen(track, view)
+		scenery._place_roadside_houses(track, view)
+		for attempt in 20:
+			var place := TrackPlace.new()
+			place.kind = "well"
+			var away := (half + 3.6 + 0.8 * floorf(attempt / 4.0)) * (-1.0 if attempt % 4 < 2 else 1.0)
+			place.at = snappedf(home.at + away / track.length, 0.00001)
+			place.front = signf(home.front) * (5.7 if attempt % 2 == 0 else 7.0)
+			if scenery._try_house(track, view, place.at * track.length, place.front, well, 0.5):
+				scenery.free()
+				return place
+		scenery.free()
+	return null
 
 
 ## One that finds no room is left out. That can change the size of the next one, so look again.

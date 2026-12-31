@@ -147,7 +147,7 @@ grass = 1.2
 flowers = PackedStringArray("cosmos", "daisy")
 flower_count = 500
 flower_reach = 9.0
-shrubs = PackedStringArray("golden", "rust", "green")
+shrubs = PackedStringArray("golden", "rust", "camellia_red")
 shrub_count = 47
 
 [sub_resource type="Resource" id="zone_3"]
@@ -219,7 +219,7 @@ grass = 1.2
 flowers = PackedStringArray("cosmos")
 flower_count = 400
 flower_reach = 9.0
-shrubs = PackedStringArray("pink", "golden")
+shrubs = PackedStringArray("hydrangea_pink", "golden")
 shrub_count = 34
 
 [sub_resource type="Resource" id="zone_9"]
@@ -244,7 +244,7 @@ grass = 1.1
 flowers = PackedStringArray("cosmos", "daisy")
 flower_count = 500
 flower_reach = 9.0
-shrubs = PackedStringArray("white", "golden", "rust")
+shrubs = PackedStringArray("camellia_white", "golden", "camellia_red")
 shrub_count = 45
 
 [sub_resource type="Resource" id="zone_11"]
@@ -293,7 +293,7 @@ trees = 1.31
 tree_kind = "magnolia"
 tree_colors = PackedStringArray("natural", "white")
 grass = 1.3
-shrubs = PackedStringArray("white", "rust")
+shrubs = PackedStringArray("camellia_white", "rust")
 shrub_count = 81
 flowers = PackedStringArray("cosmos", "daisy")
 flower_count = 900
@@ -309,6 +309,12 @@ flag_spacing = 9.0
 flowers = PackedStringArray("daisy", "cosmos")
 flower_count = 300
 
+[sub_resource type="Resource" id="well_1"]
+script = ExtResource("2")
+kind = "well"
+at = 0.44797
+front = 5.7
+
 [resource]
 script = ExtResource("1")
 max_sin_slope = 0.05
@@ -321,6 +327,9 @@ cloud_amount = 0.4
 roadside_tree_spacing = 12.0
 hollies = PackedFloat32Array(0.2235, -0.12, -0.27, 0.34, -0.45, -0.58, -0.8, 0.9)
 roadside_tree = "island"
+rainbow_at = 0.13
+rainbow_distance = 700.0
+rainbow_radius = 320.0
 hill_height = 18.0
 bridge_at = 0.75
 house_count = 6
@@ -335,5 +344,6 @@ cow_count = 12
 bird_groups = 9
 bird_flocks = 2
 fog_banks = 2
-places = Array[ExtResource("2")]([SubResource("place_1"), SubResource("place_2"), SubResource("place_3"), SubResource("place_4"), SubResource("place_5"), SubResource("place_6"), SubResource("place_7"), SubResource("place_8"), SubResource("place_9"), SubResource("place_10"), SubResource("place_11"), SubResource("place_12"), SubResource("place_13"), SubResource("place_14"), SubResource("place_15"), SubResource("place_16"), SubResource("place_17"), SubResource("place_18"), SubResource("place_19"), SubResource("place_20")])
+boulder_count = 50
+places = Array[ExtResource("2")]([SubResource("place_1"), SubResource("place_2"), SubResource("place_3"), SubResource("place_4"), SubResource("place_5"), SubResource("place_6"), SubResource("place_7"), SubResource("place_8"), SubResource("place_9"), SubResource("place_10"), SubResource("place_11"), SubResource("place_12"), SubResource("place_13"), SubResource("place_14"), SubResource("place_15"), SubResource("place_16"), SubResource("place_17"), SubResource("place_18"), SubResource("place_19"), SubResource("place_20"), SubResource("well_1")])
 zones = Array[ExtResource("3")]([SubResource("zone_1"), SubResource("zone_2"), SubResource("zone_3"), SubResource("zone_4"), SubResource("zone_5"), SubResource("zone_6"), SubResource("zone_7"), SubResource("zone_8"), SubResource("zone_9"), SubResource("zone_10"), SubResource("zone_11"), SubResource("zone_12"), SubResource("zone_13"), SubResource("zone_14"), SubResource("zone_15")])

@@ -1,2 +1,11 @@
 twigs.png: made by tools/make_shrub_twigs.gd from textures/trees/leafy_twig.png (see SOURCE.txt there).
 License: CC0 1.0 (free for any use, no credit needed)
+
+The others: made by tools/make_flowering_shrub_twigs.gd from 3D scans of real flowers by ffish.asia / floraZia.com:
+hydrangea_blue: "CC0 Hydrangea", https://sketchfab.com/3d-models/cc0-hydrangea-h-macrophylla-4a8be7619bc0468894a19b8f2464947f
+hydrangea_pink: "CC0 Hydrangea", https://sketchfab.com/3d-models/cc0-hydrangea-b238a40c855146bda4804c46bc7e384e
+rhododendron_purple: "CC0 Oomurasaki Azalea", https://sketchfab.com/3d-models/cc0-oomurasaki-azalea-r-x-pulchrum-f6fc34c6f0454eab9b6d332dec80593e
+rhododendron_pink: "CC0 Hirado Azalea", https://sketchfab.com/3d-models/cc0-hirado-azalea-r-x-pulchrum-4b71e4fd4250439f85c1aebe01eb945f
+camellia_red: "CC0 Tsubaki (low poly)", https://sketchfab.com/3d-models/cc0-tsubaki-low-poly-camellia-japonica-c12e916b79ab45a0bde32e4cc86dec69
+camellia_white: "CC0 Camellia sasanqua Shishigashira", https://sketchfab.com/3d-models/cc0-camellia-sasanqua-shishigashira-96bd7ce1b90e49f7bce0ae78a0fbdaba
+License: CC0 1.0 (free for any use, no credit needed)

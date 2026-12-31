@@ -92,7 +92,7 @@ func _place_groups(track: TrackData, kind: String, count: int, view: TrackView, 
 					or Scenery.is_in_field(track, view, view.wrap_sample(beside), offset):
 				continue
 			var at := view.surface_at(view.wrap_sample(beside), offset)
-			if view.road_distance(at) < 9.0 or not _part.owns(view, at) or scenery.is_near_house(at) or (trees != null and trees.nearest_trunk(at) < 2.5) \
+			if view.road_distance(at) < 9.0 or not _part.owns(view, at) or scenery.is_near_house(at) or scenery.is_at_boulder(at, 1.6) or (trees != null and trees.nearest_trunk(at) < 2.5) \
 					or placed[kind].any(func(other: Transform3D) -> bool:
 						return other.origin.distance_to(at) < herd.z):
 				continue

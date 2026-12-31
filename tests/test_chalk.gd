@@ -130,8 +130,37 @@ func _test_track(track: TrackData) -> void:
 	_check(balloons.placed.size() > 0.6 * track.length / track.balloon_spacing, "%d balloons" % balloons.placed.size())
 	_check(nearest - Balloons.DRIFT > 100.0 and lowest > 25.0, "at least %.0f m from the road and %.0f m above the ground" % [nearest, lowest])
 	_check(balloons.placed == again.balloons.placed, "the same balloons every time")
+	_test_rainbow(track, view)
 	view.free()
 	again.free()
+
+
+func _test_rainbow(track: TrackData, view: TrackView) -> void:
+	var step := view.sample_length()
+	var rainbow := view.rainbow
+	_check(track.rainbow_at >= 0.0 and rainbow.mesh != null, "a rainbow %.0f m from the road at %.0f m" % [track.rainbow_distance, rainbow.at_sample * step])
+	_check(rainbow.strength_at(rainbow.at_sample) > 0.99, "seen best there")
+	var seen := 0.0
+	var nearest := INF
+	var ahead := 0.0
+	var middle := Vector2(rainbow.position.x, rainbow.position.z)
+	for i in view.samples:
+		if rainbow.strength_at(i) <= 0.0:
+			continue
+		seen += step
+		var to_it := middle - view.road.plan_at(i, 0.0)
+		nearest = minf(nearest, to_it.length())
+		var forward := view.road.forward(i)
+		if absf(Vector2(forward.x, forward.z).angle_to(to_it)) < 0.7:
+			ahead += step
+	_check(seen > 300.0 and seen < 460.0, "on %.0f m of the lap, for %.0f m of them ahead of the rider" % [seen, ahead])
+	_check(ahead > 90.0, "long enough ahead")
+	_check(nearest > 0.35 * track.rainbow_distance, "never nearer than %.0f m" % nearest)
+	var direction := view.road.forward(rainbow.at_sample)
+	_check(direction.dot(Daylight.to_sun(track) * Vector3(1, 0, 1)) < 0.0, "away from the sun")
+	_check(not Rainbow.is_hidden_by_bridge(view, rainbow.at_sample), "not behind the bridge")
+	var found := Rainbow.find_place(view, Daylight.to_sun(track))
+	_check(found >= 0.0 and found < 1.0, "a new track would get one at %.0f m" % (found * track.length))
 
 
 ## Rides 20 laps, or as many as show every drawing: each is seen in time, and they take turns.

@@ -16,7 +16,8 @@ const EVENING: Dictionary[String, Color] = {
 	"cloud_lit": Color(1.0, 0.79, 0.62),
 	"cloud_shaded": Color(0.50, 0.44, 0.54),
 }
-const EVENING_SUN := Vector3(-13, 62, 0)  # degrees
+const DAY_SUN := Vector3(-50, 40, 0)      # degrees
+const EVENING_SUN := Vector3(-13, 62, 0)
 
 var fog_color := DAY_FOG
 
@@ -27,6 +28,7 @@ func _init(track: TrackData, world: WorldEnvironment, sun: DirectionalLight3D) -
 	# A copy, because the original is shared by every ride.
 	_environment = world.environment.duplicate(true)
 	world.environment = _environment
+	sun.rotation_degrees = EVENING_SUN if track.evening else DAY_SUN
 	if track.evening:
 		var sky: ProceduralSkyMaterial = _environment.sky.sky_material
 		sky.sky_top_color = EVENING["top"]
@@ -35,13 +37,17 @@ func _init(track: TrackData, world: WorldEnvironment, sun: DirectionalLight3D) -
 		sky.ground_bottom_color = EVENING["ground"]
 		_environment.ambient_light_color = EVENING["ambient"]
 		_environment.ambient_light_energy = 0.8
-		sun.rotation_degrees = EVENING_SUN
 		sun.light_color = EVENING["sun"]
 		fog_color = EVENING["fog"]
 	_environment.fog_enabled = true
 	_environment.fog_light_color = fog_color
 	_environment.fog_sky_affect = 0.0
 	set_fog(0.0)
+
+
+## Direction towards the sun of a track.
+static func to_sun(track: TrackData) -> Vector3:
+	return Basis.from_euler((EVENING_SUN if track.evening else DAY_SUN) * PI / 180.0).z
 
 
 ## thickness: 0 outside a fog bank to 1 in the middle of one.

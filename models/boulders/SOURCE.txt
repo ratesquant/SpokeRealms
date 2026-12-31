@@ -1,0 +1,4 @@
+boulder_01 to boulder_06: Rock Moss Set 01, https://polyhaven.com/a/rock_moss_set_01
+boulder_07 to boulder_13: Rock Moss Set 02, https://polyhaven.com/a/rock_moss_set_02
+Made lighter by tools/convert_boulders.gd. The pictures are in textures/boulders.
+License: CC0 1.0 (free for any use, no credit needed)

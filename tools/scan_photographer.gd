@@ -92,7 +92,7 @@ func _load_scan(folder: String, parts: Array[String]) -> void:
 func _photograph(part: int, way: Basis, size := 7.0, middle := Vector2.ZERO) -> Image:
 	for i in _parts.size():
 		_parts[i].visible = i == part
-	for other: Node3D in _viewport.find_children("Cube*", "", true, false):
+	for other: Node3D in _viewport.find_children("*Cube*", "", true, false):
 		other.visible = false
 	_camera.size = size
 	_camera.far = 50.0

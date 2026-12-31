@@ -91,6 +91,10 @@ func _test_recorder() -> void:
 	_check(lines[1] in ["1,12.35,7.5,150.0,,90,-1.25,60", "1,12.34,7.5,150.0,,90,-1.25,60"],
 			"average power, unknown heart rate is empty: " + lines[1])
 	_check(lines[3].split(",")[3] == "", "power without a signal is empty")
+	for tick in 120:
+		recorder.add_tick(100.0, DT, func() -> Dictionary: return values)
+	_check(FileAccess.get_file_as_string(recorder.path).strip_edges().split("\n") == lines, "nothing changes after the end")
+	_check(recorder.powers.size() == 3, "also not the power curve")
 	_check(RideStorage.new(FOLDER).new_recorder("t").path != recorder.path, "never writes over a file")
 
 

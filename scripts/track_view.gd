@@ -24,6 +24,7 @@ var road: RoadLine
 var terrain: Terrain
 var fog: RoadFog
 var balloons: Balloons
+var rainbow: Rainbow
 var message_at := -1.0       # sample where a chalk message can be, -1 without a free place
 
 var _bridge_sample := -1     # -1 without a bridge
@@ -72,6 +73,9 @@ func build(track: TrackData, fog_color := Daylight.DAY_FOG, everywhere := false)
 	balloons = Balloons.new()
 	add_child(balloons)
 	balloons.build(track, self)
+	rainbow = Rainbow.new()
+	add_child(rainbow)
+	rainbow.build(track, self)
 
 
 ## Moves everything that reacts to the rider. share: part of the lap, 0 to 1.
@@ -177,6 +181,11 @@ func distance_to_bridge(sample: float) -> float:
 	if road.is_loop:
 		apart = minf(apart, samples - apart)
 	return apart * road.spacing
+
+
+## On the ground, `right` m to the right of the middle of the bridge and `before` m before it.
+func at_bridge(right: float, before: float) -> Vector3:
+	return on_ground(Transform3D(facing(_bridge_sample), _rail_point(_bridge_sample)) * Vector3(right, 0, before))
 
 
 func is_under_bridge(sample: float) -> bool:

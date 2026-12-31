@@ -11,6 +11,7 @@ var path: String
 
 var _file: FileAccess
 var _has_failed := false
+var _is_finished := false
 var _time := 0.0                    # s, in the current second
 var _energy := 0.0                  # J
 
@@ -22,6 +23,8 @@ func _init(p_path: String) -> void:
 ## One physics tick, from the start of the clock. The other values are those at the end of a
 ## second. NAN leaves a value empty: it is unknown.
 func add_tick(power: float, dt: float, now: Callable) -> void:
+	if _is_finished:
+		return  # the ride goes on for a tick after it was saved, and opening the file again empties it
 	_time += dt
 	_energy += power * dt
 	if _time < 1.0 - 0.5 * dt:
@@ -33,6 +36,7 @@ func add_tick(power: float, dt: float, now: Callable) -> void:
 
 
 func finish() -> void:
+	_is_finished = true
 	if _file != null:
 		_file.close()
 		_file = null
