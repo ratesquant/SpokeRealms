@@ -1,6 +1,7 @@
 # Tips on the loading screen, one per line. The next one is shown each time a ride loads.
 # Empty lines and lines that start with # are left out. Keep them short: they are read in 3 seconds.
 
+Press Alt+Enter (Mac: Option+Enter) for full screen or a window.
 Press 1, 2 or 3 to change the camera view.
 Press Esc to pause or to end the ride.
 Hold the space bar to brake.

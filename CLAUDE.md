@@ -226,6 +226,7 @@ The first realm, and the look of all six tracks: rural Europe, cheerful and in b
 - Space (hold): brake, 200 N.
 - 1 / 2 / 3: camera view (a touch menu may come later).
 - Esc: pause and ask to leave the ride. Esc again resumes.
+- Alt+Enter: full screen or a window, on every screen (on a Mac Option+Enter or Control+Command+F). Godot 4.8 does this itself, with the action `ui_toggle_fullscreen`; a shortcut of our own switches a second time. The game starts in a window.
 
 ## Camera
 - Views: 1 = behind and above the rider (default), 2 = much closer, 3 = first person. In 1 and 2 the whole rider is visible, below the middle of the screen.

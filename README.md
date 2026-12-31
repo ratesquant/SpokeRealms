@@ -25,9 +25,10 @@ The first start needs an extra step, because the game is not registered with Mic
 | 1, 2, 3 | Camera view |
 | Space | Brake |
 | Esc | Pause, or leave the ride |
+| Alt+Enter (Mac: Option+Enter or Control+Command+F) | Full screen or a window, also in the menus |
 | Up, Down | Power +10 or -10 W, only without a power meter in debug mode |
 
-Maximize the window for the best view.
+Full screen gives the best view.
 
 ## If something goes wrong
 Send me the newest file from the log folder. It describes your computer, your sensors and your ride.

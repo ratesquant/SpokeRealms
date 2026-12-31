@@ -1,7 +1,7 @@
 SpokeRealms for Windows (64-bit)
 
 1. Unpack the whole ZIP file: right-click it and choose "Extract All". Keep the files together.
-2. Double-click SpokeRealms.exe.
+2. Double-click SpokeRealms.exe. Press Alt+Enter for full screen, and again for a window.
 
 The first time, Windows may say "Windows protected your PC", because the game is not signed
 with a paid certificate. Choose "More info", then "Run anyway". Only do this if you downloaded

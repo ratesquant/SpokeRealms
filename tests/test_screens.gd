@@ -49,6 +49,9 @@ func _run() -> void:
 			and _main._screen.exit_pressed.is_connected(_main.get_tree().quit),
 			"Exit button closes the game")
 
+	_check(ProjectSettings.get_setting("display/window/size/enable_toggle_fullscreen_shortcut")
+			and InputMap.has_action("ui_toggle_fullscreen"), "Godot switches to full screen with Alt+Enter, as a tip says")
+
 	print("Settings")
 	_click("Settings")
 	await _wait()
