@@ -4,6 +4,8 @@ extends MarginContainer
 
 signal back_pressed
 
+const WIDE := 240.0          # px, buttons where two options share a row
+const NARROW := 156.0        # px, where three do
 const SAMPLE_LENGTH := 0.8   # s of freewheel sound after choosing a volume
 
 var _settings: GameSettings
@@ -55,10 +57,13 @@ func _ready() -> void:
 	page.add_child(cards)
 	_add_option(cards, "Track cards", "Small ones show more of the realm.",
 			["Small", "Large"], int(_settings.large_cards),
-			func(choice: int) -> void: _settings.large_cards = choice == 1)
+			func(choice: int) -> void: _settings.large_cards = choice == 1, NARROW)
 	_add_option(cards, "Card color", "On the first screen.",
 			["Dark teal", "Light gray"], int(_settings.light_cards),
-			func(choice: int) -> void: _settings.light_cards = choice == 1)
+			func(choice: int) -> void: _settings.light_cards = choice == 1, NARROW)
+	_add_option(cards, "Power display", "On the screen during a ride.",
+			["With chart", "Number only"], int(not _settings.power_chart),
+			func(choice: int) -> void: _settings.power_chart = choice == 0, NARROW)
 	var pickers := HBoxContainer.new()
 	page.add_child(pickers)
 	for picker: SensorPicker in [
@@ -108,7 +113,7 @@ func _set_music_volume(choice: int) -> void:
 
 ## A row of buttons. `apply` receives the number of the chosen one, from 0.
 func _add_option(page: Control, title: String, hint: String, choices: Array[String],
-		selected: int, apply: Callable) -> void:
+		selected: int, apply: Callable, width := WIDE) -> void:
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 4)
@@ -125,7 +130,7 @@ func _add_option(page: Control, title: String, hint: String, choices: Array[Stri
 		var button := HexTheme.make_button(choices[i], HexTheme.CHOICE, _choose.bind(apply, i))
 		button.toggle_mode = true
 		button.button_group = group
-		button.custom_minimum_size.x = 240 if choices.size() == 2 else 116
+		button.custom_minimum_size.x = width if choices.size() == 2 else 116
 		button.set_pressed_no_signal(i == selected)
 		row.add_child(button)
 

@@ -11,7 +11,7 @@ const POWER_SIZE := 30
 var _settings: GameSettings
 var _cells: Dictionary[String, HudCell] = {}
 var _profile: ProfileCell
-var _power_graph: PowerCell
+var _power_graph: PowerCell    # null if the settings ask for a plain number
 var _heart_graph: HeartCell    # null without a paired heart rate strap
 var _lap_length := 0.0       # m
 
@@ -22,8 +22,12 @@ func setup(settings: GameSettings, track: TrackData, power_history: ValueHistory
 	_settings = settings
 	_lap_length = track.length
 	var left := _add_cluster(Control.PRESET_TOP_LEFT)
-	_add_cell(left, 0, 0, "power", HudCell.new("W", HexTheme.LIGHT_GRAY, POWER_SIZE)
-			.with_icon(HudIcon.Kind.POWER, HexTheme.YELLOW))
+	if settings.power_chart:
+		_power_graph = PowerCell.new(power_history)
+		_place(left, 0, 0, _power_graph)
+	else:
+		_add_cell(left, 0, 0, "power", HudCell.new("W", HexTheme.LIGHT_GRAY, POWER_SIZE)
+				.with_icon(HudIcon.Kind.POWER, HexTheme.YELLOW))
 	_add_cell(left, 1, 0, "speed", HudCell.new(Units.speed_name(settings.metric))
 			.with_icon(HudIcon.Kind.SPEED))
 	_add_cell(left, 2, 0, "grade", HudCell.new("% grade").with_icon(HudIcon.Kind.GRADE))
@@ -42,31 +46,34 @@ func setup(settings: GameSettings, track: TrackData, power_history: ValueHistory
 			.with_icon(HudIcon.Kind.CUP, HexTheme.YELLOW))
 	_profile = ProfileCell.new(track, Units.distance_name(settings.metric))
 	_place(right, 2, 1, _profile)
-	_power_graph = PowerCell.new(power_history)
-	_place(right, 2, 2, _power_graph)
-	if heart_history != null:  # below the power, with the same time scale
+	if heart_history != null:
 		_heart_graph = HeartCell.new(heart_history)
-		_place(right, 2, 3, _heart_graph)
+		_place(right, 2, 2, _heart_graph)
 
 
 func show_motion(power: float, speed: float, sin_slope: float, distance: float) -> void:
-	_cells["power"].set_number("%.0f" % power)
+	if _power_graph != null:
+		_power_graph.show_power(power)
+	else:
+		_cells["power"].set_number("%.0f" % power)
 	_cells["speed"].set_number("%.1f" % Units.speed(speed, _settings.metric))
 	_cells["grade"].set_number(Units.grade_text(sin_slope))
 	_cells["distance"].set_number("%.2f" % Units.distance(distance, _settings.metric))
 	var in_lap := fmod(distance, _lap_length)
 	_profile.show_position(in_lap / _lap_length)
 	_profile.set_number("%.2f" % Units.distance(_lap_length - in_lap, _settings.metric))
-	_power_graph.show_power(power)
 	if "fps" in _cells:
 		_cells["fps"].set_number("%.0f" % Engine.get_frames_per_second())
 
 
 ## Without a signal from the power meter the power is unknown, which is not the same as 0.
 func show_power_signal(has_signal: bool) -> void:
-	if not has_signal:
-		_cells["power"].set_number("--")
+	if has_signal:
+		return
+	if _power_graph != null:
 		_power_graph.set_number("--")
+	else:
+		_cells["power"].set_number("--")
 
 
 ## rpm: NAN if unknown.

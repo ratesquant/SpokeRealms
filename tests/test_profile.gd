@@ -120,9 +120,9 @@ func _test_heart_graph() -> void:
 func _test_icon_cells() -> void:
 	print("Icons")
 	var hud: Node = load("res://scripts/hud.gd").new()
-	hud.setup(GameSettings.new("user://no_such_settings.json"), load("res://tracks/flat_mile.tres"),
-			ValueHistory.new(600.0), ValueHistory.new(600.0))
-	var cells: Dictionary[String, Control] = {"power": hud._cells["power"], "grade": hud._cells["grade"],
+	var settings := GameSettings.new("user://no_such_settings.json")
+	hud.setup(settings, load("res://tracks/flat_mile.tres"), ValueHistory.new(600.0), ValueHistory.new(600.0))
+	var cells: Dictionary[String, Control] = {"grade": hud._cells["grade"],
 			"speed": hud._cells["speed"], "distance": hud._cells["distance"], "cadence": hud._cells["cadence"], "lap": hud._cells["lap"],
 			"lap time": hud._cells["time"], "best lap": hud._cells["best"],
 			"power history": hud._power_graph, "heart rate": hud._heart_graph}
@@ -142,4 +142,18 @@ func _test_icon_cells() -> void:
 	_check(hud._cells["cadence"]._number.text == "86", "cadence in whole turns per minute")
 	hud.show_cadence(NAN)
 	_check(hud._cells["cadence"]._number.text == "--", "unknown cadence is not 0")
+
+	settings.power_chart = false
+	var plain: Node = load("res://scripts/hud.gd").new()
+	plain.setup(settings, load("res://tracks/flat_mile.tres"), ValueHistory.new(600.0), ValueHistory.new(600.0))
+	_check("power" not in hud._cells and plain._power_graph == null, "power is shown once: with a chart, or as a number")
+	_check(plain._cells["power"].position == hud._power_graph.position, "both at the same place")
+	_check(plain._cells["power"].get_children().any(func(part: Node) -> bool: return part is HudIcon), "the plain power has an icon")
+	for each: Node in [hud, plain]:
+		each.show_motion(214.0, 9.0, 0.0, 100.0)
+		var shown: Label = each._power_graph._number if each._power_graph != null else each._cells["power"]._number
+		_check(shown.text == "214", "214 W is shown")
+		each.show_power_signal(false)
+		_check(shown.text == "--", "and -- without a signal")
 	hud.free()
+	plain.free()

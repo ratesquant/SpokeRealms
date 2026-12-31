@@ -62,6 +62,10 @@ func _run() -> void:
 	_click("Light gray")
 	saved = GameSettings.new(FOLDER.path_join("settings.json"))
 	_check(saved.large_cards and saved.light_cards, "size and color of the cards are saved")
+	_click("Number only")
+	_check(not GameSettings.new(FOLDER.path_join("settings.json")).power_chart, "a plain power number can be chosen")
+	_click("With chart")
+	_check(GameSettings.new(FOLDER.path_join("settings.json")).power_chart, "and the chart again")
 	_check_settings_fit()
 	var bus := AudioServer.get_bus_index(GameSound.EFFECTS)
 	_click("Off")
@@ -218,20 +222,20 @@ func _test_power_meter() -> void:
 	await create_timer(1.5).timeout
 	_check(ride._power is SensorPowerSource and ride._power.get_power() == 200.0, "the meter drives the bike, not the keys")
 	_check(ride.physics.s > 1.0 and ride.stats.started, "bike moves (%.1f m)" % ride.physics.s)
-	_check(ride._hud._cells["power"]._number.text == "200", "measured power is on the HUD")
+	_check(ride._hud._power_graph._number.text == "200", "measured power is on the HUD")
 	_check("fps" in ride._hud._cells, "debug mode shows the frame rate")
 	_check(absf(float(ride._hud._cells["cadence"]._number.text) - 90.0) < 3.0, "cadence is on the HUD")
 	_check(ride._hud._cells.values().all(func(cell: HudCell) -> bool: return _is_centered(cell)), "numbers are in the middle of their hexagons")
 	made_up.drop()
 	await create_timer(0.3).timeout
-	_check(ride._hud._cells["power"]._number.text == "--" and ride._power.get_power() == 0.0, "lost meter: -- and no drive")
+	_check(ride._hud._power_graph._number.text == "--" and ride._power.get_power() == 0.0, "lost meter: -- and no drive")
 	_check(ride._hud._cells["cadence"]._number.text == "--", "and no cadence")
 	_key(KEY_UP)
 	await _wait()
 	_check(ride._power.get_power() == 0.0, "keys do not replace a lost meter")
 	made_up.is_reachable = true
 	await create_timer(4.0).timeout
-	_check(ride._hud._cells["power"]._number.text == "200", "power is back by itself")
+	_check(ride._hud._power_graph._number.text == "200", "power is back by itself")
 	ride.end_ride()
 	await _wait()
 	_check(_main._screen is RideSummaryScreen and _has_text("Power curve"), "summary of a ride with the meter")
@@ -291,7 +295,7 @@ func _test_without_debug_mode() -> void:
 	await create_timer(0.5).timeout
 	var ride: Node = _main._screen
 	_check(ride._power.get_power() == 0.0 and not ride.stats.started, "the keys give no power")
-	_check(ride._hud._cells["power"]._number.text == "--", "and the HUD says that it is unknown")
+	_check(ride._hud._power_graph._number.text == "--", "and the HUD says that it is unknown")
 	_check("fps" not in ride._hud._cells, "no frame rate on the HUD")
 	ride.end_ride()
 	await _wait()
