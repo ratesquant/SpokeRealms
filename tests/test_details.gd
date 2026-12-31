@@ -9,7 +9,7 @@ var _failures := 0
 
 
 func _initialize() -> void:
-	for track in preload("res://tests/chosen_tracks.gd").load_all():
+	for track in preload("res://tests/chosen_tracks.gd").load_on_land():
 		_test_track(track)
 	print("PASS" if _failures == 0 else "FAIL: %d check(s)" % _failures)
 	quit(0 if _failures == 0 else 1)

@@ -62,6 +62,9 @@ func _test_track(track: TrackData) -> void:
 		for place in roadside.fence + roadside.tufts:
 			nearest = minf(nearest, view.road_distance(place.origin))
 	var miles := track.length / Units.METERS_PER_MILE
+	if track.is_sea:
+		view.free()
+		return  # no fences and grass; see test_sea.gd
 	_check(tufts > 6000 * miles, "%d tufts" % tufts)
 	_check(nearest > TrackView.ROAD_HALF_WIDTH + 0.8 and nearest < 5.0, "nearest tuft or fence %.2f m from the centre line"
 			% nearest)

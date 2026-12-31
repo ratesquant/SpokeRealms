@@ -10,7 +10,7 @@ var _failures := 0
 
 
 func _initialize() -> void:
-	for track in preload("res://tests/chosen_tracks.gd").load_all():
+	for track in preload("res://tests/chosen_tracks.gd").load_on_land():
 		_test_scenery(track)
 	_test_boulders()
 	_test_houses()

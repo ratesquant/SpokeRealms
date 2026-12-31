@@ -1,0 +1,2 @@
+waves.wav, deep.wav: made by tools/make_sea_sounds.gd from generated noise and tones, no other source.
+License: CC0 1.0

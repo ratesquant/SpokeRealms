@@ -381,7 +381,8 @@ func _check_cards_fit(look: String) -> void:
 	var scroll: ScrollContainer = _main._screen._scroll
 	var needed: Vector2 = _main._screen._content.get_combined_minimum_size()
 	var place := scroll.size - Vector2(0.0, _main.size.y - 648.0)  # the test window is higher than a 16:9 screen
-	_check(cards.size() == _main._tracks.size() and needed.y <= place.y and needed.x <= place.x,
+	var in_realm: Array = _main._tracks.filter(func(track: TrackData) -> bool: return track.realm == TrackLibrary.REALMS[0])
+	_check(cards.size() == in_realm.size() and needed.y <= place.y and needed.x <= place.x,
 			"%s cards fit without scrolling (%s in %s)" % [look, needed, place])
 	var rows: Dictionary[float, int] = {}
 	for card: TrackCard in cards:

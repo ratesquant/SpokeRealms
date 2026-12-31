@@ -1,0 +1,19 @@
+Made by tools/convert_sea_models.gd from models by Mint (https://mint.gg), downloaded on 30 December 2026.
+Each one is at https://mint.gg/free-3d-models/<name>:
+sardine: sardine-fish
+blue_tang: blue-tang-fish
+butterflyfish: longnose-butterflyfish
+parrotfish: parrotfish
+turtle: green-sea-turtle
+manta: giant-manta-ray
+reef_shark: blacktip-reef-shark
+staghorn: staghorn-coral-specimen
+brain: brain-coral-specimen
+elkhorn: elkhorn-coral
+table: table-coral
+sea_fan: sea-fan-coral
+tube_sponge: tube-sponge
+starfish: orange-starfish
+palm: tropical-coconut-palm
+The models are released by Mint as CC0. The stands of the staghorn, brain and table coral were cut off.
+License: CC0 1.0 (free for any use, no credit needed)

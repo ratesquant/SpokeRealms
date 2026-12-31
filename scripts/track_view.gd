@@ -25,6 +25,7 @@ var terrain: Terrain
 var fog: RoadFog
 var balloons: Balloons
 var rainbow: Rainbow
+var sea: Sea                 # null on land
 var message_at := -1.0       # sample where a chalk message can be, -1 without a free place
 
 var _bridge_sample := -1     # -1 without a bridge
@@ -34,6 +35,7 @@ var _fireflies: Fireflies    # null if the track has none
 var _leaf_amount := 0.0
 var _road_material: ShaderMaterial
 var _ground_material: ShaderMaterial
+var _water_material: ShaderMaterial  # null on land
 var _loader: SectionLoader
 var _junctions: Array[MeshInstance3D] = []  # in the order of road.junctions
 
@@ -76,6 +78,8 @@ func build(track: TrackData, fog_color := Daylight.DAY_FOG, everywhere := false)
 	rainbow = Rainbow.new()
 	add_child(rainbow)
 	rainbow.build(track, self)
+	if sea != null:
+		sea.sky = [balloons, rainbow]
 
 
 ## Moves everything that reacts to the rider. share: part of the lap, 0 to 1.
@@ -118,13 +122,21 @@ func _exit_tree() -> void:
 func _add_ground(track: TrackData) -> void:
 	if track.bridge_at >= 0.0:
 		_bridge_sample = roundi(track.bridge_at * samples) % samples
-	_ground_material = ShaderMaterial.new()
-	_ground_material.shader = preload("res://shaders/ground.gdshader")
+	if track.is_sea:
+		_ground_material = SeaLook.sandy(SeaLook.GROUND)
+		_ground_material.set_shader_parameter("grass_map", preload("res://textures/grass/color.jpg"))
+		_water_material = SeaLook.water()
+		_water_material.render_priority = DRAW_LAST - 1  # it hides the ground
+		sea = Sea.new()
+		add_child(sea)
+	else:
+		_ground_material = ShaderMaterial.new()
+		_ground_material.shader = preload("res://shaders/ground.gdshader")
 	_ground_material.render_priority = DRAW_LAST
 	RoadSurface.set_grass(_ground_material, track.autumn)
 	terrain = Terrain.new()
 	add_child(terrain)
-	terrain.build(track, road, _bridge_sample, _ground_material, track.length > TrackSection.ONE_UP_TO)
+	terrain.build(track, road, _bridge_sample, _ground_material, track.length > TrackSection.ONE_UP_TO, _water_material)
 
 
 ## The road and the ground right beside it.
@@ -141,6 +153,9 @@ func build_road(section: TrackSection) -> void:
 		rows.sort()
 		_add_strip(section, from, to, rows, _verge_height, _ground_material)
 	_add_posts(section)
+	if sea != null:
+		Sea.add_surface(section, self, _water_material)
+		SeaTube.build(section, self)
 
 
 ## All of them are made at the start, but shown only together with the road around them.
@@ -190,6 +205,10 @@ func at_bridge(right: float, before: float) -> Vector3:
 
 func is_under_bridge(sample: float) -> bool:
 	return distance_to_bridge(sample) < Bridge.HALF_DEPTH + 0.5
+
+
+func is_in_tube(sample: float) -> bool:
+	return sea != null and SeaTube.is_needed(road.height_at(sample))
 
 
 ## Point on the ground beside a sample. Negative offsets are to the rider's left.
@@ -342,7 +361,9 @@ func _add_mesh(parent: Node3D, mesh: Mesh, material: Material) -> MeshInstance3D
 
 ## The lines are part of the road material.
 func _make_road_material(track: TrackData) -> void:
-	_road_material = _make_material(track, RoadSurface.SHADER)
+	_road_material = _make_material(track, SeaLook.ROAD if track.is_sea else RoadSurface.SHADER)
+	if track.is_sea:
+		SeaLook.set_sand(_road_material)
 
 
 ## A whole number of dashes per lap.
@@ -365,7 +386,7 @@ func _add_posts(section: TrackSection) -> void:
 			continue
 		for side: float in [-1.0, 1.0]:
 			var offset := side * (ROAD_HALF_WIDTH + 0.9)
-			if is_free(i, offset):
+			if is_free(i, offset) and not is_in_tube(i):
 				# Truly vertical, not square to the road: this helps show the grade.
 				poses.append(Transform3D(facing(i), surface_at(i, offset)))
 	var post := LowPoly.new() \

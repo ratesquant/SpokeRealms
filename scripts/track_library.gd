@@ -7,8 +7,9 @@ const FOLDER := "res://tracks"
 ## Tracks made from GPS files. Git ignores this folder, because such files often may not be
 ## passed on. Move a track to FOLDER to include it in the game.
 const LOCAL_FOLDER := "res://tracks/local"
-## A realm is a world with its own look. Meadowvale is the rural countryside.
-const REALMS: Array[String] = ["Meadowvale"]
+## A realm is a world with its own look. Meadowvale is the rural countryside,
+## Reefhaven a warm sea with islands.
+const REALMS: Array[String] = ["Meadowvale", "Reefhaven"]
 
 
 ## From the least climbing to the most.

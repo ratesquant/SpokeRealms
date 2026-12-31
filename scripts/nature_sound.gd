@@ -1,7 +1,8 @@
 class_name NatureSound
 extends Node3D
 ## Sounds around the rider: birdsong and wind in the grass everywhere, and cows, sheep,
-## herd bells, birds flying up, trees and the bridge from their own places.
+## herd bells, birds flying up, trees and the bridge from their own places. On an undersea track there
+## are waves above the water, and a deep hum with bubbles below it.
 
 const FOLDER := "res://sounds/nature/"
 const COWS := 5              # different moos
@@ -9,6 +10,12 @@ const COWS := 5              # different moos
 const BIRDSONG_DB := -6.0
 const EVENING_DB := -16.0    # few birds sing in the evening
 const GRASS_DB := -9.0
+
+const SEA_FOLDER := "res://sounds/sea/"
+const WAVES_DB := -11.0
+const DEEP_DB := -9.0
+const SURFACE := 0.8         # m above and below the water where one sound becomes the other
+const EARS := 1.9            # m above the road
 
 const CALL_WITHIN := 65.0    # m
 const CALL_WAIT := Vector2(2.5, 7.0)  # s between two animals
@@ -23,7 +30,7 @@ const WHOOSH_FULL := 15.0    # m/s
 const WHOOSH_REACH := 6.5    # m to the side
 const WHOOSH_WAIT := 0.35    # s, more often would become a constant noise
 
-## What was played, for the tests: "cow", "sheep", "wings", "tree" or "bridge".
+## What was played, for the tests: "cow", "sheep", "wings", "tree", "bridge" or "ring" (of the tube).
 signal played(kind: String, at: Vector3)
 
 var _view: TrackView
@@ -38,12 +45,20 @@ var _until_whoosh := 0.0
 var _herd := Vector3.INF     # nearest animal, INF if none is close
 var _passed := Vector3.INF   # last tree that was heard
 var _at_bridge := false
+var _in_tube := false
+var _waves: AudioStreamPlayer  # null on land
+var _deep: AudioStreamPlayer
 
 
 func setup(view: TrackView, evening: bool) -> void:
 	_view = view
-	_add_background("birdsong", EVENING_DB if evening else BIRDSONG_DB)
-	_add_background("grass", GRASS_DB)
+	if view.sea != null:
+		_waves = _add_background(SEA_FOLDER + "waves", WAVES_DB)
+		_deep = _add_background(SEA_FOLDER + "deep", -80.0)
+		_in_tube = view.is_in_tube(0.0)
+	else:
+		_add_background(FOLDER + "birdsong", EVENING_DB if evening else BIRDSONG_DB)
+		_add_background(FOLDER + "grass", GRASS_DB)
 	_calls = _add_place(9.0, 110.0)
 	_wings = _add_place(6.0, 60.0)
 	_wings.stream = load(FOLDER + "wings.wav")
@@ -66,6 +81,8 @@ func follow(rider: Transform3D, sample: float, speed: float, delta: float) -> vo
 		_until_check = CHECK_EVERY
 		_listen_to_animals(rider.origin)
 	_ring_bells(delta)
+	if _deep != null:
+		_dive(rider, sample, speed)
 	if speed > WHOOSH_FROM:
 		_pass_trees(rider, speed)
 		_pass_bridge(rider, sample, speed)
@@ -128,6 +145,17 @@ func _pass_trees(rider: Transform3D, speed: float) -> void:
 				return
 
 
+func _dive(rider: Transform3D, sample: float, speed: float) -> void:
+	var above := smoothstep(-SURFACE, SURFACE, rider.origin.y + EARS)
+	_waves.volume_db = WAVES_DB + linear_to_db(maxf(above, 0.0001))
+	_deep.volume_db = DEEP_DB + linear_to_db(maxf(1.0 - above, 0.0001))
+	var is_inside := _view.is_in_tube(sample + WHOOSH_PEAK * speed / _view.sample_length())
+	if is_inside != _in_tube and speed > WHOOSH_FROM:
+		for side: float in [-1.0, 1.0]:
+			_whoosh("ring", rider * Vector3(side * SeaTube.HALF_WIDTH, 2.0, -WHOOSH_PEAK * speed), speed, 3.0)
+	_in_tube = is_inside
+
+
 func _pass_bridge(rider: Transform3D, sample: float, speed: float) -> void:
 	var is_near := _view.distance_to_bridge(sample) < Bridge.HALF_DEPTH + WHOOSH_PEAK * speed
 	if is_near and not _at_bridge:
@@ -155,13 +183,14 @@ func _play(player: AudioStreamPlayer3D, kind: String, at: Vector3) -> void:
 	played.emit(kind, at)
 
 
-func _add_background(sound: String, volume_db: float) -> void:
+func _add_background(path: String, volume_db: float) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
-	player.stream = load(FOLDER + sound + ".wav")
+	player.stream = load(path + ".wav")
 	player.volume_db = volume_db
 	player.bus = GameSound.EFFECTS
 	add_child(player)
 	player.play(randf() * player.stream.get_length())
+	return player
 
 
 ## `full_at` m: distance where the sound has its own volume.

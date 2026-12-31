@@ -22,12 +22,16 @@ const EVENING_SUN := Vector3(-13, 62, 0)
 var fog_color := DAY_FOG
 
 var _environment: Environment
+var _sun: DirectionalLight3D
+var _sun_energy := 1.0
 
 
 func _init(track: TrackData, world: WorldEnvironment, sun: DirectionalLight3D) -> void:
 	# A copy, because the original is shared by every ride.
 	_environment = world.environment.duplicate(true)
 	world.environment = _environment
+	_sun = sun
+	_sun_energy = sun.light_energy
 	sun.rotation_degrees = EVENING_SUN if track.evening else DAY_SUN
 	if track.evening:
 		var sky: ProceduralSkyMaterial = _environment.sky.sky_material
@@ -48,6 +52,18 @@ func _init(track: TrackData, world: WorldEnvironment, sun: DirectionalLight3D) -
 ## Direction towards the sun of a track.
 static func to_sun(track: TrackData) -> Vector3:
 	return Basis.from_euler((EVENING_SUN if track.evening else DAY_SUN) * PI / 180.0).z
+
+
+## height: of the camera, above the sea. Under water there is less light the deeper it is. Materials
+## of the sea have their own fog; this is for all others.
+func set_sea(height: float) -> void:
+	var dark := Sea.darkness(height)
+	var is_under := height < 0.0
+	_sun.light_energy = lerpf(_sun_energy, 0.45 * _sun_energy, dark)
+	_environment.ambient_light_color = Color(0.8, 0.8, 0.82).lerp(Color(0.42, 0.70, 0.85), smoothstep(0.0, 6.0, -height))
+	_environment.ambient_light_energy = lerpf(1.0, 0.7, dark)
+	_environment.fog_light_color = Sea.water_color(height) if is_under else fog_color
+	_environment.fog_density = Sea.THICKNESS if is_under else HAZE
 
 
 ## thickness: 0 outside a fog bank to 1 in the middle of one.

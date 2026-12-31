@@ -55,6 +55,12 @@ const SAMPLES := 2000
 @export var places: Array[TrackPlace] = []  # buildings and tents besides house_count
 @export var zones: Array[TrackZone] = []    # stretches with their own look
 
+@export_group("Sea")
+## The sea is at height 0, and where the road is lower it runs through a tube (see SeaTube).
+@export var is_sea := false
+@export var sea_zones: Array[SeaZone] = []
+@export var sea_animals: Array[SeaAnimal] = []
+
 
 ## Number of points of the road, evenly spaced along the rail.
 func samples() -> int:

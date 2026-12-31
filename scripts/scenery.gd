@@ -66,6 +66,8 @@ func build(track: TrackData, view: TrackView, part: TrackSection) -> void:
 		pumpkins.build(track, view, self, part)
 	_place_boulders(track, view)
 	_show_rocks(view)
+	if track.is_sea:
+		return  # see SeaLife
 	var roadside := Roadside.new()
 	add_child(roadside)
 	roadside.build(track, view, trees, self, part)

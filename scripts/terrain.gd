@@ -35,6 +35,7 @@ var _blend_end := BLEND_END
 var _blocks: Dictionary[float, Dictionary] = {}
 var _tiles: Dictionary[Vector3i, PackedFloat32Array] = {}  # x, z and size
 var _material: Material
+var _water: Material         # null without a sea
 var _in_blocks := false
 var _coarse: Dictionary[Vector3i, MeshInstance3D] = {}  # tiles shown while a block is not there
 var _pieces: Dictionary[Vector3i, Array] = {}  # drawn objects of every block
@@ -44,8 +45,9 @@ var _bridge := -1.0          # sample, -1 without a bridge
 
 
 func build(track: TrackData, road: RoadLine, bridge: float, material: Material,
-		in_blocks: bool) -> void:
+		in_blocks: bool, water: Material = null) -> void:
 	_road = road
+	_water = water
 	_hills = Hills.new(track)
 	_level = track.level()
 	_bridge = bridge
@@ -299,6 +301,8 @@ func _make_tiles(keys: Array[Vector3i], use_all_cores: bool) -> Array[MeshInstan
 		tile.position = Vector3(keys[i].x, 0, keys[i].y) * keys[i].z
 		tile.material_override = _material
 		tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if _water != null:
+			_add_water(tile, keys[i], results[i][0], results[i][2])
 		tiles.append(tile)
 	return tiles
 
@@ -320,20 +324,60 @@ func _split(key: Vector3i, keys: Array[Vector3i], least: int) -> void:
 			_split(Vector3i(2 * key.x + x, 2 * key.y + y, half), keys, least)
 
 
-## Heights of the corners of all squares, with one more row around for the normals, and
-## how far each is lowered to stay below the strip along the road.
+## Heights of the corners of all squares, with one more row around for the normals, how far
+## each is lowered to stay below the strip along the road, and how far away the road is.
 func _tile_values(key: Vector3i) -> Array:
 	var cell := key.z / float(PARTS)
 	var corner := Vector2(key.x, key.y) * key.z
 	var values := PackedFloat32Array()
 	var lowered := PackedFloat32Array()
+	var away := PackedFloat32Array()
 	var local := Local.new(self, corner + Vector2.ONE * key.z / 2.0, 0.71 * (key.z + 2.0 * cell))
 	for y in range(-1, PARTS + 2):
 		for x in range(-1, PARTS + 2):
 			var at := corner + Vector2(x, y) * cell
 			values.append(local.height(at))
 			lowered.append(VERGE_END * (1.0 - smoothstep(5.0, 8.0, local.away)))
-	return [values, lowered]
+			away.append(local.away)
+	return [values, lowered, away]
+
+
+## The surface of the sea over a tile, only where the ground is lower and not beside the road (see
+## Sea.add_surface). The UV is the height of the ground.
+func _add_water(tile: MeshInstance3D, key: Vector3i, values: PackedFloat32Array, away: PackedFloat32Array) -> void:
+	var cell := key.z / float(PARTS)
+	var points := PackedVector3Array()
+	var depths := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for y in PARTS + 1:
+		for x in PARTS + 1:
+			points.append(Vector3(x * cell, 0.0, y * cell))
+			depths.append(Vector2(_value(values, x, y), 0.0))
+	for y in PARTS:
+		for x in PARTS:
+			var lowest := INF
+			var nearest := INF
+			for corner: Vector2i in [Vector2i(x, y), Vector2i(x + 1, y), Vector2i(x, y + 1), Vector2i(x + 1, y + 1)]:
+				lowest = minf(lowest, _value(values, corner.x, corner.y))
+				nearest = minf(nearest, _value(away, corner.x, corner.y))
+			if lowest > 0.0 or (nearest < Sea.STRIP_FROM and cell <= TILE / PARTS):
+				continue
+			var a := y * (PARTS + 1) + x
+			indices.append_array([a, a + 1, a + PARTS + 1, a + 1, a + PARTS + 2, a + PARTS + 1])
+	if indices.is_empty():
+		return
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_TEX_UV] = depths
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var surface := MeshInstance3D.new()
+	surface.mesh = mesh
+	surface.material_override = _water
+	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	tile.add_child(surface)
 
 
 func _value(values: PackedFloat32Array, x: int, y: int) -> float:

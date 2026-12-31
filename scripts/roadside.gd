@@ -61,7 +61,7 @@ func _add_tufts(track: TrackData, view: TrackView) -> void:
 	material.set_shader_parameter("variation_map", Clouds.NOISE)
 	material.set_shader_parameter("visible_to", TUFT_VISIBLE)
 	material.set_shader_parameter("autumn_grass", track.autumn)
-	var mesh := _tuft_mesh()
+	var mesh := tuft_mesh()
 	mesh.surface_set_material(0, material)
 	var per_chunk := (_part.to_sample - _part.from_sample) / float(_chunks)
 	for chunk in _chunks:
@@ -95,7 +95,7 @@ func _add_flowers(track: TrackData, view: TrackView) -> void:
 	material.set_shader_parameter("variation_map", Clouds.NOISE)
 	material.set_shader_parameter("visible_to", FLOWER_VISIBLE)
 	material.set_shader_parameter("pictures", TrackZone.FLOWERS.size())
-	var mesh := _tuft_mesh()
+	var mesh := tuft_mesh()
 	mesh.surface_set_material(0, material)
 	for zone in track.zones:
 		_add_zone_flowers(track, view, zone, material)
@@ -176,7 +176,7 @@ func _add_zone_flowers(track: TrackData, view: TrackView, zone: TrackZone, wild:
 			var material: ShaderMaterial = wild.duplicate()
 			material.set_shader_parameter("only_kind", key.x)
 			material.set_shader_parameter("visible_to", visible_to)
-			meshes[key.x] = _tuft_mesh()
+			meshes[key.x] = tuft_mesh()
 			meshes[key.x].surface_set_material(0, material)
 		TrackView.add_group(self, meshes[key.x], groups[key], visible_to + 30.0, false)
 
@@ -233,7 +233,7 @@ func _empty_chunks() -> Array:
 
 
 ## Two crossed cards.
-func _tuft_mesh() -> ArrayMesh:
+static func tuft_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for turn: float in [0.0, PI / 2.0]:

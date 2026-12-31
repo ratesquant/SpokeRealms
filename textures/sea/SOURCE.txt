@@ -1,0 +1,4 @@
+sand_color.jpg, sand_normal.jpg: "aerial_beach_01" from Poly Haven (https://polyhaven.com/a/aerial_beach_01),
+downloaded on 30 December 2026, 30 m wide. License: CC0 1.0
+caustics.png, waves.png: made by tools/make_sea_textures.gd
+All others: colors and normals of the models in models/sea (see SOURCE.txt there). License: CC0 1.0
