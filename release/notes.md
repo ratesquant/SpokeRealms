@@ -11,12 +11,15 @@ You need a Bluetooth power meter. A heart rate strap is optional. Pair them in t
 - **Windows:** unpack the whole ZIP file and start `SpokeRealms.exe`. If Windows shows a warning, choose **More info**, then **Run anyway**.
 - **Mac:** move SpokeRealms to Applications and open it once. Then open **System Settings > Privacy & Security** and click **Open Anyway**.
 
-**New since version 1.10:**
-- Flowering trees on all six tracks: magnolias, crape myrtles, yellow ginkgos and hollies
-- Hydrangeas, rhododendrons and camellias around the houses, mossy boulders, old wells, and one rainbow per track
-- A bell before the finish line, then a fanfare and confetti
-- Chalk drawings and messages on the road, and hot air balloons
-- A new main screen, with the total climb of each track
+**New since version 1.20:**
+- **Reefhaven**, a new realm in a warm sea, where you ride through a glass tunnel under water and over small islands
+- **Starfish** (3.1 miles): coral reefs, turtles, sharks, a whale, tiki beaches, crabs that wave at you, and a sailing regatta
+- **Octopus** (4 miles): a volcanic island and eight dives, each with its own steepness. It is a first plain version without decoration, so tell me how the road feels.
+- A ghost rider that repeats your best lap, to chase your own record (turn it on in Settings)
+- Fireworks at the summit of Climb Mile, which is now called Bell Curve Climb
+- A choice between a power chart and a plain number, and a heart rate chart from 100 to 200 bpm
+- The best lap now counts your first lap too
+- A new loading screen
 
 Your rides, settings and paired sensors stay when you update.
 
