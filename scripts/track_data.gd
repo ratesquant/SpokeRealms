@@ -65,6 +65,8 @@ const SAMPLES := 2000
 @export var sea_animals: Array[SeaAnimal] = []
 @export var sea_places: Array[SeaPlace] = []  # huts and other things on the beaches
 @export var sea_fleets: Array[SeaFleet] = []  # sailing boats
+@export var volcano_height := 0.0   # m above the ground around it, at the origin; 0 = none
+@export var volcano_radius := 165.0 # m
 
 
 ## Number of points of the road, evenly spaced along the rail.
@@ -105,6 +107,11 @@ func has_falling_leaves() -> bool:
 ## Height of the land far away from the road, m.
 func level() -> float:
 	return 0.0
+
+
+## Changes the height of the ground at a place `away` m from the road, for example into an island.
+func land(_at: Vector2, _away: float, ground: float) -> float:
+	return ground
 
 
 ## dz/ds at rail distance s, the sine of the slope angle.

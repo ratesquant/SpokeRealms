@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="OctopusTrack" format=3]
+
+[ext_resource type="Script" path="res://scripts/octopus_track.gd" id="1_octo"]
+
+[resource]
+script = ExtResource("1_octo")
+tentacles = PackedVector2Array(642, 3, 714, 4, 859, 6, 1004, 8, 1004, 8, 859, 6, 714, 4, 642, 3)
+id = "octopus"
+display_name = "Octopus"
+realm = "Reefhaven"
+length = 6438.0
+road_texture = "asphalt_020l"
+chalk_spacing = 0.0
+balloon_spacing = 0.0
+hill_height = 5.0
+cloud_amount = 0.3
+sky = "tropical"
+tree_count = 0
+rock_count = 0
+boulder_count = 0
+house_count = 0
+roadside_house_count = 0
+roadside_stone_count = 0
+is_sea = true
+volcano_height = 82.0
+volcano_radius = 132.0

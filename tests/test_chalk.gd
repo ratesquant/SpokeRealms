@@ -19,7 +19,8 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(_folder)
 	_test_messages()
 	for track in preload("res://tests/chosen_tracks.gd").load_all():
-		_test_track(track)
+		if track.chalk_spacing > 0.0 or track.balloon_spacing > 0.0:  # a track without decoration is allowed
+			_test_track(track)
 	await _test_ride()
 	for file in DirAccess.get_files_at(_folder):
 		DirAccess.remove_absolute(_folder.path_join(file))

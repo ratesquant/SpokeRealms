@@ -6,7 +6,7 @@ var _failures := 0
 
 
 func _initialize() -> void:
-	_check(TrackLibrary.load_all(false).size() == 7, "7 tracks load")
+	_check(TrackLibrary.load_all(false).size() == 8, "8 tracks load")
 	var tracks: Array[TrackData] = preload("res://tests/chosen_tracks.gd").load_all()
 	for track in tracks:
 		_test_track(track)

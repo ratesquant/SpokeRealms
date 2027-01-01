@@ -40,7 +40,7 @@ func follow(camera: Vector3) -> void:
 	for in_sky: Node3D in sky:
 		if camera.y < -SeaTube.TOP:
 			in_sky.visible = false
-		elif in_sky is Balloons:
+		elif in_sky is Balloons or in_sky is Volcano:
 			in_sky.visible = true
 	if boats != null:
 		boats.follow(camera)

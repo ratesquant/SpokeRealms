@@ -20,6 +20,7 @@ const PEARL := preload("res://shaders/sea/pearl.gdshader")
 const WALL := preload("res://shaders/sea/sea_wall.gdshader")
 const BOAT := preload("res://shaders/sea/boat.gdshader")
 const WAKE := preload("res://shaders/sea/wake.gdshader")
+const VOLCANO := preload("res://shaders/sea/volcano.gdshader")
 
 const CAUSTICS := preload("res://textures/sea/caustics.png")
 

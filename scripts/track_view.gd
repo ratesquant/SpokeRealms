@@ -92,6 +92,11 @@ func build(track: TrackData, fog_color := Daylight.DAY_FOG, everywhere := false)
 		sea.boats = Boats.new()
 		sea.add_child(sea.boats)
 		sea.boats.build(track)
+		if track.volcano_height > 0.0:
+			var volcano := Volcano.new()
+			add_child(volcano)
+			volcano.build(track, terrain.height(Vector2.RIGHT * track.volcano_radius))
+			sea.sky.append(volcano)
 	done("sky")
 
 

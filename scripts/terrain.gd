@@ -28,6 +28,7 @@ const BLOCKS_FROM := 40.0    # m, where road is mixed in blocks
 ## Size in m of the blocks of road that are mixed as one, and the distance up to which.
 const BLOCKS: Dictionary[float, float] = {32.0: 170.0, 128.0: 700.0, 512.0: 3000.0, 2048.0: INF}
 
+var _track: TrackData
 var _road: RoadLine
 var _hills: Hills
 var _level := 0.0
@@ -46,6 +47,7 @@ var _bridge := -1.0          # sample, -1 without a bridge
 
 func build(track: TrackData, road: RoadLine, bridge: float, material: Material,
 		in_blocks: bool, water: Material = null) -> void:
+	_track = track
 	_road = road
 	_water = water
 	_hills = Hills.new(track)
@@ -113,6 +115,7 @@ func _finish(at: Vector2, away: float, ground: float) -> float:
 	if away > LEVEL_BESIDE:
 		ground = lerpf(ground, _level, smoothstep(LEVEL_BESIDE, _blend_end, away))
 		ground += _hills.height(at, away)
+		ground = _track.land(at, away, ground)
 	if _bridge >= 0.0:
 		ground = _raise_to_bridge(at, away, ground)
 	return ground - DROP
