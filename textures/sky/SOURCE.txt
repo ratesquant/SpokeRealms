@@ -2,4 +2,8 @@ cloud_noise.png is made by tools/make_cloud_noise.gd in this project.
 
 tropical.jpg is made by tools/make_photo_sky.gd from "Kloofendal 48d Partly Cloudy (Pure Sky)" by Poly Haven
 (https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), downloaded on 31 December 2026 as HDR, 4096x2048.
+Also made by tools/make_photo_sky.gd, from skies by Poly Haven downloaded on 1 January 2027 as HDR, 4096x2048:
+summer.jpg: "Sunflowers (Pure Sky)" (https://polyhaven.com/a/sunflowers_puresky)
+autumn.jpg: "Kloofendal 38d Partly Cloudy (Pure Sky)" (https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky)
+evening.jpg: "Table Mountain 2 (Pure Sky)" (https://polyhaven.com/a/table_mountain_2_puresky)
 License: CC0 1.0 (free for any use, no credit needed)

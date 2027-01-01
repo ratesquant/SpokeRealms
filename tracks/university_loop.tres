@@ -447,6 +447,7 @@ rainbow_radius = 410.0
 hill_height = 16.0
 bridge_at = 0.3992583436341162
 cloud_amount = 0.45
+sky = "autumn"
 roadside_tree = "island"
 roadside_tree_spacing = 17.0
 realistic_pines = true

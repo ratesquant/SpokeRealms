@@ -6,7 +6,7 @@ extends SceneTree
 ## in the picture can be joined, which makes far fewer triangles possible.
 ## Only needed after changing this script:
 ## godot --headless --path <project> --script res://tools/convert_sea_models.gd -- <folder> [names]
-## <folder> holds the downloaded .glb files in three folders, underwater, tropical and aquarium.
+## <folder> holds the downloaded .glb files in the folders underwater, tropical, aquarium and octopuses.
 
 const MESHES := "res://models/sea/%s.res"
 const PICTURES := "res://textures/sea/%s_%s.jpg"
@@ -57,6 +57,9 @@ const MODELS: Dictionary[String, Dictionary] = {
 	"anchor": {"file": "ship-anchor", "size": 3.4, "most": 10000, "picture": 512},
 	"conch": {"file": "queen-conch-shell", "size": 2.2, "most": 4000, "picture": 1024, "roll": 74.0},
 	"giant_clam": {"file": "giant-clam", "size": 1.5, "most": 3500, "picture": 1024},
+	"octopus": {"file": "common-octopus", "size": 2.0, "most": 6000, "picture": 1024},
+	"giant_octopus": {"file": "giant-pacific-octopus", "size": 2.6, "most": 6000, "picture": 1024},
+	"blue_octopus": {"file": "blue-ringed-octopus", "size": 1.7, "most": 6000, "picture": 1024},
 }
 
 
@@ -71,7 +74,7 @@ func _initialize() -> void:
 		var model := MODELS[name]
 		var state := GLTFState.new()
 		var path := ""
-		for folder: String in ["underwater", "tropical", "aquarium"]:
+		for folder: String in ["underwater", "tropical", "aquarium", "octopuses"]:
 			if FileAccess.file_exists("%s/%s/%s.glb" % [arguments[0], folder, model["file"]]):
 				path = "%s/%s/%s.glb" % [arguments[0], folder, model["file"]]
 		if GLTFDocument.new().append_from_file(path, state) != OK:

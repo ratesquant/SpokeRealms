@@ -401,3 +401,91 @@ func _cloud() -> void:
 	var colors: Array[String] = [P, Y, G, V, O]
 	for i in 5:
 		_shape("M%.1f %.1f l-3 10" % [26.0 + 12.5 * i, 68.0 + 9.0 * (i % 2)], colors[i], "", 4.0)
+
+
+func _starfish() -> void:
+	# Five round arms: a smooth line through the tips and the corners between them.
+	var d := ""
+	for i in 5:
+		var tip := Vector2(50, 51) + Vector2.from_angle(TAU * i / 5.0 - PI / 2.0) * 45.0
+		var side := Vector2.from_angle(TAU * i / 5.0) * 8.5
+		var from := Vector2(50, 51) + Vector2.from_angle(TAU * (i - 0.5) / 5.0 - PI / 2.0) * 19.0
+		var to := Vector2(50, 51) + Vector2.from_angle(TAU * (i + 0.5) / 5.0 - PI / 2.0) * 19.0
+		if i == 0:
+			d = "M%.2f %.2f" % [from.x, from.y]
+		d += " Q%.2f %.2f %.2f %.2f Q%.2f %.2f %.2f %.2f Q%.2f %.2f %.2f %.2f" % [
+				tip.x - side.x - (tip.x - 50) * 0.32, tip.y - side.y - (tip.y - 51) * 0.32, tip.x - side.x * 0.75, tip.y - side.y * 0.75,
+				tip.x + (tip.x - 50) * 0.12, tip.y + (tip.y - 51) * 0.12, tip.x + side.x * 0.75, tip.y + side.y * 0.75,
+				tip.x + side.x - (tip.x - 50) * 0.32, tip.y + side.y - (tip.y - 51) * 0.32, to.x, to.y]
+	_shape(d + " Z", W, O)
+	for i in 5:
+		var out := Vector2.from_angle(TAU * i / 5.0 - PI / 2.0)
+		for far: float in [25.0, 34.0]:
+			_dot(50 + out.x * far, 51 + out.y * far, 2.2 if far < 30.0 else 1.7, Y)
+	_face(50, 50, 15)
+
+
+func _octopus() -> void:
+	# Four arms to each side that roll up at their ends, and a large head.
+	for side: float in [-1.0, 1.0]:
+		for arm: Array in [[13.0, 52.0, 40.0, 50.0, 43.0, 36.0, 34.0, 34.0], [13.0, 58.0, 36.0, 68.0, 46.0, 66.0, 44.0, 56.0],
+				[10.0, 62.0, 24.0, 84.0, 37.0, 88.0, 38.0, 77.0], [4.0, 64.0, 8.0, 88.0, 14.0, 98.0, 22.0, 91.0]]:
+			_shape("M%.1f %.1f C%.1f %.1f %.1f %.1f %.1f %.1f" % [50 + side * arm[0], arm[1], 50 + side * arm[2], arm[3],
+					50 + side * arm[4], arm[5], 50 + side * arm[6], arm[7]], V, "", 7.5)
+			_dot(50 + side * (0.35 * arm[0] + 0.6 * arm[2]), 0.45 * arm[1] + 0.52 * arm[3], 1.5, W)
+	_shape("M50 5 C24 5 22 30 31 44 C35 52 33 60 36 66 L64 66 C67 60 65 52 69 44 C78 30 76 5 50 5 Z", W, V)
+	for eye: float in [41.0, 59.0]:
+		_dot(eye, 38, 6.0, W)
+		_dot(eye + 0.8, 39, 2.6, "#5d6f9c")
+	_shape("M42 50 Q50 58 58 50", W, "", 2.8)
+	_dot(33, 48, 2.6, P)
+	_dot(67, 48, 2.6, P)
+
+
+func _crab() -> void:
+	for side: float in [-1.0, 1.0]:
+		for leg: Array in [[62.0, 40.0, 60.0, 44.0, 72.0], [69.0, 36.0, 71.0, 39.0, 84.0], [74.0, 29.0, 80.0, 29.0, 93.0]]:
+			_shape("M%.1f %.1f Q%.1f %.1f %.1f %.1f" % [50 + side * 24, leg[0], 50 + side * leg[1], leg[2], 50 + side * leg[3], leg[4]], O)
+		_shape("M%.1f 54 Q%.1f 48 %.1f 35" % [50 + side * 24, 50 + side * 38, 50 + side * 36], O, "", 4.4)
+		_shape("M%.1f 35 C%.1f 34 %.1f 14 %.1f 10 L%.1f 22 L%.1f 11 C%.1f 20 %.1f 32 %.1f 35 Z" % [50 + side * 36, 50 + side * 20, 50 + side * 22,
+				50 + side * 32, 50 + side * 36, 50 + side * 42, 50 + side * 52, 50 + side * 47, 50 + side * 36], W, P)
+		_shape("M%.1f 50 L%.1f 36" % [50 + side * 8, 50 + side * 9], O)
+		_dot(50 + side * 9, 32, 5.4, W)
+		_dot(50 + side * 8.4, 32.5, 2.3, "#5d6f9c")
+	_oval(50, 64, 28, 17, W, P)
+	_shape("M40 65 Q50 75 60 65", W, "", 2.8)
+
+
+func _turtle() -> void:
+	for side: float in [-1.0, 1.0]:
+		_shape("M%.1f 38 C%.1f 20 %.1f 24 %.1f 44 C%.1f 44 %.1f 46 %.1f 50 Z" % [50 + side * 18, 50 + side * 34, 50 + side * 48, 50 + side * 46,
+				50 + side * 38, 50 + side * 30, 50 + side * 24], W, G)
+		_shape("M%.1f 73 C%.1f 78 %.1f 90 %.1f 92 C%.1f 92 %.1f 84 %.1f 80 Z" % [50 + side * 18, 50 + side * 30, 50 + side * 34, 50 + side * 28,
+				50 + side * 20, 50 + side * 14, 50 + side * 11], W, G)
+	_shape("M50 30 C36 24 38 4 50 4 C62 4 64 24 50 30 Z", W, G)
+	_dot(45, 14, 2.2, "#5d6f9c")
+	_dot(55, 14, 2.2, "#5d6f9c")
+	_shape("M46 21 Q50 24 54 21", W, "", 2.2)
+	_oval(50, 57, 25, 30, W, O)
+	_shape("M50 43 L62 50 L62 64 L50 71 L38 64 L38 50 Z", Y, Y)
+	_shape("M50 43 L50 28 M62 50 L72 42 M62 64 L72 73 M50 71 L50 86 M38 64 L28 73 M38 50 L28 42", W, "", 2.8)
+
+
+func _jellyfish() -> void:
+	for x: float in [24.0, 37.0, 50.0, 63.0, 76.0]:
+		var low := 96.0 - 0.28 * absf(x - 50.0)
+		_shape("M%.1f 47 Q%.1f 60 %.1f 68 T%.1f %.1f" % [x, x - 9, x, x, low], B if int(x) % 2 == 0 else P, "", 3.4)
+	_shape("M12 48 C10 2 90 2 88 48 Q81 41 75 48 Q69 41 62 48 Q56 41 50 48 Q44 41 38 48 Q31 41 25 48 Q19 41 12 48 Z", W, B)
+	_shape("M26 26 Q32 14 44 12", W, "", 3.0)
+	_face(50, 31, 17)
+
+
+func _palm_island() -> void:
+	_shape("M4 82 Q14 75 24 82 T44 82 T64 82 T84 82 T97 82 M12 92 Q22 85 32 92 T52 92 T72 92 T90 92", B)
+	_shape("M14 76 C26 56 74 56 86 76 Z", W, Y)
+	_shape("M47 62 Q43 42 56 26", O, "", 6.5)
+	for leaf: Array in [[20, 22, 36, 8], [26, 42, 34, 22], [46, 2, 54, 6], [92, 20, 78, 6], [88, 42, 82, 22]]:
+		_shape("M56 26 Q%d %d %d %d" % [leaf[2], leaf[3], leaf[0], leaf[1]], G, "", 6.0)
+	_dot(52, 30, 3.0, O)
+	_dot(60, 30, 3.0, O)
+	_shape("M68 62 L76 62 M72 62 L72 52 M64 53 Q72 42 80 53 Z", P, P, 2.8)

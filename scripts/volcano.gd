@@ -1,7 +1,7 @@
 class_name Volcano
 extends MeshInstance3D
 ## A volcano in the middle of an island (the origin): a cone with gullies, which gets steeper towards
-## the crater. One mesh and one draw call. The ground below it is level (see OctopusTrack.land).
+## the crater, with a jungle on its slopes. One mesh and one draw call, and one for each kind of tree. The ground below it is level (see OctopusTrack.land).
 
 const RINGS := 48
 const SPOKES := 112
@@ -9,6 +9,14 @@ const CRATER := 0.17         # of the radius
 const CRATER_DEPTH := 18.0   # m
 const GULLIES := 9.0         # m, height of the ridges between them
 const BELOW := 3.0           # m, the edge goes into the ground
+## Trees on the slopes: how many, smallest and largest size. They are always far away, so these are the
+## lightest versions of the plants on the beaches.
+const TREES: Dictionary[String, Vector3] = {
+	"palm_furthest": Vector3(230, 0.9, 1.5),
+	"banana_far": Vector3(150, 1.2, 2.2),
+	"windmill_palm_far": Vector3(150, 0.9, 1.6),
+}
+const TREES_FROM := 0.40     # of the radius; rock above it
 
 var _height := 0.0
 var _radius := 0.0
@@ -34,6 +42,35 @@ func build(track: TrackData, foot: float) -> void:
 	material.set_shader_parameter("crater", CRATER * _radius)
 	material_override = material
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_plant(track)
+
+
+## More of them lower down, and in clusters.
+func _plant(track: TrackData) -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = hash(track.id + " jungle")
+	for kind in TREES:
+		var places: Array[Transform3D] = []
+		while places.size() < int(TREES[kind].x):
+			var out := lerpf(1.0, TREES_FROM, random.randf() ** 1.5)
+			var at := Vector2.from_angle(random.randf() * TAU) * out * _radius
+			if random.randf() > 0.55 + 1.6 * _noise.get_noise_2d(at.x / 31.0 + 50.0, at.y / 31.0):
+				continue
+			var lean := Basis(Vector3.RIGHT.rotated(Vector3.UP, random.randf() * TAU), random.randf_range(0.0, 0.14))
+			places.append(Transform3D(lean * Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3.ONE * random.randf_range(TREES[kind].y, TREES[kind].z)),
+					Vector3(at.x, height_at(at) - 0.3, at.y)))
+		var trees := MultiMeshInstance3D.new()
+		trees.multimesh = MultiMesh.new()
+		trees.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		trees.multimesh.use_colors = true
+		trees.multimesh.mesh = SeaLife.mesh_of(kind)
+		trees.multimesh.instance_count = places.size()
+		for i in places.size():
+			trees.multimesh.set_instance_transform(i, places[i])
+			trees.multimesh.set_instance_color(i, Color.WHITE)
+		trees.material_override = SeaLife.far_material(kind.trim_suffix("_furthest").trim_suffix("_far"))
+		trees.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(trees)
 
 
 ## Height above the sea at a place, also outside the volcano, where it goes into the ground.

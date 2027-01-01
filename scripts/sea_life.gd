@@ -22,6 +22,9 @@ const SOFT_EDGE := 0.16      # of a reef, in shares of the seabed
 const COLOR_PATCH := 11.0    # m with corals of mostly one color
 const PLANT_CLEAR := 4.1     # m from the centre line, on dry land
 const TORCH_AT := 4.25
+const WIDEST := 90.0          # m from the road, nothing of a section is further away
+const SQUARE := 4.0           # m, size of the squares in which neighbours are looked up
+const DRY := 0.4              # m above the sea, where the palms stand that bend over it
 const CRABS_AT := Vector2(4.4, 6.8)  # m from the centre line
 const PEARL_LAYER := 1 << 10  # what the light of the pearl falls on
 const CRAB_RUNS := 1.7       # m away from the road when the rider comes
@@ -47,8 +50,8 @@ const PLANTS: Dictionary[String, Dictionary] = {
 	"windmill_palm": {"size": Vector2(0.6, 1.15), "group": 2, "apart": 2.6, "is_tall": true},
 }
 const LEVELS := Vector2(DETAILS_WITHIN, CORAL_VISIBLE)  # m, where the light version begins and ends
-const PLANT_LEVELS := Vector2(30.0, 190.0)
-const TALL_LEVELS := Vector2(38.0, 420.0)
+const PLANT_LEVELS := Vector2(22.0, 190.0)
+const TALL_LEVELS := Vector2(28.0, 420.0)
 const COLORS: Array[Color] = [Color(0.95, 0.20, 0.17), Color(1.0, 0.42, 0.06), Color(0.95, 0.68, 0.10),
 		Color(0.62, 0.17, 0.72), Color(0.95, 0.25, 0.52), Color(0.20, 0.62, 0.36), Color(0.14, 0.38, 0.88)]
 const STARFISH_COLORS: Array[Color] = [Color(1.0, 0.45, 0.2), Color(0.85, 0.2, 0.25), Color(0.35, 0.45, 0.95), Color(0.95, 0.75, 0.3)]
@@ -79,15 +82,19 @@ const DECORATION_LOOK: Dictionary[String, Dictionary] = {
 	"giant_clam": {"brightness": 1.2},
 }
 
+const OCTOPUS_BRIGHT: Dictionary[String, float] = {"octopus": 3.2, "giant_octopus": 4.6, "blue_octopus": 1.5}
+
 static var _meshes: Dictionary[String, Mesh] = {}
 
 ## Where everything stands, by kind, for the tests.
 var placed: Dictionary[String, Array] = {}
 var schools: Array[MultiMeshInstance3D] = []
 
+var _squares: Dictionary[String, Dictionary] = {}  # the places in `placed`, by kind and square of the ground
 var _view: TrackView
 var _part: TrackSection
 var _random := RandomNumberGenerator.new()
+var _volcano := 0.0                  # m from the origin, nothing is placed on it
 var _patches := FastNoiseLite.new()
 var _tones := FastNoiseLite.new()
 var _ranks := PackedFloat32Array()  # values of the noise from low to high
@@ -100,6 +107,8 @@ func build(track: TrackData, view: TrackView, part: TrackSection) -> void:
 	_view = view
 	_part = part
 	_random.seed = hash(track.id + " sea" + part.key)
+	if track.volcano_height > 0.0:
+		_volcano = 1.06 * track.volcano_radius
 	_patches.seed = hash(track.id + " reef") & 0xffff
 	_patches.noise_type = FastNoiseLite.TYPE_PERLIN
 	_patches.frequency = 1.0 / PATCH
@@ -111,8 +120,14 @@ func build(track: TrackData, view: TrackView, part: TrackSection) -> void:
 	for i in 900:
 		_ranks.append(_patches.get_noise_2d(i * 7.31, (i * 389) % 900 * 6.17))
 	_ranks.sort()
+	var area := Rect2(view.road.plan_at(part.from_sample, 0.0), Vector2.ZERO)
+	for i in range(part.from_sample, part.to_sample + 1):
+		area = area.expand(view.road.plan_at(i, 0.0))
+	area = area.grow(WIDEST)
 	for place in track.sea_places:
 		var middle := view.road.plan_at(place.at * view.samples, place.offset)
+		if not area.has_point(middle):
+			continue
 		_spaces.append(Vector3(middle.x, SeaProps.KINDS[place.kind]["space"] * place.size, middle.y))
 		if place.kind in SeaProps.DECORATIONS:
 			_cleared.append(_spaces[-1])
@@ -169,6 +184,7 @@ func _fill(zone: SeaZone, from: float, to: float) -> void:
 			var lean := Basis(Vector3.RIGHT.rotated(Vector3.UP, _random.randf() * TAU), _random.randf_range(0.02, 0.16))
 			var size := _random.randf_range(0.75, 1.25)
 			_keep("palm", Transform3D(lean * Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * size), at - Vector3(0, 0.15, 0)), Color.WHITE)
+	_place_leaning_palms(from, to, roundi(zone.leaning_palms * hundreds))
 	_place_plants(zone, from, to, roundi(zone.plants * hundreds))
 	if zone.torch_every > 0.0:
 		_place_torches(zone, from, to)
@@ -202,7 +218,7 @@ func _find(from: float, to: float, nearest: float, furthest: float, closer: floa
 				good = (1.0 - good) * _inside(at + Vector3(370, 0, 0), 0.6)
 			if _random.randf() >= good:
 				continue
-		if _view.road_distance(at) >= nearest - 0.05 and _part.owns(_view, at):
+		if _view.road_distance(at) >= nearest - 0.05 and _part.owns(_view, at) and Vector2(at.x, at.z).length() >= _volcano:
 			return at
 	return Vector3.INF
 
@@ -242,7 +258,7 @@ func _keep_coral(zone: SeaZone, kind: String, at: Vector3, middle: float, base :
 	if not _is_clear(at, maxf(0.6 * size * _reach(kind), base)):
 		return
 	_keep(kind, place, color)
-	_list("coral").append(place)
+	_remember("coral", place)
 
 
 ## From the seabed up towards the light.
@@ -257,6 +273,54 @@ func _place_kelp(zone: SeaZone, from: float, to: float) -> void:
 		var turn := Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3(size, size, size))
 		if _is_clear(at, 0.5):
 			_keep("kelp", Transform3D(turn, at), GRASS_COLORS[1])
+
+
+## They stand where the sand meets the sea and lean to where the ground falls most, never over the road.
+func _place_leaning_palms(from: float, to: float, wanted: int) -> void:
+	var count := 0
+	for attempt in 8 * wanted:
+		if count >= wanted:
+			return
+		var side := -1.0 if _random.randf() < 0.5 else 1.0
+		var at := _edge_of_water(from, to, side * _random.randf_range(9.0, 44.0), _random.randf() < 0.5)
+		if not at.is_finite() or not _part.owns(_view, at) or _view.road_distance(at) < 7.5:
+			continue
+		var lowest := at.y
+		var to_sea := 0.0
+		for i in 16:
+			var ground := _view.on_ground(at + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 16.0) * 8.0).y
+			if ground < lowest:
+				lowest = ground
+				to_sea = TAU * i / 16.0
+		var size := _random.randf_range(0.85, 1.25)
+		var place := Transform3D(Basis(Vector3.UP, to_sea + _random.randf_range(-0.4, 0.4)).scaled(Vector3.ONE * size), at - Vector3(0, 0.12, 0))
+		if lowest > 0.1 or _view.road_distance(place * Vector3(4.5, 0, 0)) < 8.0 or not _is_free("leaning_palm", at, 4.5) \
+				or not _is_free("palm", at, 3.0) or not _has_space(at, 1.5) or not _has_space(place * Vector3(3.5, 0, 0), 2.0):
+			continue
+		_keep("leaning_palm", place, Color.WHITE)
+		count += 1
+
+
+## The first dry place beside a stretch of road, coming from one of its ends. INF if it has none.
+func _edge_of_water(from: float, to: float, offset: float, backward: bool) -> Vector3:
+	var was_wet := false
+	var step := -2.0 if backward else 2.0
+	for i in range(0, ceili((to - from) / 2.0), 4):  # large steps, then small ones back to the water
+		var s := (to if backward else from) + i * step
+		var at := _beside(s, offset)
+		if at.y > DRY and was_wet:
+			for k in 3:
+				var nearer := _beside(s - (k + 1) * step, offset)
+				if nearer.y <= DRY:
+					break
+				at = nearer
+			return at
+		was_wet = at.y <= DRY
+	return Vector3.INF
+
+
+func _beside(s: float, offset: float) -> Vector3:
+	return _view.ground_at(minf(s / _view.sample_length(), _view.samples - 1.0), offset)
 
 
 ## Groups of one kind on dry land.
@@ -284,7 +348,7 @@ func _place_plants(zone: SeaZone, from: float, to: float, wanted: int) -> void:
 				continue
 			var place := Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * size), at - Vector3(0, 0.03, 0))
 			_keep(kind, place, Color.WHITE)
-			_list("plant").append(place)
+			_remember("plant", place)
 			count += 1
 
 
@@ -329,6 +393,27 @@ func _add_place(place: SeaPlace, sample: float) -> void:
 		_keep("poles", where, Color.WHITE)
 	if place.kind == "pearl_shell":
 		_add_pearl(where)
+	if place.kind in SeaProps.OCTOPUSES:
+		_add_den(place.kind, where)
+
+
+## Two rocks beside and behind an octopus, and a slab across them, so it looks out from below.
+func _add_den(kind: String, where: Transform3D) -> void:
+	var size := where.basis.get_scale().x
+	var upright := where.orthonormalized()
+	var arm := size * _reach(kind)
+	var top := size * (mesh_of(kind).get_aabb().end.y - float(SeaProps.KINDS[kind]["sunk"]))
+	var ground := size * float(SeaProps.KINDS[kind]["sunk"])  # above the origin, which is in the sand
+	for rock in SeaProps.DEN:
+		var large := maxf(1.15 * top / float(rock["height"]), 0.55 * arm)
+		var turn := Basis(Vector3.UP, deg_to_rad(rock["turn"])).scaled(Vector3.ONE * large)
+		var place := upright * Transform3D(turn, Vector3(rock["aside"] * arm, ground - 0.2 * top, -rock["back"] * arm))
+		_keep("boulder_%d" % rock["shape"], place, Color.WHITE)
+		_list("den").append(place)
+	var slab := Basis(Vector3.RIGHT, deg_to_rad(9.0)) * Basis(Vector3.UP, PI / 2.0 + 0.15).scaled(Vector3(1.5, 0.8, 1.3) * arm)
+	var on_top := upright * Transform3D(slab, Vector3(0, ground + 0.90 * top, -1.35 * arm))
+	_keep("boulder_%d" % SeaProps.SLAB, on_top, Color.WHITE)
+	_list("den").append(on_top)
 
 
 ## It lights the inside of its shell, and nothing else, which saves up to 0.7 ms.
@@ -381,7 +466,7 @@ func _place_shells(from: float, to: float, wanted: int) -> void:
 ## Dry sand with nothing on it.
 func _is_beach(at: Vector3) -> bool:
 	return at.y > 0.35 and _view.road_distance(at) > PLANT_CLEAR and _has_space(at, 0.3) \
-			and _is_free("plant", at, 0.8) and _is_free("palm", at, 0.8) and _is_free("rock", at, 1.0) and _is_free("torch", at, 0.6)
+			and _is_free("plant", at, 0.8) and _is_free("palm", at, 0.8) and _is_free("leaning_palm", at, 1.5) and _is_free("rock", at, 1.0) and _is_free("torch", at, 0.6)
 
 
 ## False where a decoration stands on the seabed.
@@ -423,7 +508,7 @@ func _keep_rock(at: Vector3, size: float) -> AABB:
 	if not _is_clear(at, 0.8 * BoulderMesh.REACH * size):
 		return place * BoulderMesh.create(shape).get_aabb()
 	_keep("boulder_%d" % shape, place, Color.WHITE)
-	_list("rock").append(upright)
+	_remember("rock", upright)
 	return place * BoulderMesh.create(shape).get_aabb()
 
 
@@ -445,7 +530,28 @@ func _up(at: Vector3) -> Vector3:
 
 
 func _is_free(kind: String, at: Vector3, space: float) -> bool:
-	return not _list(kind).any(func(other: Transform3D) -> bool: return other.origin.distance_to(at) < space)
+	_list(kind)
+	if kind not in _squares:
+		return true
+	var squares := _squares[kind]
+	var from := Vector2i(floori((at.x - space) / SQUARE), floori((at.z - space) / SQUARE))
+	var to := Vector2i(floori((at.x + space) / SQUARE), floori((at.z + space) / SQUARE))
+	for x in range(from.x, to.x + 1):
+		for z in range(from.y, to.y + 1):
+			for other: Vector3 in squares.get(Vector2i(x, z), []):
+				if other.distance_to(at) < space:
+					return false
+	return true
+
+
+func _remember(kind: String, place: Transform3D) -> void:
+	_list(kind).append(place)
+	if kind not in _squares:
+		_squares[kind] = {}
+	var square := Vector2i(floori(place.origin.x / SQUARE), floori(place.origin.z / SQUARE))
+	if square not in _squares[kind]:
+		_squares[kind][square] = []
+	_squares[kind][square].append(place.origin)
 
 
 func _list(kind: String) -> Array:
@@ -466,7 +572,7 @@ func _keep(kind: String, place: Transform3D, color: Color) -> void:
 	_groups[key][0].append(place)
 	_groups[key][1].append(color)
 	if kind not in ["bubble"] and not kind.begins_with("boulder"):
-		_list(kind).append(place)
+		_remember(kind, place)
 
 
 func _show() -> void:
@@ -475,8 +581,8 @@ func _show() -> void:
 		var kind := key.get_slice(" ", 0)
 		var places: Array[Transform3D] = _groups[key][0]
 		var colors: Array[Color] = _groups[key][1]
-		if kind == "palm":
-			_show_palms(places)
+		if kind in ["palm", "leaning_palm"]:
+			_show_palms(kind, places)
 			continue
 		var group := MultiMeshInstance3D.new()
 		group.multimesh = _many(mesh_of(kind), places, colors, kind in ["bubble", "crab"])
@@ -529,16 +635,16 @@ func _many(mesh: Mesh, places: Array[Transform3D], colors: Array[Color], is_cust
 
 
 ## One by one, because they are large and seen from far away.
-func _show_palms(places: Array[Transform3D]) -> void:
+func _show_palms(kind: String, places: Array[Transform3D]) -> void:
 	for place in places:
-		for level: Array in [["palm", 0.0, PALM_DETAILS.x], ["palm_far", PALM_DETAILS.x, PALM_DETAILS.y], ["palm_furthest", PALM_DETAILS.y, 0.0]]:
+		for level: Array in [["", 0.0, PALM_DETAILS.x], ["_far", PALM_DETAILS.x, PALM_DETAILS.y], ["_furthest", PALM_DETAILS.y, 0.0]]:
 			var palm := MeshInstance3D.new()
-			palm.mesh = mesh_of(level[0])
+			palm.mesh = mesh_of(kind + level[0])
 			palm.transform = place
-			palm.material_override = material_of("palm") if level[0] == "palm" else far_material("palm")
+			palm.material_override = material_of("palm") if level[0] == "" else far_material("palm")
 			palm.visibility_range_begin = level[1]
 			palm.visibility_range_end = level[2]
-			if level[0] == "palm_furthest":
+			if level[0] == "_furthest":
 				palm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(palm)
 
@@ -632,6 +738,9 @@ static func material_of(kind: String) -> ShaderMaterial:
 		return SeaLook.model(kind, SeaLook.OBJECT, _plant_look(kind))
 	if kind in ["umbrella", "poles"]:
 		return SeaLook.shared("built", SeaLook.OBJECT, {"is_far": true})
+	if kind in SeaProps.OCTOPUSES:
+		var box := mesh_of(kind).get_aabb()
+		return SeaLook.model(kind, SeaLook.OCTOPUS, {"reach": _reach(kind), "body_from": 0.45 * box.end.y, "brightness": OCTOPUS_BRIGHT[kind]})
 	if kind in SeaProps.KINDS:
 		return SeaLook.model(kind, SeaLook.OBJECT, DECORATION_LOOK.get(kind, {}))
 	match kind:

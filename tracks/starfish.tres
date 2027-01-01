@@ -1171,7 +1171,6 @@ id = "starfish"
 display_name = "Starfish"
 realm = "Reefhaven"
 length = 5000.0
-music = "midnight_cruiser"
 road_texture = "asphalt_020l"
 rainbow_at = 0.684
 rainbow_distance = 700.0

@@ -1,14 +1,20 @@
 extends SceneTree
-## Headless test of the undersea track: exact length, tube wherever the road is under water, nothing
+## Headless test of the undersea tracks: exact length (Starfish), tube wherever the road is under water, nothing
 ## inside the tube, everything in the right depth, corals in clusters, plants, huts, torches and crabs on
 ## the beaches, decorations on bare sand, boats in deep water and above the tube, and the sounds above and
 ## below the water.
-## godot --headless --path <project> --script res://tests/test_sea.gd
+## godot --headless --path <project> --script res://tests/test_sea.gd [-- octopus]
 
 const SPEED := 12.0          # m/s
 const DT := 1.0 / 60.0
+## What differs between the tracks. "reefs": the sections where the corals are counted.
+const EXPECTED: Dictionary[String, Dictionary] = {
+	"starfish": {"reefs": [1, 8], "leaning_palms": 0, "over_tube": 2, "regattas": 1, "ends": 6, "kinds": 5},
+	"octopus": {"reefs": [2, 5, 7, 9], "leaning_palms": 40, "over_tube": 1, "regattas": 0, "ends": 16, "kinds": 7},
+}
 
 var _failures := 0
+var _expected: Dictionary
 
 
 func _initialize() -> void:
@@ -16,20 +22,25 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	var track: TrackData = load("res://tracks/starfish.tres")
-	_test_shape(track)
+	var name: String = "starfish" if OS.get_cmdline_user_args().is_empty() else OS.get_cmdline_user_args()[0]
+	var track: TrackData = load("res://tracks/%s.tres" % name)
+	_expected = EXPECTED[name]
+	if name == "starfish":
+		_test_shape(track)
 	var view := TrackView.new()
 	root.add_child(view)
 	view.build(track, Daylight.DAY_FOG, true)
 	var again := TrackView.new()
 	again.build(track, Daylight.DAY_FOG, true)
-	_test_tube(view)
+	if name == "starfish":
+		_test_tube(view)
 	for i in view.sections().size():
 		var section := view.sections()[i]
 		_test_life(track, view, section, again.sections()[i])
 	again.free()
 	_test_clusters(view)
 	_test_beaches(track, view)
+	_test_leaning_palms(view)
 	_test_crabs(view)
 	_test_decorations(track, view)
 	_test_animals(track, view)
@@ -85,7 +96,7 @@ func _test_life(track: TrackData, view: TrackView, section: TrackSection, other:
 	var on_land := 0
 	var amount := 0
 	for kind: String in placed:
-		if kind in ["coral", "rock", "palm", "shaft", "plant", "flame", "poles", "crab", "shell", "pearl"] or kind in SeaLife.PLANTS or kind in SeaProps.KINDS:
+		if kind in ["coral", "rock", "den", "palm", "leaning_palm", "shaft", "plant", "flame", "poles", "crab", "shell", "pearl"] or kind in SeaLife.PLANTS or kind in SeaProps.KINDS:
 			continue
 		for place: Transform3D in placed[kind]:
 			amount += 1
@@ -108,10 +119,11 @@ func _test_life(track: TrackData, view: TrackView, section: TrackSection, other:
 
 
 ## Counted in squares of 8 m within 20 m of the tube. Spread evenly, the numbers would vary about as
-## much as their average; in clusters far more.
+## much as their average; in clusters far more. What they vary on top of that, as a share of the average
+## (squared), is the same for many and for few corals: 0 if they are spread evenly.
 func _test_clusters(view: TrackView) -> void:
 	print("Clusters")
-	for number: int in [1, 8]:
+	for number: int in _expected["reefs"]:
 		var counts: Dictionary[Vector2i, int] = {}
 		var section := view.sections()[number]
 		for i in range(section.from_sample, section.to_sample):
@@ -131,7 +143,8 @@ func _test_clusters(view: TrackView) -> void:
 		for square in counts:
 			spread += (counts[square] - average) ** 2 / counts.size()
 			empty += int(counts[square] == 0)
-		_check(spread > 2.5 * average, "section %d: corals in clusters, spread %.1f times that of even ones" % [number, spread / average])
+		var clustered := (spread - average) / average ** 2
+		_check(clustered > 0.5, "section %d: corals in clusters (%.2f), %.1f per square" % [number, clustered, average])
 		_check(empty > 0.15 * counts.size() and empty < 0.75 * counts.size(), "bare sand on %d%% of the seabed" % (100.0 * empty / counts.size()))
 
 
@@ -182,6 +195,21 @@ func _test_beaches(track: TrackData, view: TrackView) -> void:
 	_check(torches > 60 and is_lit and torch_range.x > 4.0 and torch_range.y < 4.6, "%d burning torches beside the asphalt" % torches)
 
 
+## At the edge of the water, the crown further down the beach than the foot and never above the road.
+func _test_leaning_palms(view: TrackView) -> void:
+	var count := 0
+	var wrong := 0
+	var nearest := INF
+	for section in view.sections():
+		for palm: Transform3D in section.sea_life.placed.get("leaning_palm", []):
+			count += 1
+			var crown := palm * Vector3(4.6, 5.4, 0)
+			wrong += int(palm.origin.y < 0.0 or palm.origin.y > 1.5 or view.on_ground(crown).y > view.on_ground(palm.origin).y)
+			nearest = minf(nearest, view.road_distance(crown) - 2.6 * palm.basis.get_scale().x)
+	_check(count >= _expected["leaning_palms"] and wrong == 0, "%d palms bend over the water" % count)
+	_check(count == 0 or nearest > SeaTube.HALF_WIDTH, "their leaves stay %.1f m from the centre line" % nearest)
+
+
 ## Where they sit and where they run to when the rider comes.
 func _test_crabs(view: TrackView) -> void:
 	print("Crabs")
@@ -230,9 +258,33 @@ func _test_decorations(track: TrackData, view: TrackView) -> void:
 						crowded += int(other != "rock" and grown.origin.distance_to(place.origin) < 0.9 * space)
 		_check(placed.get("pearl", []).size() == placed.get("pearl_shell", []).size(), "section %d: a pearl in every shell" % section.number)
 	var expected := track.sea_places.filter(func(place: SeaPlace) -> bool: return place.kind in SeaProps.DECORATIONS).size()
-	_check(found.size() == expected and SeaProps.DECORATIONS.all(func(kind: String) -> bool: return kind in found), "all %d are there" % expected)
+	_check(found.size() == expected and SeaProps.DECORATIONS.filter(func(kind: String) -> bool: return kind in found).size() == _expected["kinds"], "all %d are there" % expected)
 	_check(nearest > SeaTube.HALF_WIDTH + 0.8 and highest < 0.0, "%.1f m from the centre line, below the surface" % nearest)
 	_check(crowded == 0, "nothing grows through them")
+	for section in view.sections():
+		var rocks: Array = section.sea_life.placed.get("den", [])
+		for kind in SeaProps.OCTOPUSES:
+			for octopus: Transform3D in section.sea_life.placed.get(kind, []):
+				_test_den(view, kind, octopus, rocks)
+
+
+## The rocks of an octopus: outside the tube, under water, and behind it.
+func _test_den(view: TrackView, kind: String, octopus: Transform3D, rocks: Array) -> void:
+	var count := 0
+	var nearest := INF
+	var highest := -INF
+	var shapes: Array[int] = [SeaProps.DEN[0]["shape"], SeaProps.DEN[1]["shape"], SeaProps.SLAB]
+	for i in rocks.size():
+		var rock: Transform3D = rocks[i]
+		if rock.origin.distance_to(octopus.origin) > 8.0 or (octopus.affine_inverse() * rock.origin).z > -0.5:
+			continue
+		count += 1
+		var box := BoulderMesh.create(shapes[i % 3]).get_aabb()
+		for k in 8:
+			nearest = minf(nearest, view.road_distance(rock * box.get_endpoint(k)))
+			highest = maxf(highest, (rock * box.get_endpoint(k)).y)
+	_check(count == 3 and nearest > SeaTube.HALF_WIDTH + 0.5 and highest < -0.2,
+			"%s with %d rocks behind it, %.1f m from the centre line, %.1f m deep" % [kind, count, nearest, -highest])
 
 
 ## Along the whole way around, each animal stays outside the tube, below the surface and above the ground.
@@ -287,8 +339,8 @@ func _test_boats(track: TrackData, view: TrackView) -> void:
 			var ahead := fposmod(Boats.start_of(fleet, (i + 1) % fleet.count) - Boats.start_of(fleet, i), 1.0)
 			closest = minf(closest, ahead * Boats.length_of(fleet))
 		_check(closest > 20.0 * fleet.size, "they keep %.0f m apart" % closest)
-	_check(over_tube == 2, "two fleets cross the tube")
-	_check(track.sea_fleets.filter(func(fleet: SeaFleet) -> bool: return fleet.buoys).size() == 1, "one regatta around buoys")
+	_check(over_tube == _expected["over_tube"], "%d fleets cross the tube" % over_tube)
+	_check(track.sea_fleets.filter(func(fleet: SeaFleet) -> bool: return fleet.buoys).size() == _expected["regattas"], "%d regattas around buoys" % _expected["regattas"])
 	var fleet := track.sea_fleets[0]
 	_check(Boats.way(fleet, 0.0).distance_to(Boats.way(fleet, 0.99999)) < 0.1 and Boats.way(fleet, 0.49999).distance_to(Boats.way(fleet, 0.50001)) < 0.1,
 			"the course closes")
@@ -318,7 +370,7 @@ func _test_sounds(track: TrackData, view: TrackView) -> void:
 			var is_under := rider.origin.y + NatureSound.EARS < 0.0
 			is_right = is_right and (nature._deep.volume_db > -20.0) == is_under and (nature._waves.volume_db > -20.0) != is_under
 	_check(is_right, "waves above the water, a hum below it")
-	_check(heard.count("ring") == 12 and heard.size() == 12, "a whoosh on both sides at the 6 ends of the tube, nothing else (%d)" % heard.size())
+	_check(heard.count("ring") == 2 * _expected["ends"] and heard.size() == heard.count("ring"), "a whoosh on both sides at every end of the tube, nothing else (%d)" % heard.size())
 	await process_frame
 
 

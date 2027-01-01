@@ -29,11 +29,11 @@ const PER_MILE: Dictionary[String, float] = {
 	"sheep_count": 9.0, "cow_count": 8.0, "bird_groups": 6.0, "bird_flocks": 0.8, "fog_banks": 0.4,
 }
 const MOODS: Dictionary[String, Dictionary] = {
-	"summer": {"roadside_tree": "broad", "road_texture": "asphalt_031", "cloud_amount": 0.35,
+	"summer": {"roadside_tree": "broad", "road_texture": "asphalt_031", "cloud_amount": 0.35, "sky": "summer",
 			"falling_leaves": 0.12},
-	"autumn": {"roadside_tree": "island", "road_texture": "asphalt_020l", "cloud_amount": 0.45,
+	"autumn": {"roadside_tree": "island", "road_texture": "asphalt_020l", "cloud_amount": 0.45, "sky": "autumn",
 			"falling_leaves": 0.8, "autumn": 0.85, "music": "midnight_cruiser"},
-	"evening": {"roadside_tree": "broad", "road_texture": "asphalt_020l", "cloud_amount": 0.5,
+	"evening": {"roadside_tree": "broad", "road_texture": "asphalt_020l", "cloud_amount": 0.5, "sky": "evening",
 			"evening": true},
 }
 

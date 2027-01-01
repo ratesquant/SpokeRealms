@@ -181,6 +181,7 @@ rainbow_distance = 380.0
 rainbow_radius = 165.0
 hill_height = 16.0
 cloud_amount = 0.35
+sky = "summer"
 roadside_tree = "broad"
 roadside_tree_spacing = 17.0
 realistic_pines = true

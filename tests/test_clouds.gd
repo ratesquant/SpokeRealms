@@ -62,3 +62,23 @@ func _test_tracks() -> void:
 	for track in TrackLibrary.load_all():
 		_check(track.cloud_amount >= 0.0 and track.cloud_amount <= 1.0,
 				"%s: cloud amount %.2f" % [track.display_name, track.cloud_amount])
+		_check(track.sky == "clouds" or (track.sky in Clouds.PHOTOS and (track.sky == "evening") == track.evening), "%s: sky %s" % [track.display_name, track.sky])
+	for sky in Clouds.PHOTOS:
+		_test_photo(sky)
+
+
+## The brightest part of a photographed sky is where the light comes from.
+func _test_photo(sky: String) -> void:
+	var image: Image = (load(Clouds.PHOTOS[sky][0]) as Texture2D).get_image()
+	image.decompress()
+	image.resize(256, 64, Image.INTERPOLATE_LANCZOS)
+	var sun := Vector2.ZERO  # middle of the brightest pixels, in columns from the wanted place
+	var total := 0.0
+	var toward := Basis.from_euler((Daylight.EVENING_SUN if sky == "evening" else Daylight.DAY_SUN) * PI / 180.0).z
+	var wanted := fposmod(atan2(toward.x, -toward.z) / TAU + 0.5, 1.0) * 256.0
+	for y in 64:
+		for x in 256:
+			var weight := maxf(image.get_pixel(x, y).get_luminance() - 0.93, 0.0)
+			sun += weight * Vector2(wrapf(x + 0.5 - wanted, -128.0, 128.0), y)
+			total += weight
+	_check(total > 0.0 and absf(sun.x / total) * 360.0 / 256.0 < 15.0, "%s: sun %.0f degrees beside the light" % [sky, sun.x / maxf(total, 1e-6) * 360.0 / 256.0])

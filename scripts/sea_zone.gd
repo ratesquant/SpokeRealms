@@ -17,6 +17,7 @@ extends Resource
 @export var kelp := 0.0
 @export var starfish := 0.0
 @export var palms := 0.0     # on dry land
+@export var leaning_palms := 0.0  # at the edge of the water, bending over it
 @export var plants := 0.0
 @export var plant_kinds := PackedStringArray()  # see SeaLife.PLANTS
 @export var torch_every := 0.0  # m between burning torches along both sides, 0 = none

@@ -340,6 +340,7 @@ pine_share = 0.15
 rock_count = 25
 road_texture = "asphalt_pit_lane"
 cloud_amount = 0.25
+sky = "summer"
 rainbow_at = 0.11
 rainbow_distance = 520.0
 rainbow_radius = 240.0

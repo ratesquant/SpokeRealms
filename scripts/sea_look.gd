@@ -16,6 +16,7 @@ const SHAFTS := preload("res://shaders/sea/shafts.gdshader")
 const BUBBLES := preload("res://shaders/sea/bubbles.gdshader")
 const FLAME := preload("res://shaders/sea/flame.gdshader")
 const CRAB := preload("res://shaders/sea/crab.gdshader")
+const OCTOPUS := preload("res://shaders/sea/octopus.gdshader")
 const PEARL := preload("res://shaders/sea/pearl.gdshader")
 const WALL := preload("res://shaders/sea/sea_wall.gdshader")
 const BOAT := preload("res://shaders/sea/boat.gdshader")
@@ -68,6 +69,6 @@ static func model(name: String, shader: Shader, settings: Dictionary = {}) -> Sh
 	var maps := {}
 	if not settings.get("is_far", false):
 		maps["color_map"] = load(FOLDER + name + "_color.jpg")
-	if shader == OBJECT and not settings.get("is_far", false):
+	if shader in [OBJECT, OCTOPUS] and not settings.get("is_far", false):
 		maps["normal_map"] = load(FOLDER + name + "_normal.jpg")
 	return shared(name, shader, maps.merged(settings))

@@ -21,9 +21,20 @@ const KINDS: Dictionary[String, Dictionary] = {
 	"anchor": {"space": 2.0, "sunk": 0.62, "tilt": -8.0},
 	"conch": {"space": 1.6, "sunk": 0.2},
 	"giant_clam": {"space": 1.1, "sunk": 0.12},
+	"octopus": {"space": 3.0, "sunk": 0.42},
+	"giant_octopus": {"space": 3.4, "sunk": 0.45},
+	"blue_octopus": {"space": 2.7, "sunk": 0.03},
 }
 ## No corals, seagrass or rocks grow where one of these stands.
-const DECORATIONS: Array[String] = ["pearl_shell", "treasure", "anchor", "conch", "giant_clam"]
+const DECORATIONS: Array[String] = ["pearl_shell", "treasure", "anchor", "conch", "giant_clam", "octopus", "giant_octopus", "blue_octopus"]
+const OCTOPUSES: Array[String] = ["octopus", "giant_octopus", "blue_octopus"]
+## The rocks of its den: shape (see BoulderMesh), height of the shape at size 1, and its place: to the
+## side and to the back as shares of the length of an arm, degrees. A slab lies across the two.
+const DEN: Array[Dictionary] = [
+	{"shape": 3, "height": 1.66, "aside": -0.98, "back": 1.20, "turn": 70.0},
+	{"shape": 9, "height": 1.20, "aside": 1.02, "back": 1.15, "turn": 105.0},
+]
+const SLAB := 1              # shape, 2 m long and 0.77 m high at size 1
 const HUTS: Array[String] = ["bungalow", "bamboo_hut", "nipa_hut", "water_bungalow"]
 const POLES := 9.0           # m below a hut on the water
 const PEARL := Vector4(0.0, 0.7, 0.03, 0.29)  # m, middle and radius, in the shell

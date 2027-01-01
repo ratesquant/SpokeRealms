@@ -6,10 +6,11 @@ extends MeshInstance3D
 
 ## In the order in which they appear, and row by row in the picture.
 const NAMES: Array[String] = [
-	"flower", "hot_air_balloon", "cupcake", "bike", "sunflower", "rainbow",
-	"cat", "ice_cream", "butterfly", "house", "sun", "snail",
-	"strawberry", "kite", "whale", "tulips", "smile", "ladybug",
-	"boat", "heart", "tree", "duck", "mushroom", "star",
+	"flower", "hot_air_balloon", "starfish", "cupcake", "bike", "sunflower",
+	"octopus", "rainbow", "cat", "ice_cream", "butterfly", "crab",
+	"house", "sun", "snail", "strawberry", "turtle", "kite",
+	"whale", "tulips", "smile", "ladybug", "boat", "heart",
+	"jellyfish", "tree", "duck", "mushroom", "star", "palm_island",
 	"umbrella", "bee", "apple", "fish", "hopscotch", "cloud",
 ]
 const COLUMNS := 6

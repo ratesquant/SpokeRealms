@@ -2,7 +2,7 @@ extends SceneTree
 ## Makes the picture of a ride for the README, with made-up sensors after 20 made-up minutes.
 ## Opens a window of 1920x1080. Real rides, settings and sensors are not touched.
 ## godot --path <project> --script res://tools/make_screenshot.gd -- <file.jpg> <track id> <share of the lap>
-## The one in the README: docs/screenshot.jpg flat_mile 0.893
+## Those in the README: docs/screenshot.jpg flat_mile 0.893 and docs/screenshot_sea.jpg starfish 0.9
 
 const FOLDER := "user://make_screenshot"
 const TICK := 1.0 / 120.0

@@ -32,7 +32,7 @@ const SAMPLES := 2000
 @export var hill_height := 14.0  # m, highest hills near the road
 @export_range(-1.0, 1.0) var bridge_at := -1.0  # share of the lap, negative = no bridge
 @export_range(0.0, 1.0) var cloud_amount := 0.4  # share of the sky covered
-@export_enum("clouds", "tropical") var sky := "clouds"  # drifting clouds, or a photograph (see Clouds.PHOTOS)
+@export_enum("clouds", "tropical", "summer", "autumn", "evening") var sky := "clouds"  # drifting clouds, or a photograph (see Clouds.PHOTOS)
 @export_enum("leafy", "island", "broad", "fir") var roadside_tree := "leafy"
 @export var roadside_tree_spacing := 0.0  # m between realistic trees by the road, 0 = none
 @export var realistic_pines := false  # firs instead of low-poly pines; needs roadside trees

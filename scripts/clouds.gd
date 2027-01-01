@@ -1,11 +1,17 @@
 class_name Clouds
 extends MeshInstance3D
 ## Drifting clouds on a dome around the camera (clouds.gdshader), or a photographed sky
-## (photo_sky.gdshader), whose sun stands where the light of a summer day comes from.
+## (photo_sky.gdshader), whose sun stands where the light comes from, by day or in the evening.
 
 const SHADER := preload("res://shaders/clouds.gdshader")
 const PHOTO_SHADER := preload("res://shaders/photo_sky.gdshader")
-const PHOTOS: Dictionary[String, String] = {"tropical": "res://textures/sky/tropical.jpg"}  # by TrackData.sky
+## By TrackData.sky: the picture, and the color of the haze at the horizon.
+const PHOTOS: Dictionary[String, Array] = {
+	"tropical": ["res://textures/sky/tropical.jpg", Color(0.74, 0.88, 0.92)],
+	"summer": ["res://textures/sky/summer.jpg", Color(0.78, 0.87, 0.92)],
+	"autumn": ["res://textures/sky/autumn.jpg", Color(0.82, 0.87, 0.90)],
+	"evening": ["res://textures/sky/evening.jpg", Daylight.EVENING["horizon"]],
+}
 const NOISE := preload("res://textures/sky/cloud_noise.png")
 
 ## Noise images passed per TIME period, about 11 m/s for the low clouds.
@@ -30,7 +36,8 @@ func setup(amount: float, to_sun: Vector3, photo := "") -> void:
 	material.render_priority = -2  # behind the rainbow and everything else that is transparent
 	material_override = material
 	if photo in PHOTOS:
-		material.set_shader_parameter("photo", load(PHOTOS[photo]))
+		material.set_shader_parameter("photo", load(PHOTOS[photo][0]))
+		material.set_shader_parameter("haze_color", PHOTOS[photo][1])
 		return
 	var parameters: Dictionary[String, Variant] = {
 		"noise_map": NOISE,

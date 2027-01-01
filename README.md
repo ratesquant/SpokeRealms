@@ -5,7 +5,11 @@ Choose your realm. Ride your route. Beat your record.
 
 A free, offline cycling game for one rider. Get on your indoor trainer: your power meter moves the bike.
 
-![A ride between pink and white magnolias, with power, speed, cadence, lap times and heart rate on the screen](docs/screenshot.jpg)
+![A ride past yellow ginkgos and a red barn, with power, speed, cadence, lap times and heart rate on the screen](docs/screenshot.jpg)
+
+Ride through the countryside, or through a glass tunnel under the sea:
+
+![A ride on the track Starfish: a glass tunnel on the seabed between red and purple corals, with a school of yellow fish](docs/screenshot_sea.jpg)
 
 This is an early test version. Tell me what you like, what you miss and what goes wrong.
 
