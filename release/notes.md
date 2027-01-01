@@ -14,9 +14,12 @@ You need a Bluetooth power meter. A heart rate strap is optional. Pair them in t
 **New since version 1.20:**
 - **Reefhaven**, a new realm in a warm sea, where you ride through a glass tunnel under water and over small islands
 - **Starfish** (3.1 miles): coral reefs, turtles, sharks, a whale, tiki beaches, crabs that wave at you, and a sailing regatta
-- **Octopus** (4 miles): a volcanic island and eight dives, each with its own steepness. It is a first plain version without decoration, so tell me how the road feels.
+- **Octopus** (4 miles): a volcanic island and eight dives, each with its own steepness and its own reef. Look for hammerheads, manta rays and a whale shark, and for the octopus under the rocks in every dive.
+- New skies in the countryside: white summer clouds, a high autumn sky and a golden evening
+- New chalk drawings on the road, such as a starfish and an octopus
 - A ghost rider that repeats your best lap, to chase your own record (turn it on in Settings)
 - Fireworks at the summit of Climb Mile, which is now called Bell Curve Climb
+- The M key turns the music off or on
 - A choice between a power chart and a plain number, and a heart rate chart from 100 to 200 bpm
 - The best lap now counts your first lap too
 - A new loading screen
