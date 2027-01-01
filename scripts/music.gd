@@ -3,6 +3,8 @@ extends Node
 ## Music: calm in the menus, energetic while riding. Every change is a slow fade.
 ## A piece without its file is left out, so the game also works without the music.
 
+signal key_pressed            # M, on every screen and while paused
+
 const FOLDER := "res://sounds/music/"
 const MENU: Array[String] = ["sunset_plains"]
 ## What plays while riding, by the `music` of the track. The files are played in this
@@ -32,6 +34,15 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # to fade out when the ride is paused
 	_player.bus = GameSound.MUSIC
 	add_child(_player)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	# The printed letter, or its place on keyboards with other letters. Command+M hides a window on a Mac.
+	var key := event as InputEventKey
+	if key.pressed and not key.echo and KEY_M in [key.keycode, key.physical_keycode] \
+			and not (key.ctrl_pressed or key.alt_pressed or key.meta_pressed):
+		key_pressed.emit()
+		get_viewport().set_input_as_handled()
 
 
 func play_menu() -> void:

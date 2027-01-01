@@ -90,16 +90,20 @@ func show_heart_rate(bpm: int) -> void:
 
 
 ## Time between the rider and the ghost at the same place: above 0 if the rider is later, NAN
-## without a ghost.
+## without a ghost. The words say where the ghost is, and yellow is good, as everywhere.
 func show_gap(seconds: float) -> void:
 	if "gap" not in _cells:
 		return
 	var cell := _cells["gap"]
 	var is_even := absf(seconds) < 0.05
-	cell.set_number("--" if is_nan(seconds) else "0.0" if is_even
-			else ("%+.1f" if absf(seconds) < 100.0 else "%+.0f") % seconds)
-	cell.set_unit("no ghost" if is_nan(seconds) else "s, even" if is_even else "s behind" if seconds > 0.0 else "s ahead")
+	cell.set_number("--" if is_nan(seconds) else ("%.1f" if absf(seconds) < 100.0 else "%.0f") % absf(seconds))
+	cell.set_unit("no ghost" if is_nan(seconds) else "s, even" if is_even else "s ahead" if seconds > 0.0 else "s behind")
 	cell.set_color(HexTheme.YELLOW if seconds <= -0.05 else HexTheme.LIGHT_GRAY)
+
+
+## Position of the ghost within the lap, from 0 to 1, NAN without a ghost.
+func show_ghost_position(lap_share: float) -> void:
+	_profile.show_ghost(lap_share)
 
 
 ## Lap times are in seconds; INF means there is none yet.

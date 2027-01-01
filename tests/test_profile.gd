@@ -8,6 +8,7 @@ var _failures := 0
 func _initialize() -> void:
 	_test_scaling()
 	_test_progress()
+	_test_ghost_line()
 	_test_power_scale()
 	_test_heart_graph()
 	_test_icon_cells()
@@ -54,7 +55,7 @@ func _test_scaling() -> void:
 			var in_cell := point + Vector2((HudCell.SIZE.x - GraphCell.AREA.x) / 2.0, GraphCell.AREA_TOP)
 			var at := (in_cell - HudCell.SIZE / 2.0).abs()
 			var half_width := HudCell.SIZE.x / 2.0 - at.y / sqrt(3.0)
-			fits = fits and at.y + ProfileCell.POINTER.y < HudCell.SIZE.y / 2.0 and at.x < half_width
+			fits = fits and at.y + ProfileCell.GHOST_TOP < HudCell.SIZE.y / 2.0 and at.x < half_width
 		_check(fits, "%s fits in the hexagon" % track.display_name)
 
 
@@ -81,6 +82,21 @@ func _test_progress() -> void:
 	_check(cell._number.text == "0.99", "distance to go starts again after a lap")
 	_check(absf(cell._done_clip.size.x - 0.01 * width) < 0.01, "gray again after a full lap")
 	hud.free()
+
+
+func _test_ghost_line() -> void:
+	print("Ghost")
+	var cell := ProfileCell.new(_track(0.05), "mi")
+	_check(not cell._ghost.visible, "no line without a ghost")
+	cell.show_position(0.25)
+	cell.show_ghost(0.5)
+	_check(cell._ghost.visible and absf(cell._ghost.position.x - GraphCell.AREA.x / 2.0) < 0.01
+			and absf(cell._marker.position.x - GraphCell.AREA.x / 4.0) < 0.01, "halfway, and the rider stays at a quarter")
+	cell.show_ghost(1.0)
+	_check(absf(cell._ghost.position.x - GraphCell.AREA.x) < 0.01, "waits at the finish")
+	cell.show_ghost(NAN)
+	_check(not cell._ghost.visible, "gone again")
+	cell.free()
 
 
 func _test_power_scale() -> void:

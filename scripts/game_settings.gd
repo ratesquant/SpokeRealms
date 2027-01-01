@@ -7,7 +7,12 @@ var exclude_zero_power := false  # leave coasting out of the average power
 var power_chart := true          # power on the HUD: number with a chart, or only a large number
 var power_history_s := 600.0     # length of the power graph; no menu for it yet
 var effects_volume := GameSound.NORMAL  # one of GameSound.CHOICES
-var music_volume := GameSound.NORMAL
+var music_volume := GameSound.NORMAL:
+	set(choice):
+		music_volume = choice
+		if choice > 0:
+			music_before_off = choice
+var music_before_off := GameSound.NORMAL  # what the key M goes back to
 var large_cards := false         # track cards on the first screen: two rows of large ones
 var light_cards := false         # light gray instead of teal
 var next_tip := 0                # number of the tip on the next loading screen; not in the menu
@@ -32,6 +37,7 @@ func _init(path: String = "user://settings.json") -> void:
 	if window is float:  # all JSON numbers load as float
 		power_history_s = clampf(window, 60.0, 7200.0)
 	effects_volume = _volume(saved.get("effects_volume"))
+	music_before_off = maxi(_volume(saved.get("music_before_off")), 1)
 	music_volume = _volume(saved.get("music_volume"))
 	large_cards = saved.get("large_cards", false) == true
 	light_cards = saved.get("light_cards", false) == true
@@ -49,6 +55,10 @@ func _init(path: String = "user://settings.json") -> void:
 		next_drawing = maxi(int(drawing), 0)
 
 
+func switch_music() -> void:
+	music_volume = music_before_off if music_volume == 0 else 0
+
+
 func save() -> void:
 	var error := JsonFile.write(_path, {
 		"metric": metric,
@@ -57,6 +67,7 @@ func save() -> void:
 		"power_history_s": power_history_s,
 		"effects_volume": effects_volume,
 		"music_volume": music_volume,
+		"music_before_off": music_before_off,
 		"large_cards": large_cards,
 		"light_cards": light_cards,
 		"ghost": ghost,

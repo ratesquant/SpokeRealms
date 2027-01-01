@@ -10,6 +10,7 @@ The clock starts when you start pedaling.
 Pair your power meter and heart rate strap in Settings.
 Turn the pedals to wake up your power meter.
 You can change the volume of the music and sounds in Settings.
+Press M to turn the music off or on.
 Your ride is saved when you leave it, even if you close the window.
 The orange line on the road profile shows where you are.
 The power graph shows the last 10 minutes.

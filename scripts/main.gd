@@ -42,6 +42,7 @@ func _ready() -> void:
 	theme = HexTheme.create()
 	_background.color = HexTheme.TEAL
 	GameSound.apply(settings)
+	_music.key_pressed.connect(_switch_music)
 	add_child(_music)
 	add_child(sensors)
 	show_selection()
@@ -77,6 +78,15 @@ func show_ride_stats() -> void:
 	var screen := RideStatsScreen.new(storage.load_all_rides(), names, settings)
 	screen.back_pressed.connect(show_selection)
 	_switch_to(screen)
+
+
+func _switch_music() -> void:
+	settings.switch_music()
+	settings.save()
+	GameSound.apply(settings)
+	GameLog.write("game", "music %s" % GameSound.CHOICES[settings.music_volume])
+	if _screen is SettingsScreen:
+		_screen.show_music_volume()
 
 
 ## A paired meter is enough: it connects by itself.

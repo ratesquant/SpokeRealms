@@ -88,11 +88,48 @@ func _test_screens() -> void:
 	paused = false
 	await create_timer(1.6).timeout
 	_check(music._volume == 1.0 and not music._player.stream_paused, "goes on after the pause")
+	await _test_key()
 	ride.end_ride()
 	await create_timer(FADED).timeout
 	_check(music.playing == "menu", "calm music again after the ride")
 	_main.free()
 	await create_timer(0.2).timeout  # lets the audio thread let go of the sounds
+
+
+## M: off and back to the volume from before, also while paused and after a restart.
+func _test_key() -> void:
+	var bus := AudioServer.get_bus_index(GameSound.MUSIC)
+	_main.settings.music_volume = 3
+	await _press(KEY_M)
+	_check(AudioServer.is_bus_mute(bus) and _main.settings.music_volume == 0, "M turns the music off")
+	var saved := GameSettings.new(FOLDER.path_join("settings.json"))
+	_check(saved.music_volume == 0 and saved.music_before_off == 3, "and that is saved")
+	paused = true
+	await _press(KEY_M)
+	_check(not AudioServer.is_bus_mute(bus) and _main.settings.music_volume == 3, "M turns it on as loud as before, also while paused")
+	paused = false
+	await _press(KEY_M, true)
+	_check(_main.settings.music_volume == 3, "Command+M does nothing")
+	var screen := SettingsScreen.new(_main.settings, _main.sensors)
+	_main.add_child(screen)
+	_main.settings.switch_music()
+	screen.show_music_volume()
+	_check(screen._music_buttons.get_pressed_button().text == "Off", "the settings screen shows it")
+	_main.settings.switch_music()
+	screen.show_music_volume()
+	_check(screen._music_buttons.get_pressed_button().text == "Loud", "also when it is on again")
+	screen.free()
+
+
+func _press(key: Key, command := false) -> void:
+	for is_down: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = key
+		event.physical_keycode = key
+		event.pressed = is_down
+		event.meta_pressed = command
+		root.push_input(event)
+	await process_frame
 
 
 func _clean_up() -> void:

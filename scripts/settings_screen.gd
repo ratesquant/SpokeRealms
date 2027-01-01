@@ -10,6 +10,7 @@ const SAMPLE_LENGTH := 0.8   # s of freewheel sound after choosing a volume
 
 var _settings: GameSettings
 var _sensors: BleSensors
+var _music_buttons: ButtonGroup
 var _sample: AudioStreamPlayer
 var _sample_end: Timer
 
@@ -82,7 +83,7 @@ func _ready() -> void:
 	page.add_child(sounds)
 	_add_option(sounds, "Sound effects", "The bike, animals and nature. Choose one to hear it.",
 			GameSound.CHOICES, _settings.effects_volume, _set_effects_volume)
-	_add_option(sounds, "Music", "Calm in the menus, energetic while riding.",
+	_music_buttons = _add_option(sounds, "Music", "Press M at any time to turn it off or on.",
 			GameSound.CHOICES, _settings.music_volume, _set_music_volume)
 
 	_sample = AudioStreamPlayer.new()
@@ -114,9 +115,15 @@ func _set_music_volume(choice: int) -> void:
 	GameSound.apply(_settings)
 
 
+## After the key M.
+func show_music_volume() -> void:
+	for button: Button in _music_buttons.get_buttons():
+		button.set_pressed_no_signal(button.text == GameSound.CHOICES[_settings.music_volume])
+
+
 ## A row of buttons. `apply` receives the number of the chosen one, from 0.
 func _add_option(page: Control, title: String, hint: String, choices: Array[String],
-		selected: int, apply: Callable, width := WIDE) -> void:
+		selected: int, apply: Callable, width := WIDE) -> ButtonGroup:
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 4)
@@ -136,6 +143,7 @@ func _add_option(page: Control, title: String, hint: String, choices: Array[Stri
 		button.custom_minimum_size.x = [width, 100.0, 116.0][choices.size() - 2]
 		button.set_pressed_no_signal(i == selected)
 		row.add_child(button)
+	return group
 
 
 func _choose(apply: Callable, choice: int) -> void:

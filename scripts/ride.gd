@@ -192,6 +192,7 @@ func _follow_ghost(s: float, delta: float) -> void:
 	_ghost.follow(time, _bike.progress_ratio, _camera.global_position, delta)
 	var in_lap := maxf(s - stats.lap_times.size() * track.length, 0.0)
 	_hud.show_gap(time - _ghost.lap.time_at(in_lap) if _ghost.lap != null else NAN)
+	_hud.show_ghost_position(minf(_ghost.lap.distance_at(time) / track.length, 1.0) if _ghost.lap != null else NAN)
 
 
 ## For the whole ride, also while a meter is not connected: a ride never mixes measured

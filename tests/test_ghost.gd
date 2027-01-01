@@ -108,6 +108,13 @@ func _run() -> void:
 	_check(seen_ahead, "it is seen ahead of a slower rider")
 	_check(ok_gap, "at the finish the gap is the difference of the lap times (%+.1f and %+.1f s)" % gaps)
 	_check(gaps[0] > 1.0 and gaps[1] < -1.0, "above 0 behind it, below 0 ahead of it")
+	var cell: HudCell = game._hud._cells["gap"]
+	game._hud.show_gap(-5.04)
+	_check(cell._number.text == "5.0" and cell._unit.text == "s behind" and cell._number.get_theme_color("font_color") == HexTheme.YELLOW,
+			"faster than the ghost: 5.0 s behind, in yellow")
+	game._hud.show_gap(5.04)
+	_check(cell._number.text == "5.0" and cell._unit.text == "s ahead" and cell._number.get_theme_color("font_color") == HexTheme.LIGHT_GRAY,
+			"slower than the ghost: 5.0 s ahead, in white")
 	_check(worst_jump < 0.05, "the gap changes smoothly, at most %.3f s per frame" % worst_jump)
 	_check(game._best_ghost != old_best and absf(ghost.lap.seconds - RideStats.best_lap(game.stats.lap_times)) < 1e-6,
 			"a new best lap is the ghost of the next one, %.2f s" % ghost.lap.seconds)

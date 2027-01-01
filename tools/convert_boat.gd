@@ -2,6 +2,8 @@ extends SceneTree
 ## Makes the sailing boat of Reefhaven from the "Sailboat" of Mint (see models/sea/SOURCE.txt): real
 ## size, bow towards -z, the surface of the water at height 0. Its white sails and thin ropes are left
 ## out, and sails for shaders/sea/boat.gdshader, a boom and a keel are added.
+## The hull of the model is flat below and hardly reaches into the water, so it gets a belly of ours
+## and sits deeper: seen from the tube, a boat must not float on top of the water.
 ## Only needed after changing this script:
 ## godot --headless --path <project> --script res://tools/convert_boat.gd -- <folder>/white-sailboat.glb
 
@@ -17,6 +19,12 @@ const MAIN_LENGTH := 4.85
 const FORE_FOOT := Vector2(-5.3, 1.85)
 const FORE_TOP := Vector2(-0.72, 12.2)
 const FORE_BACK := Vector2(-0.75, 2.25)  # lower back corner
+const SINK := 0.3            # m, deeper in the water than the model; the heights above do not know it
+## Below the hull: z, half the width, and how deep it goes below BELLY_TOP (m).
+const BELLY: Array[Vector3] = [Vector3(-5.45, 0.02, 0.05), Vector3(-5.0, 0.22, 0.34), Vector3(-4.0, 0.44, 0.62),
+		Vector3(-2.5, 0.60, 0.86), Vector3(-1.0, 0.76, 0.99), Vector3(0.5, 0.92, 1.0), Vector3(2.0, 1.05, 0.88),
+		Vector3(3.5, 1.10, 0.66), Vector3(4.7, 1.05, 0.42), Vector3(5.5, 0.95, 0.22)]
+const BELLY_TOP := 0.25
 const ACROSS := 8
 const UP := 12
 
@@ -68,6 +76,7 @@ func _initialize() -> void:
 	_add_sail(2.0, func(up: float) -> Vector2: return FORE_FOOT.lerp(FORE_TOP, up),
 			func(up: float) -> Vector2: return FORE_BACK.lerp(FORE_TOP + Vector2(0.05, 0), up) - Vector2(0.5 * up * (1.0 - up), 0))
 	_add_boom()
+	_add_belly()
 	_add_keel()
 	_st.index()
 	var boat := _st.commit()
@@ -95,7 +104,7 @@ func _corner(at: Vector3, normal: Vector3, uv: Vector2, part: Vector2) -> void:
 	_st.set_normal(normal)
 	_st.set_uv(uv)
 	_st.set_uv2(part)
-	_st.add_vertex(at)
+	_st.add_vertex(at - Vector3(0, SINK, 0))
 
 
 ## front, back: z and height of its edges, from 0 below to 1 above. The shader moves it to the side.
@@ -119,10 +128,29 @@ func _add_boom() -> void:
 		_corner(at, arrays[Mesh.ARRAY_NORMAL][i], Vector2.ZERO, Vector2(3.0, at.z - MAIN_FOOT.x))
 
 
+## Half an ellipse below every place of BELLY, closed at the stern.
+func _add_belly() -> void:
+	var around := 12
+	var point := func(row: int, i: int) -> Vector3:
+		var angle := PI * i / around
+		return Vector3(cos(angle) * BELLY[row].y, BELLY_TOP - sin(angle) * BELLY[row].z, BELLY[row].x)
+	var normal := func(row: int, i: int) -> Vector3:
+		var along: Vector3 = point.call(mini(row + 1, BELLY.size() - 1), i) - point.call(maxi(row - 1, 0), i)
+		var across: Vector3 = point.call(row, mini(i + 1, around)) - point.call(row, maxi(i - 1, 0))
+		return along.cross(across).normalized()
+	for row in BELLY.size() - 1:
+		for i in around:
+			for corner: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				_corner(point.call(row + corner.y, i + corner.x), normal.call(row + corner.y, i + corner.x), Vector2.ZERO, Vector2.ZERO)
+	for i in range(1, around - 1):
+		for k: int in [0, i, i + 1]:
+			_corner(point.call(BELLY.size() - 1, k), Vector3.BACK, Vector2.ZERO, Vector2.ZERO)
+
+
 ## A fin with a heavy bulb. Its color comes from the shader, like all paint below the water.
 func _add_keel() -> void:
 	# height, z of the front and of the back, half the thickness
-	var rows: Array[Vector4] = [Vector4(-0.3, -1.35, 0.95, 0.13), Vector4(-1.75, -0.75, 0.75, 0.09)]
+	var rows: Array[Vector4] = [Vector4(-0.6, -1.25, 0.95, 0.13), Vector4(-1.6, -0.75, 0.75, 0.09)]
 	_loft(rows, 10)
 	var ball := SphereMesh.new()
 	ball.radius = 0.2
@@ -132,7 +160,7 @@ func _add_keel() -> void:
 	var arrays := ball.get_mesh_arrays()
 	for i: int in arrays[Mesh.ARRAY_INDEX]:
 		var at: Vector3 = arrays[Mesh.ARRAY_VERTEX][i]
-		_corner(Vector3(at.x, at.y, at.z * 5.0) + Vector3(0, -1.85, 0.05), (arrays[Mesh.ARRAY_NORMAL][i] * Vector3(1, 1, 0.2)).normalized(), Vector2.ZERO, Vector2.ZERO)
+		_corner(Vector3(at.x, at.y, at.z * 5.0) + Vector3(0, -1.7, 0.05), (arrays[Mesh.ARRAY_NORMAL][i] * Vector3(1, 1, 0.2)).normalized(), Vector2.ZERO, Vector2.ZERO)
 
 
 func _loft(rows: Array[Vector4], corners: int) -> void:

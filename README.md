@@ -24,6 +24,7 @@ The first start needs an extra step, because the game is not registered with Mic
 |---|---|
 | 1, 2, 3 | Camera view |
 | Space | Brake |
+| M | Music off or on, also in the menus |
 | Esc | Pause, or leave the ride |
 | Alt+Enter (Mac: Option+Enter or Control+Command+F) | Full screen or a window, also in the menus |
 | Up, Down | Power +10 or -10 W, only without a power meter in debug mode |

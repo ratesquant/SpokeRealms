@@ -14,7 +14,7 @@ uniform vec2 wind = vec2(0.707, 0.707);  // where it blows to, x and z
 instance uniform float size = 1.0;
 
 const float PATTERNS = 5.0;
-const float DECK = 1.25;         // m, below it the side of the hull is painted
+const float DECK = 0.95;         // m, below it the side of the hull is painted
 
 varying vec3 at;
 varying vec3 shape;              // before all movement
@@ -104,12 +104,12 @@ void fragment() {
 		color = vec3(0.05);
 	} else {
 		color = texture(color_map, UV).rgb;
-		if (shape.y < -0.02) {
+		if (shape.y < 0.06) {
 			color = linear(first) * 0.75;  // paint below the water
-		} else if (shape.y < 0.16) {
+		} else if (shape.y < 0.2) {
 			color = vec3(0.85);
 		} else if (shape.y < DECK && fract(kind.y * 7.0) < 0.5) {
-			color = mix(color, linear(second) * color * 1.1, step(0.5, min(color.r, min(color.g, color.b))) * step(shape.y, 1.05));
+			color = mix(color, linear(second) * color * 1.1, step(0.5, min(color.r, min(color.g, color.b))) * step(shape.y, 0.75));
 		}
 	}
 	ALBEDO = color * sea_tint(at.y, length(VERTEX)) * (1.0 + 2.0 * caustic_light(at, 0.5));

@@ -4,7 +4,7 @@ extends Node3D
 ## They sail around their courses in the shader (boat.gdshader), so they cost no processor time.
 
 const WIND := Vector2(0.7071, 0.7071)  # where it blows to (x and z), also in boat.gdshader
-const DRAUGHT := 2.1         # m, of a boat of size 1
+const DRAUGHT := 2.2         # m, of a boat of size 1
 const MAST := 14.5           # m above the water, with the movement of the waves
 const WAKE := 30.0           # m
 const ORANGE := Color(0.95, 0.36, 0.05)
