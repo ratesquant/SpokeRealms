@@ -42,5 +42,7 @@ treasure: open-gold-treasure-chest
 anchor: ship-anchor
 conch: queen-conch-shell
 giant_clam: giant-clam
+Downloaded on 1 January 2027, made by tools/convert_boat.gd:
+yacht: white-sailboat (without its sails and ropes; sails, boom and keel are our own)
 The models are released by Mint as CC0. The stands of the staghorn, brain and table coral and the pots of the plants were cut off.
 License: CC0 1.0 (free for any use, no credit needed)

@@ -64,6 +64,7 @@ const SAMPLES := 2000
 @export var sea_zones: Array[SeaZone] = []
 @export var sea_animals: Array[SeaAnimal] = []
 @export var sea_places: Array[SeaPlace] = []  # huts and other things on the beaches
+@export var sea_fleets: Array[SeaFleet] = []  # sailing boats
 
 
 ## Number of points of the road, evenly spaced along the rail.

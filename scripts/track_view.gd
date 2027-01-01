@@ -89,6 +89,9 @@ func build(track: TrackData, fog_color := Daylight.DAY_FOG, everywhere := false)
 	rainbow.build(track, self)
 	if sea != null:
 		sea.sky = [balloons, rainbow]
+		sea.boats = Boats.new()
+		sea.add_child(sea.boats)
+		sea.boats.build(track)
 	done("sky")
 
 

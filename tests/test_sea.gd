@@ -1,7 +1,8 @@
 extends SceneTree
 ## Headless test of the undersea track: exact length, tube wherever the road is under water, nothing
 ## inside the tube, everything in the right depth, corals in clusters, plants, huts, torches and crabs on
-## the beaches, decorations on bare sand, and the sounds above and below the water.
+## the beaches, decorations on bare sand, boats in deep water and above the tube, and the sounds above and
+## below the water.
 ## godot --headless --path <project> --script res://tests/test_sea.gd
 
 const SPEED := 12.0          # m/s
@@ -32,6 +33,7 @@ func _run() -> void:
 	_test_crabs(view)
 	_test_decorations(track, view)
 	_test_animals(track, view)
+	_test_boats(track, view)
 	await _test_sounds(track, view)
 	_test_light()
 	print("PASS" if _failures == 0 else "FAIL: %d check(s)" % _failures)
@@ -257,6 +259,45 @@ func _test_animals(track: TrackData, view: TrackView) -> void:
 					gap = minf(gap, maxf(view.road_distance(spot) - SeaTube.half_width_at(over), over - SeaTube.TOP) - half)
 		_check(gap > 0.0 and highest < -0.2 and lowest > 0.1,
 				"%s at %.0f m: %.1f m from the tube, %.1f m deep, %.1f m above the ground" % [animal.kind, animal.at * track.length, gap, -highest, lowest])
+
+
+## Every fleet along its whole course.
+func _test_boats(track: TrackData, view: TrackView) -> void:
+	print("Boats")
+	var over_tube := 0
+	for fleet in track.sea_fleets:
+		var draught := Boats.DRAUGHT * fleet.size
+		var place := Boats.place_of(fleet)
+		var deep := INF
+		var gap := INF
+		var hut := INF
+		for i in 400:
+			var on_course := Boats.way(fleet, i / 400.0)
+			var at := place * Vector3(on_course.x, 0, on_course.y)
+			deep = minf(deep, -view.on_ground(at).y - draught)
+			if view.road_distance(at) < SeaTube.HALF_WIDTH + 2.0 * fleet.size:
+				gap = minf(gap, -draught - view.road.height_at(view.along_road(at).x) - SeaTube.TOP)
+			for other in track.sea_places:
+				hut = minf(hut, view.road.plan_at(other.at * view.samples, other.offset).distance_to(Vector2(at.x, at.z)))
+		over_tube += int(gap < INF)
+		_check(deep > 0.3 and gap > 0.5 and hut > 15.0, "%d boats at %s: %.1f m below the keel%s" % [fleet.count, fleet.middle.round(), deep,
+				"" if gap == INF else ", %.1f m above the tube" % gap])
+		var closest := INF  # of two boats
+		for i in fleet.count:
+			var ahead := fposmod(Boats.start_of(fleet, (i + 1) % fleet.count) - Boats.start_of(fleet, i), 1.0)
+			closest = minf(closest, ahead * Boats.length_of(fleet))
+		_check(closest > 20.0 * fleet.size, "they keep %.0f m apart" % closest)
+	_check(over_tube == 2, "two fleets cross the tube")
+	_check(track.sea_fleets.filter(func(fleet: SeaFleet) -> bool: return fleet.buoys).size() == 1, "one regatta around buoys")
+	var fleet := track.sea_fleets[0]
+	_check(Boats.way(fleet, 0.0).distance_to(Boats.way(fleet, 0.99999)) < 0.1 and Boats.way(fleet, 0.49999).distance_to(Boats.way(fleet, 0.50001)) < 0.1,
+			"the course closes")
+	var boats := view.sea.boats
+	boats.follow(Vector3(0, -30, 236))
+	var seen := boats.get_children().filter(func(group: Node3D) -> bool: return group.visible).size()
+	boats.follow(Vector3(0, 5, 236))
+	_check(seen < boats.fleets.size() and boats.get_children().all(func(group: Node3D) -> bool: return group.visible),
+			"all seen from the islands, only those nearby from the deep (%d)" % seen)
 
 
 func _test_sounds(track: TrackData, view: TrackView) -> void:

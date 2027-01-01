@@ -15,6 +15,7 @@ const DEEP := Color(0.008, 0.095, 0.21)
 const THICKNESS := 0.011     # 1/m, fog for things that do not have a material of the sea
 
 var sky: Array[Node3D] = []  # not to be seen from the deep
+var boats: Boats
 
 var _wall := MeshInstance3D.new()
 
@@ -41,6 +42,8 @@ func follow(camera: Vector3) -> void:
 			in_sky.visible = false
 		elif in_sky is Balloons:
 			in_sky.visible = true
+	if boats != null:
+		boats.follow(camera)
 	_wall.visible = camera.y < 0.0
 	_wall.position = Vector3(camera.x, -WALL_DEPTH / 2.0 + 0.02, camera.z)
 
