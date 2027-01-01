@@ -98,9 +98,12 @@ func _test_power_scale() -> void:
 func _test_heart_graph() -> void:
 	print("Heart rate graph")
 	var top := GraphCell.AREA.y
-	_check(HeartCell.graph_height(40.0) == 0.0 and HeartCell.graph_height(210.0) == top,
-			"very low and very high values stay inside")
-	_check(HeartCell.graph_height(160.0) - HeartCell.graph_height(120.0) > 9.0,
+	_check(HeartCell.graph_height(100.0) == 0.0 and HeartCell.graph_height(150.0) == 0.5 * top,
+			"100 bpm is the bottom, 150 bpm the middle")
+	_check(HeartCell.graph_height(200.0) == top and HeartCell.graph_height(215.0) == top,
+			"200 bpm is the top, more is capped")
+	_check(is_nan(HeartCell.graph_height(99.0)), "below 100 bpm nothing is drawn")
+	_check(HeartCell.graph_height(160.0) - HeartCell.graph_height(120.0) > 14.0,
 			"120 and 160 bpm are well apart")
 	var history := ValueHistory.new(600.0)
 	var graph := HistoryGraph.new(history, HeartCell.graph_height, HexTheme.RED)
@@ -114,6 +117,10 @@ func _test_heart_graph() -> void:
 		history.add_tick(130.0, 1.0)
 	lines = graph.lines()
 	_check(lines.size() == 1 and lines[0][0].x >= 0.0, "10 minutes fill the width")
+	for second in 60:
+		history.add_tick(90.0, 1.0)
+	lines = graph.lines()
+	_check(lines.size() == 1 and lines[0][-1].x < GraphCell.AREA.x - 5.0, "a rest below 100 bpm is left out")
 	graph.free()
 
 

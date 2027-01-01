@@ -1,7 +1,7 @@
 class_name HistoryGraph
 extends Control
 ## Recent values as a thin line with the area below filled, newest on the right.
-## Leaves a gap where the value was unknown.
+## Leaves a gap where the value was unknown or has no height.
 
 const SIZE := GraphCell.AREA
 const STEP := SIZE.x / (ValueHistory.SLOTS - 1)  # px between slots
@@ -9,7 +9,7 @@ const LINE := 1.2            # px
 const FILL_ALPHA := 0.38
 
 var _history: ValueHistory
-var _to_height: Callable     # from a value to px
+var _to_height: Callable     # from a value to px, NAN to leave it out
 var _color: Color
 var _drawn_second := -1
 
@@ -34,8 +34,9 @@ func lines() -> Array[PackedVector2Array]:
 	var line := PackedVector2Array()
 	var values := _history.averages()
 	for i in values.size() + 1:
-		if i < values.size() and not is_nan(values[i]):
-			var at := Vector2(SIZE.x - STEP * (values.size() - 1 - i), SIZE.y - _to_height.call(values[i]))
+		var height: float = NAN if i == values.size() or is_nan(values[i]) else _to_height.call(values[i])
+		if not is_nan(height):
+			var at := Vector2(SIZE.x - STEP * (values.size() - 1 - i), SIZE.y - height)
 			if line.is_empty():
 				line.append(Vector2(maxf(0.0, at.x - STEP), at.y))  # one slot alone is visible too
 			line.append(at)
