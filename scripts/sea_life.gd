@@ -121,6 +121,7 @@ func build(track: TrackData, view: TrackView, part: TrackSection) -> void:
 		var to := minf(zone.to * track.length, part.to_s)
 		if to > from:
 			_fill(zone, from, to)
+			view.done("reefs", (to - from) / part.length())
 	for place in track.sea_places:
 		var s := place.at * track.length
 		if s >= part.from_s and s < part.to_s:
@@ -129,6 +130,7 @@ func build(track: TrackData, view: TrackView, part: TrackSection) -> void:
 		var s := animal.at * track.length
 		if s >= part.from_s and s < part.to_s:
 			_add_animal(animal, s / track.length * view.samples)
+	view.done("animals")
 	# Last, and with random numbers of their own, so they move nothing else.
 	_random.seed = hash(track.id + " crabs" + part.key)
 	for zone in track.sea_zones:
@@ -137,6 +139,7 @@ func build(track: TrackData, view: TrackView, part: TrackSection) -> void:
 		if to > from:
 			_place_crabs(from, to, roundi(zone.crabs * (to - from) / 100.0))
 			_place_shells(from, to, roundi(zone.shells * (to - from) / 100.0))
+	view.done("crabs")
 	_show()
 
 
@@ -468,6 +471,7 @@ func _keep(kind: String, place: Transform3D, color: Color) -> void:
 
 func _show() -> void:
 	for key in _groups:
+		_view.done("meshes", 1.0 / _groups.size())
 		var kind := key.get_slice(" ", 0)
 		var places: Array[Transform3D] = _groups[key][0]
 		var colors: Array[Color] = _groups[key][1]

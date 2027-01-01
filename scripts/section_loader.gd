@@ -34,6 +34,7 @@ func _init(track: TrackData, view: TrackView, everywhere: bool) -> void:
 	var sections := TrackSection.divide(track)
 	_count = sections.size()
 	var start := view.road.plan_at(0, 0.0)
+	var at_start: Array[TrackSection] = []
 	for section in sections:
 		var places := PackedVector2Array()
 		var step := maxi(1, int(PLACE_EVERY / view.road.spacing))
@@ -41,13 +42,17 @@ func _init(track: TrackData, view: TrackView, everywhere: bool) -> void:
 			places.append(view.road.plan_at(i, 0.0))
 		_places.append(places)
 		if everywhere or _count == 1 or section.number == 0 or _distance(section.number, start) < AT_START:
-			_build(section, true)
-			loaded[section.number] = section
-			_view.add_child(section)
-			for block in section.blocks:
-				_view.terrain.show_block(block)
+			at_start.append(section)
 		else:
 			section.free()
+	if view.progress != null:
+		view.progress.sections = at_start.size()
+	for section in at_start:
+		_build(section, true)
+		loaded[section.number] = section
+		_view.add_child(section)
+		for block in section.blocks:
+			_view.terrain.show_block(block)
 
 
 ## Call every frame.
@@ -119,8 +124,10 @@ func finish() -> void:
 
 
 func _build(section: TrackSection, use_all_cores: bool) -> void:
-	section.blocks = _view.terrain.build_blocks_near(_places[section.number], use_all_cores)
+	section.blocks = _view.terrain.build_blocks_near(_places[section.number], use_all_cores,
+			func(share: float) -> void: _view.done("blocks", share))
 	_view.build_road(section)
+	_view.done("road")
 	section.build(_track, _view)
 
 

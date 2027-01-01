@@ -33,6 +33,7 @@ func _init(track: TrackData, world: WorldEnvironment, sun: DirectionalLight3D) -
 	_environment = world.environment.duplicate(true)
 	world.environment = _environment
 	_sun = sun
+	fog_color = fog_of(track)
 	_sun_energy = sun.light_energy
 	sun.rotation_degrees = EVENING_SUN if track.evening else DAY_SUN
 	if track.evening:
@@ -44,12 +45,15 @@ func _init(track: TrackData, world: WorldEnvironment, sun: DirectionalLight3D) -
 		_environment.ambient_light_color = EVENING["ambient"]
 		_environment.ambient_light_energy = 0.8
 		sun.light_color = EVENING["sun"]
-		fog_color = EVENING["fog"]
 	_ambient_energy = _environment.ambient_light_energy
 	_environment.fog_enabled = true
 	_environment.fog_light_color = fog_color
 	_environment.fog_sky_affect = 0.0
 	set_fog(0.0)
+
+
+static func fog_of(track: TrackData) -> Color:
+	return EVENING["fog"] if track.evening else DAY_FOG
 
 
 ## Direction towards the sun of a track.

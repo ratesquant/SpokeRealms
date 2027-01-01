@@ -33,6 +33,7 @@ var saved_ride := {}
 var power_curve: Dictionary[int, float] = {}
 var earlier_best: Dictionary[int, float] = {}
 
+var _is_prepared := false
 var _previous_s := 0.0
 var _best_lap := INF           # s, from earlier rides
 var _saved := false
@@ -45,7 +46,7 @@ var _finish: FinishShow
 var _ghost: GhostRider         # null if the settings leave it out
 var _best_ghost: GhostLap      # from lap 2 onward the best lap ever, null without one
 
-@onready var _track_view: TrackView = $Track
+@onready var _track_view: TrackView = prepare()
 @onready var _bike: PathFollow3D = $Track/Bike
 @onready var _rider: Node3D = $Track/Bike/Rider
 @onready var _rider_model: BikeModel = $Track/Bike/Rider/Model
@@ -54,6 +55,18 @@ var _best_ghost: GhostLap      # from lap 2 onward the best lap ever, null witho
 @onready var _hud := $Hud
 @onready var _sound: BikeSound = $Sound
 @onready var _nature: NatureSound = $Nature
+
+
+## Builds the track, the slow part. May be called before the ride is in the scene tree, also by
+## another processor core, if nothing else uses the ride meanwhile.
+func prepare(progress: BuildProgress = null) -> TrackView:
+	var view: TrackView = $Track
+	if not _is_prepared:
+		_is_prepared = true
+		view.progress = progress
+		view.build(track, Daylight.fog_of(track))
+		view.progress = null
+	return view
 
 
 func _ready() -> void:
@@ -71,7 +84,6 @@ func _ready() -> void:
 			else "power from the keyboard" if keyboard_power else "no power meter is paired, so there is no power")
 	_best_lap = RideStorage.best_lap(storage.load_rides(track.id))
 	_daylight = Daylight.new(track, $Environment, $Sun)
-	_track_view.build(track, _daylight.fog_color)
 	if chalk_message != "" and _track_view.message_at >= 0.0:
 		_message = ChalkMessage.new()
 		_track_view.add_child(_message)
@@ -256,6 +268,10 @@ func _set_view(view: FollowCamera.View) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:  # window closed with the X button
 		_save_ride()
+
+
+func ask_to_leave() -> void:
+	$LeaveDialog.set_open(true)
 
 
 func end_ride() -> void:

@@ -1,6 +1,7 @@
 extends SceneTree
 ## Headless test of leaving a ride, and closing the game, while a section of a long track is
-## being built by another processor core. This used to freeze the game.
+## being built by another processor core, or the whole track, behind the loading screen. This used to
+## freeze the game.
 ## godot --headless --path <project> --script res://tests/test_leave_early.gd [-- <track id>]
 ## Writes only to a temporary folder, never to real ride history.
 
@@ -42,13 +43,23 @@ func _run() -> void:
 		_track_id = OS.get_cmdline_user_args()[0]
 	_folder = "user://test_leave_early_" + _track_id
 	_clean_up()
-	_main = load("res://scenes/main.tscn").instantiate()
-	_main.debug_mode = true  # power from the keyboard
-	_main.storage = RideStorage.new(_folder)
-	_main.settings = GameSettings.new(_folder.path_join("settings.json"))
-	_main.sensors.path = _folder.path_join("sensors.json")
-	_main.sensors.manager = MadeUpSensors.new()
-	root.add_child(_main)
+	_open()
+	await process_frame
+
+	print("Leaving while the whole track is built, for the loading screen")
+	for i in 2:
+		await _load_for(8 + 40 * i)
+		_check(_main._builder != null and _main._builder.is_alive(), "the track is being built")
+		_main.show_selection()
+		while _main._screen is not TrackSelectionScreen:
+			await process_frame
+		_check(_main._builder == null and _main._cover == null, "another screen, and nothing goes on")
+	await _load_for(20)
+	_main.queue_free()  # as when the game is closed
+	await process_frame
+	await process_frame
+	_check(not is_instance_valid(_main), "closed while the track was being built")
+	_open()
 	await process_frame
 
 	print("Leaving while a section is built")
@@ -68,10 +79,32 @@ func _run() -> void:
 	quit(0 if _failures == 0 else 1)
 
 
-func _ride_until_building() -> Node:
+func _open() -> void:
+	_main = load("res://scenes/main.tscn").instantiate()
+	_main.debug_mode = true  # power from the keyboard
+	_main.storage = RideStorage.new(_folder)
+	_main.settings = GameSettings.new(_folder.path_join("settings.json"))
+	_main.sensors.path = _folder.path_join("sensors.json")
+	_main.sensors.manager = MadeUpSensors.new()
+	root.add_child(_main)
+
+
+## Starts a ride and waits only for some frames.
+func _load_for(frames: int) -> void:
+	_main.start_ride(_track())
+	for i in frames:
+		await process_frame
+
+
+func _track() -> TrackData:
 	for track in TrackLibrary.load_all(false):
 		if track.id == _track_id:
-			_main.start_ride(track)
+			return track
+	return null
+
+
+func _ride_until_building() -> Node:
+	_main.start_ride(_track())
 	while _main._screen == null or _main._screen.get("physics") == null:
 		await process_frame
 	var ride: Node = _main._screen

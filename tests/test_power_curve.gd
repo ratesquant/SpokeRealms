@@ -109,7 +109,7 @@ func _test_ride() -> void:
 	await create_timer(0.2).timeout
 	for power: float in [200.0, 300.0]:
 		main.start_ride(load("res://tracks/flat_mile.tres"))
-		while main._screen.get("physics") == null:
+		while main._screen.get("physics") == null or main._cover != null:
 			await process_frame
 		main._screen._power._power = power
 		await create_timer(6.5).timeout

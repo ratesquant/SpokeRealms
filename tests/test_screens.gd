@@ -117,11 +117,11 @@ func _run() -> void:
 
 	print("Ride")
 	_click("Ride")
-	await _wait()
+	await _test_loading()
 	var ride: Node = _main._screen
 	_check(ride.scene_file_path == "res://scenes/ride.tscn", "Ride starts the ride")
 	_check(_visible_buttons().is_empty(), "no buttons during the ride")
-	_check(ride.is_covered and _has_text("Loading"), "Loading stays over the first frames")
+	_check(ride.is_covered and _main._cover._is_built, "the loading screen stays over the first frames")
 	var tips := LoadingTips.read()
 	_check(_has_text(tips[0]), "with the first tip: %s" % tips[0])
 	for i in 30:
@@ -183,6 +183,33 @@ func _run() -> void:
 	quit(0 if _failures == 0 else 1)
 
 
+## The percentage comes from the building of the track and only grows.
+func _test_loading() -> void:
+	await _wait()
+	var cover: LoadingCover = _main._cover
+	var last := 0.0
+	var moves := 0
+	var is_real := true
+	while _main._cover == cover and not cover._is_built:
+		var share := cover._picture.share
+		is_real = is_real and share >= last and share <= LoadingCover.BUILT * cover.progress.share + LoadingCover.AHEAD + 1e-6
+		moves += 1 if share > last else 0
+		last = share
+		await process_frame
+	_check(moves > 20 and last > 0.5, "the picture moves while the track is built (%d times, to %.0f%%)" % [moves, 100.0 * last])
+	_check(is_real, "only forward, and never far ahead of the work")
+	_check(absf(cover.progress.share - 1.0) < 0.01, "all parts are counted (%.3f)" % cover.progress.share)
+	_check(_has_text("Preparing graphics 90%"), "then it says that the graphics are prepared")
+	_check(LoadingCover.LEAST_TIME == 2000, "at least 2 s to read the tip")
+	await _until_built()
+
+
+func _until_built() -> void:
+	while not _main._screen is Node3D or not _main._screen.is_inside_tree():  # the ride is the only one in 3D
+		await process_frame
+	await process_frame
+
+
 ## Power is on already, but nothing may happen behind the cover.
 func _test_cover(ride: Node) -> void:
 	var limit := Time.get_ticks_msec() + LoadingCover.TIME_LIMIT + 5000
@@ -192,20 +219,27 @@ func _test_cover(ride: Node) -> void:
 		await process_frame
 	_check(ride._power.get_power() == 300.0 and not has_started, "ride and clock wait for it, also with power")
 	await _wait()
-	_check(not ride.is_covered and not _has_text("Loading"), "Loading goes away by itself")
+	_check(not ride.is_covered and _main._cover == null, "the loading screen goes away by itself")
 
 
 func _test_leaving_while_covered() -> void:
 	_click("Ride")
 	await _wait()
 	var ride: Node = _main._screen
+	_check(not ride.is_inside_tree(), "the track is still being built")
+	_key(KEY_ESCAPE)
+	await _until_built()
+	_check(ride.is_covered and _has_text("Leave the ride?"), "Esc meanwhile: asks as soon as the track is there")
 	_key(KEY_ESCAPE)
 	await process_frame
-	_check(ride.is_covered and _has_text("Leave the ride?"), "Esc also asks while loading")
+	_check(not _has_text("Leave the ride?"), "Esc again goes on")
+	_key(KEY_ESCAPE)
+	await process_frame
+	_check(ride.is_covered and _has_text("Leave the ride?"), "Esc also asks while the graphics are prepared")
 	_check(_has_text(LoadingTips.read()[1]), "the second ride shows the second tip")
 	_click("Leave ride")
 	await _wait()
-	_check(_main._screen is TrackDetailsScreen and not paused and not _has_text("Loading"), "and leaves, with nothing to save")
+	_check(_main._screen is TrackDetailsScreen and not paused and _main._cover == null, "and leaves, with nothing to save")
 	_check(_main.storage.load_rides("rolling_mile").size() == 1, "and nothing saved")
 
 
@@ -224,7 +258,7 @@ func _test_power_meter() -> void:
 	_find_card().pressed.emit()
 	await _wait()
 	_click("Ride")
-	await _wait()
+	await _until_built()
 	var ride: Node = _main._screen
 	_key(KEY_UP)
 	await create_timer(1.5).timeout
@@ -297,7 +331,7 @@ func _test_without_debug_mode() -> void:
 	await _wait()
 	_check(not can_ride.call() and _has_text("To ride, pair your power meter in Settings."), "without a meter the game asks for one")
 	_main.start_ride(_main._screen._track)
-	await _wait()
+	await _until_built()
 	for i in 10:
 		_key(KEY_UP)
 	await create_timer(0.5).timeout

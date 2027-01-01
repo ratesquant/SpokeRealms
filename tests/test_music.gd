@@ -73,7 +73,9 @@ func _test_screens() -> void:
 	await create_timer(FADED).timeout
 	_check(music.playing == "menu" and music._player.playing and music._volume == 1.0, "calm music in the menus")
 	_main.start_ride(load("res://tracks/flat_mile.tres"))
-	await create_timer(3.0 + FADED).timeout
+	while not _main._screen is Node3D or not _main._screen.is_inside_tree() or _main._cover != null:
+		await process_frame
+	await create_timer(FADED).timeout
 	var ride: Node = _main._screen
 	_check(music.playing == "" and not music._player.playing, "silent before the first pedal stroke")
 	ride._power._power = 200.0

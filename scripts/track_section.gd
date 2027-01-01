@@ -56,6 +56,7 @@ func build(track: TrackData, view: TrackView) -> void:
 	countryside = Countryside.new()
 	add_child(countryside)
 	countryside.build(track, view, scenery.trees, scenery, self)
+	view.done("countryside")
 	if track.has_falling_leaves() and scenery.trees != null:
 		leaves = AutumnLeaves.new()
 		add_child(leaves)
@@ -66,6 +67,7 @@ func build(track: TrackData, view: TrackView) -> void:
 	birds = Birds.new()
 	add_child(birds)
 	birds.build(track, view, scenery.trees, scenery, self)
+	view.done("details")
 	if track.is_sea:
 		sea_life = SeaLife.new()
 		add_child(sea_life)

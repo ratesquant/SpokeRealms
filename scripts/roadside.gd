@@ -49,6 +49,7 @@ func build(track: TrackData, view: TrackView, trees: Trees,
 	_random.seed = hash(track.id + " roadside" + part.key)
 	_add_tufts(track, view)
 	_add_fences(track, view, trees)
+	view.done("fences")
 	_add_flowers(track, view)
 	_add_stones(track, view)
 	_add_flags(track, view)
@@ -85,6 +86,7 @@ func _add_tufts(track: TrackData, view: TrackView) -> void:
 					Vector3(size, height, size)), at))
 		tufts.append_array(places)
 		TrackView.add_group(self, mesh, places, TUFT_VISIBLE + 30.0, false)
+		view.done("tufts", 1.0 / _chunks)
 
 
 ## Flowers grow in patches, each patch mostly of one kind (see tufts.gdshader).
@@ -97,9 +99,13 @@ func _add_flowers(track: TrackData, view: TrackView) -> void:
 	material.set_shader_parameter("pictures", TrackZone.FLOWERS.size())
 	var mesh := tuft_mesh()
 	mesh.surface_set_material(0, material)
+	var wanted := _part.share(track.flower_count)
+	var all := wanted + 1
+	for zone in track.zones:
+		all += _wanted_in(zone, view)
 	for zone in track.zones:
 		_add_zone_flowers(track, view, zone, material)
-	var wanted := _part.share(track.flower_count)
+		view.done("flowers", _wanted_in(zone, view) / float(all))
 	var patches := FastNoiseLite.new()
 	patches.seed = _random.randi() & 0xffff
 	patches.frequency = 0.03
@@ -109,9 +115,11 @@ func _add_flowers(track: TrackData, view: TrackView) -> void:
 			break
 		var sample := _part.from_sample + _random.randf() * (_part.to_sample - _part.from_sample)
 		var offset := (1.0 if _random.randf() < 0.5 else -1.0) * lerpf(4.1, 13.0, _random.randf() ** 1.6)
-		var at := view.ground_at(sample, offset)
-		if patches.get_noise_2d(at.x, at.z) < 0.08 or view.is_under_bridge(sample) \
-				or not view.is_free(sample, offset) or _scenery.is_at_house(at, true):
+		var flat := view.road.plan_at(sample, offset)
+		if patches.get_noise_2dv(flat) < 0.08 or view.is_under_bridge(sample) or not view.is_free(sample, offset):
+			continue
+		var at := view.ground_at(sample, offset)  # last, because it takes the longest
+		if _scenery.is_at_house(at, true):
 			continue
 		var zone := track.zone_at(sample / view.samples)
 		if zone != null and zone.flower_count > 0:
@@ -122,6 +130,14 @@ func _add_flowers(track: TrackData, view: TrackView) -> void:
 		chunks[_chunk(sample)].append(place)
 	for places: Array[Transform3D] in chunks:
 		TrackView.add_group(self, mesh, places, FLOWER_VISIBLE + 30.0, false)
+	view.done("flowers", (wanted + 1) / float(all))
+
+
+## Flowers of a stretch that stand in this section.
+func _wanted_in(zone: TrackZone, view: TrackView) -> int:
+	var from := maxf(zone.from * view.samples, _part.from_sample)
+	var to := minf(zone.to * view.samples, _part.to_sample)
+	return roundi(zone.flower_count * maxf(to - from, 0.0) / ((zone.to - zone.from) * view.samples))
 
 
 ## The flowers of a stretch: scattered in drifts, or planted in rows.
@@ -138,7 +154,7 @@ func _add_zone_flowers(track: TrackData, view: TrackView, zone: TrackZone, wild:
 	var is_field := zone.flower_reach > 14.0
 	var visible_to := FIELD_VISIBLE if is_field else FLOWER_VISIBLE + 15.0
 	var groups: Dictionary[Vector2i, Array] = {}  # by kind and chunk
-	var wanted := roundi(zone.flower_count * (to - from) / ((zone.to - zone.from) * view.samples))
+	var wanted := _wanted_in(zone, view)
 	var count := 0
 	for attempt in 8 * wanted:
 		if count >= wanted:
@@ -148,12 +164,14 @@ func _add_zone_flowers(track: TrackData, view: TrackView, zone: TrackZone, wild:
 		if zone.flower_rows:
 			away = FLOWER_NEAR + 0.9 + roundf((away - FLOWER_NEAR) / ROW_STEP) * ROW_STEP + random.randf_range(-0.1, 0.1)
 		var offset := away if random.randf() < 0.5 else -away
-		var at := view.ground_at(sample, offset)
-		if view.is_under_bridge(sample) or not view.is_free(sample, offset) or _scenery.is_at_house(at, true) \
+		var noise := drifts.get_noise_2dv(view.road.plan_at(sample, offset))
+		if not zone.flower_rows and noise < -0.12:
+			continue
+		if view.is_under_bridge(sample) or not view.is_free(sample, offset) \
 				or view.distance_to_bridge(sample) < 30.0 and away > 9.0:
 			continue
-		var noise := drifts.get_noise_2d(at.x, at.z)
-		if not zone.flower_rows and noise < -0.12:
+		var at := view.ground_at(sample, offset)  # last, because it takes the longest
+		if _scenery.is_at_house(at, true):
 			continue
 		# Neighbouring drifts are of different kinds.
 		var name := zone.flowers[int(clampf(noise * 1.6 + 0.4, 0.0, 0.999) * zone.flowers.size())]

@@ -48,6 +48,7 @@ func build(track: TrackData, view: TrackView, part: TrackSection) -> void:
 		_place(track, view, kind, _random.randf_range(0.8, 1.5))
 	for i in part.share(track.rock_count):
 		_place(track, view, "rock", _random.randf_range(0.5, 1.6))
+	view.done("places")
 	if track.roadside_tree_spacing > 0.0:
 		trees = Trees.new()
 		add_child(trees)
@@ -56,7 +57,9 @@ func build(track: TrackData, view: TrackView, part: TrackSection) -> void:
 		_show("leafy", _leafy_mesh())
 	if trees == null or not track.realistic_pines:
 		_show("pine", _pine_mesh())
+	view.done("trees")
 	_show_houses(track.evening)
+	view.done("houses")
 	if part.count == 1 or not track.zones.is_empty():
 		shrubs = Shrubs.new()
 		add_child(shrubs)
@@ -64,8 +67,10 @@ func build(track: TrackData, view: TrackView, part: TrackSection) -> void:
 		pumpkins = Pumpkins.new()
 		add_child(pumpkins)
 		pumpkins.build(track, view, self, part)
+	view.done("shrubs")
 	_place_boulders(track, view)
 	_show_rocks(view)
+	view.done("rocks")
 	if track.is_sea:
 		return  # see SeaLife
 	var roadside := Roadside.new()

@@ -4,6 +4,7 @@ extends Control
 const RIDE_SCENE := preload("res://scenes/ride.tscn")
 const SCREEN_MARGIN := 24
 const DEBUG_OPTION := "--debug-mode"
+const HELP_TIME := 8000      # us per frame for the core that builds a track, see _build
 
 # Tests replace these before adding this scene, so they never touch real data.
 var storage := RideStorage.new()
@@ -20,6 +21,7 @@ var _music := Music.new()
 var _tracks := TrackLibrary.load_all()
 var _screen: Node
 var _cover: LoadingCover     # null unless a ride is loading
+var _builder: Thread         # null unless a track is being built
 var _realm := TrackLibrary.REALMS[0]  # last tab, so Back returns to it
 
 @onready var _background: ColorRect = $Background
@@ -107,13 +109,48 @@ func start_ride(track: TrackData) -> void:
 	_switch_to(ride)
 
 
-## A long track takes a few seconds to build, and nothing can be drawn during that time.
-func _show_loading() -> void:
-	_cover = LoadingCover.new()
-	_cover.tip = LoadingTips.next(settings)
+## Builds the track of a ride behind the loading screen. That takes some seconds, so another processor
+## core does it, outside the scene tree. Returns false if the ride was left meanwhile.
+func _build(ride: Node) -> bool:
+	_cover = LoadingCover.new(ride.track, LoadingTips.next(settings))
 	add_child(_cover)
 	await get_tree().process_frame
-	await get_tree().process_frame
+	if not is_instance_valid(ride) or _screen != ride:
+		return false
+	var builder := Thread.new()
+	_builder = builder
+	builder.start(ride.prepare.bind(_cover.progress))
+	while builder.is_alive():
+		# It often waits until this core has taken over a mesh. Only once per frame would be slow.
+		var start := Time.get_ticks_usec()
+		while builder.is_alive() and Time.get_ticks_usec() - start < HELP_TIME:
+			RenderingServer.force_sync()
+			OS.delay_usec(500)
+		await get_tree().process_frame
+	if _builder != builder:
+		return false
+	_finish_building()
+	_cover.show_built()
+	for i in 2:  # until that is drawn
+		await get_tree().process_frame
+	return is_instance_valid(ride) and _screen == ride
+
+
+## Waits for the other processor core. Call before the ride is removed.
+func _finish_building() -> void:
+	if _builder == null:
+		return
+	while _builder.is_alive():  # only waiting would freeze the game, see SectionLoader.finish
+		RenderingServer.force_sync()
+		OS.delay_msec(1)
+	_builder.wait_to_finish()
+	_builder = null
+
+
+func _exit_tree() -> void:
+	_finish_building()
+	if is_instance_valid(_screen) and not _screen.is_inside_tree():
+		_screen.free()  # closed while loading
 
 
 ## The ride runs smoothly now, so the rider can see it and it may start.
@@ -135,6 +172,7 @@ func _replace_screen(screen: Node) -> void:
 	if screen is not Control:
 		title = "ride on " + screen.track.id
 	GameLog.write("screen", "opening " + title)
+	_finish_building()
 	if _screen != null:
 		_screen.free()
 	if _cover != null:  # left while loading
@@ -143,12 +181,12 @@ func _replace_screen(screen: Node) -> void:
 	if _monitor != null:
 		_monitor.ride = null
 	_screen = screen
-	if screen is not Control:
-		await _show_loading()
 	if screen is Control:
 		_music.play_menu()
 	else:
 		_music.stop()  # the riding music starts with the clock
+		if not await _build(screen):
+			return
 	_background.visible = screen is Control  # it would hide the 3D view
 	if screen is Control:
 		screen.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -157,5 +195,7 @@ func _replace_screen(screen: Node) -> void:
 	add_child(screen)
 	GameLog.write("screen", "%s ready after %d ms" % [title, Time.get_ticks_msec() - start])
 	if screen is not Control:
+		if _cover.wants_to_leave:
+			screen.ask_to_leave()
 		_cover.lifted.connect(_uncover.bind(screen))
 		_cover.lift_when_smooth()

@@ -37,18 +37,18 @@ func _ready() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 14)
 	column.add_child(row)
-	_keep_button = HexTheme.make_button("Keep riding", &"", _set_open.bind(false))
+	_keep_button = HexTheme.make_button("Keep riding", &"", set_open.bind(false))
 	row.add_child(_keep_button)
 	row.add_child(HexTheme.make_button("Leave ride", HexTheme.SECONDARY, _leave))
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		_set_open(not visible)
+		set_open(not visible)
 		get_viewport().set_input_as_handled()
 
 
-func _set_open(open: bool) -> void:
+func set_open(open: bool) -> void:
 	visible = open
 	get_tree().paused = open
 	if open:
@@ -56,5 +56,5 @@ func _set_open(open: bool) -> void:
 
 
 func _leave() -> void:
-	_set_open(false)
+	set_open(false)
 	leave_confirmed.emit()

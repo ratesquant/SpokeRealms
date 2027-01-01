@@ -225,7 +225,8 @@ func add_far(keys: Array[Vector3i], tiles: Array[MeshInstance3D]) -> void:
 
 
 ## Makes the blocks around these places that do not exist yet. Returns all blocks there.
-func build_blocks_near(places: PackedVector2Array, use_all_cores: bool) -> Array[Vector3i]:
+## done: called with a share of the work after each block.
+func build_blocks_near(places: PackedVector2Array, use_all_cores: bool, done: Callable) -> Array[Vector3i]:
 	var found: Array[Vector3i] = []
 	for place in places:
 		var from := Vector2i(((place - Vector2.ONE * SPLIT[BLOCK]) / BLOCK).floor())
@@ -237,6 +238,7 @@ func build_blocks_near(places: PackedVector2Array, use_all_cores: bool) -> Array
 					found.append(key)
 	for block in found:
 		if not _fine[block].is_empty():
+			done.call(1.0 / found.size())
 			continue
 		var keys: Array[Vector3i] = []
 		_split(block, keys, int(TILE))
@@ -248,6 +250,7 @@ func build_blocks_near(places: PackedVector2Array, use_all_cores: bool) -> Array
 				pieces[-1].set_meta("terrain", true)
 			pieces[-1].add_child(tile)
 		_pieces[block] = pieces
+		done.call(1.0 / found.size())
 	return found
 
 
@@ -288,7 +291,7 @@ func _make_tiles(keys: Array[Vector3i], use_all_cores: bool) -> Array[MeshInstan
 	if use_all_cores:
 		# The heights only read shared data, so all processor cores can work on them.
 		var task := WorkerThreadPool.add_group_task(func(i: int) -> void:
-			results[i] = _tile_values(keys[i]), keys.size())
+			results[i] = _tile_values(keys[i]), keys.size(), -1, true)
 		WorkerThreadPool.wait_for_group_task_completion(task)
 	else:
 		for i in keys.size():

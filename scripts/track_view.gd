@@ -29,6 +29,8 @@ var fireworks: Fireworks
 var sea: Sea                 # null on land
 var message_at := -1.0       # sample where a chalk message can be, -1 without a free place
 
+var progress: BuildProgress  # null except while the loading screen shows it
+
 var _bridge_sample := -1     # -1 without a bridge
 var _track: TrackData
 var _leaves: FallingLeaves
@@ -46,12 +48,14 @@ func build(track: TrackData, fog_color := Daylight.DAY_FOG, everywhere := false)
 	road = RoadLine.new(track)
 	samples = road.samples
 	_build_curve()
+	done("line")
 	_make_road_material(track)
 	# Other processor cores work on the junctions meanwhile. They make no meshes, so waiting is safe.
 	var spacing := _dash_spacing(track)
 	var junctions := WorkerThreadPool.add_group_task(func(i: int) -> void:
 		road.junctions[i].prepare(spacing), road.junctions.size()) if not road.junctions.is_empty() else -1
 	_add_ground(track)
+	done("land")
 	_add_bridge()
 	_add_gate(0)
 	if not track.is_loop and _rail_point(0).distance_to(_rail_point(samples)) > 5.0:
@@ -70,6 +74,7 @@ func build(track: TrackData, fog_color := Daylight.DAY_FOG, everywhere := false)
 	if junctions >= 0:
 		WorkerThreadPool.wait_for_group_task_completion(junctions)
 		_add_junctions(track)
+	done("junctions")
 	fog = RoadFog.new()
 	add_child(fog)
 	fog.build(track, self, fog_color)
@@ -84,6 +89,14 @@ func build(track: TrackData, fog_color := Daylight.DAY_FOG, everywhere := false)
 	rainbow.build(track, self)
 	if sea != null:
 		sea.sky = [balloons, rainbow]
+	done("sky")
+
+
+## Tells the loading screen that a part is there.
+## amount: 1 for the whole part, or less for a piece of it.
+func done(part: String, amount := 1.0) -> void:
+	if progress != null:
+		progress.done(part, amount)
 
 
 ## Moves everything that reacts to the rider. share: part of the lap, 0 to 1.
