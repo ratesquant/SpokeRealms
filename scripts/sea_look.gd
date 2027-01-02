@@ -8,6 +8,8 @@ const GROUND := preload("res://shaders/sea/sea_ground.gdshader")
 const ROAD := preload("res://shaders/sea/sea_road.gdshader")
 const WATER := preload("res://shaders/sea/water.gdshader")
 const OBJECT := preload("res://shaders/sea/sea_object.gdshader")
+const PLANT := preload("res://shaders/sea/sea_plant.gdshader")
+const CORAL := preload("res://shaders/sea/sea_coral.gdshader")
 const SEAGRASS := preload("res://shaders/sea/seagrass.gdshader")
 const SWIM := preload("res://shaders/sea/swim.gdshader")
 const GLASS := preload("res://shaders/sea/glass.gdshader")
@@ -26,6 +28,7 @@ const VOLCANO := preload("res://shaders/sea/volcano.gdshader")
 const CAUSTICS := preload("res://textures/sea/caustics.png")
 
 static var _made: Dictionary[String, ShaderMaterial] = {}
+static var _calm: Dictionary[ShaderMaterial, ShaderMaterial] = {}
 
 
 ## A new material with the pictures of the sand.
@@ -62,6 +65,15 @@ static func shared(name: String, shader: Shader, settings: Dictionary = {}) -> S
 	return _made[name]
 
 
+## The same look without the slower shader for plants that are changing to another version.
+static func calm(changing: ShaderMaterial) -> ShaderMaterial:
+	if changing not in _calm:
+		var material: ShaderMaterial = changing.duplicate()
+		material.shader = OBJECT
+		_calm[changing] = material
+	return _calm[changing]
+
+
 ## Of a model in models/sea.
 static func model(name: String, shader: Shader, settings: Dictionary = {}) -> ShaderMaterial:
 	if name in _made:
@@ -69,6 +81,6 @@ static func model(name: String, shader: Shader, settings: Dictionary = {}) -> Sh
 	var maps := {}
 	if not settings.get("is_far", false):
 		maps["color_map"] = load(FOLDER + name + "_color.jpg")
-	if shader in [OBJECT, OCTOPUS] and not settings.get("is_far", false):
+	if shader in [OBJECT, PLANT, CORAL, OCTOPUS] and not settings.get("is_far", false):
 		maps["normal_map"] = load(FOLDER + name + "_normal.jpg")
 	return shared(name, shader, maps.merged(settings))

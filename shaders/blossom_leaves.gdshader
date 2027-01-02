@@ -15,6 +15,7 @@ varying vec3 tint;
 varying float light;
 
 #include "res://shaders/tree_sway.gdshaderinc"
+#include "res://shaders/detail.gdshaderinc"
 
 void vertex() {
 	vec3 tree_at = MODEL_MATRIX[3].xyz;
@@ -22,9 +23,16 @@ void vertex() {
 	float tree = fract(sin(dot(tree_at.xz, vec2(12.9898, 78.233))) * 43758.5453);
 	tint = mix(vec3(0.80, 0.90, 0.72), vec3(1.08, 1.0, 0.80), tree);
 	light = COLOR.r * mix(0.85, 1.15, COLOR.b);
+	version = version_at(tree_at, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
+	if (is_unseen(version)) {
+		VERTEX = vec3(0.0);
+	}
 }
 
 void fragment() {
+	if (is_other_version(FRAGCOORD.xy)) {
+		discard;
+	}
 	vec4 leaf = texture(twig_map, UV);
 	// In the right half blue is how bright a petal is; buds, stalks and stamens have no blue.
 	float petal = step(0.5, UV.x) * leaf.b;

@@ -269,7 +269,7 @@ func _show_houses(evening: bool) -> void:
 			add_child(house)
 			if shape == HouseMesh.WINDMILL:
 				var turning := MeshInstance3D.new()
-				turning.mesh = HouseMesh.model("windmill_sails", "windmill")
+				turning.mesh = HouseMesh.windmill_sails()
 				turning.transform = place.translated_local(HouseMesh.SAILS_AT)
 				turning.visibility_range_end = HOUSE_VISIBLE
 				add_child(turning)

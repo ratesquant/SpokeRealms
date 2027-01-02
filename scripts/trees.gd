@@ -51,10 +51,9 @@ const SHADERS: Dictionary[String, Shader] = {
 	"photo_blossoms": preload("res://shaders/photo_blossoms.gdshader"),
 }
 
-## Distance in m from which each mesh is used, up to where the next one starts.
+## Distance in m from which each mesh is used, up to where the next one starts; times Detail.reach.
 const DETAILS: Dictionary[String, float] = {"near": 0.0, "mid": 30.0, "far": 90.0}
 const BARE := 0.40          # share of the twigs without leaves in full autumn
-const SWITCH_MARGIN := 2.0   # m, avoids switching back and forth
 
 const FROM_ROAD := 1.9       # m from the asphalt to the nearest trunk
 const DEPTH := 1.6           # m, trunks are not in one straight line
@@ -288,24 +287,27 @@ func _add_tree(kind: String, shape: int, place: Transform3D, blossom: Color) -> 
 	placed.append(place)
 	shapes.append(shape)
 	species.append(kind)
-	if kind != "fir":
-		_material("leaves", kind, {}).set_shader_parameter("autumn", _autumn)
-		_material("leaves", kind, {}).set_shader_parameter("bare", BARE * _autumn)
+	var places: Array[Transform3D] = [place]
 	var details := DETAILS.keys()
 	for i in details.size():
 		var instance := MeshInstance3D.new()
 		instance.mesh = tree_mesh(kind, shape, details[i])
 		instance.transform = place
-		instance.visibility_range_begin = DETAILS[details[i]]
-		instance.visibility_range_begin_margin = SWITCH_MARGIN if i > 0 else 0.0
-		if i + 1 < details.size():
-			instance.visibility_range_end = DETAILS[details[i + 1]]
-			instance.visibility_range_end_margin = SWITCH_MARGIN
-		else:
+		if kind != "fir":
+			_material("leaves", kind, details[i]).set_shader_parameter("autumn", _autumn)
+			_material("leaves", kind, details[i]).set_shader_parameter("bare", BARE * _autumn)
+		Detail.limit(instance, _shown(details[i]), Detail.apart_of(Detail.box_of(instance.mesh, places), places))
+		if i + 1 == details.size():
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if SPECIES[kind].has("leaves"):
 			instance.set_instance_shader_parameter("blossom", blossom)
 		add_child(instance)
+
+
+## For the shader: from where to where a version is used, 0 = no limit.
+static func _shown(detail: String) -> Vector2:
+	var next := DETAILS.keys().find(detail) + 1
+	return Vector2(DETAILS[detail], DETAILS.values()[next] if next < DETAILS.size() else 0.0)
 
 
 static func tree_mesh(kind: String, shape: int, detail: String) -> Mesh:
@@ -313,19 +315,20 @@ static func tree_mesh(kind: String, shape: int, detail: String) -> Mesh:
 	if key not in _meshes:
 		var mesh: ArrayMesh = load("%s/%s.res" % [FOLDER, key])
 		var bark: String = SPECIES[kind]["bark"]
-		mesh.surface_set_material(0, _material("bark", kind,
+		mesh.surface_set_material(0, _material("bark", kind, detail,
 				{"color_map": bark + "_color.jpg", "normal_map": bark + "_normal.jpg"}))
-		mesh.surface_set_material(1, _material("leaves", kind,
+		mesh.surface_set_material(1, _material("leaves", kind, detail,
 				{"twig_map": SPECIES[kind]["twigs"]}))
 		_meshes[key] = mesh
 	return _meshes[key]
 
 
-static func _material(shader: String, kind: String, maps: Dictionary) -> ShaderMaterial:
-	var key := shader + " " + kind
+static func _material(shader: String, kind: String, detail: String, maps: Dictionary = {}) -> ShaderMaterial:
+	var key := "%s %s %s" % [shader, kind, detail]
 	if key not in _materials:
 		var material := ShaderMaterial.new()
 		material.shader = SHADERS[SPECIES[kind].get("leaves", shader) if shader == "leaves" else shader]
+		material.set_shader_parameter("shown", _shown(detail))
 		if shader == "leaves":
 			material.set_shader_parameter("brightness", SPECIES[kind]["brightness"])
 		for map: String in maps:

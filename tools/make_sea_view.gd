@@ -11,7 +11,6 @@ const CAMERA_AT := 541.0
 const CAMERA_ASIDE := 15.5          # m to the right of the road
 const CAMERA_HEIGHT := 2.3          # m above the road
 const LOOK_AT := Vector3(3.6, -1.6, 575.0)  # aside, above the road, m of the lap
-const DETAILS_WITHIN := 90.0        # m; 24 in the game
 
 ## Kind, m of the lap, aside, above the road, length of the way around, how many, spread, size
 const ANIMALS := [["turtle", 556, 10.5, 3.3, 3, 1, 0, 1.25], ["blue_tang", 566, 11.0, 2.6, 4, 24, 3.4, 1.5],
@@ -47,6 +46,7 @@ func _run() -> void:
 		animals.append(animal)
 	track.sea_animals = animals
 	track.chalk_spacing = 0.0
+	Detail.level = Detail.HIGHEST
 	var ride: Node = load("res://scenes/ride.tscn").instantiate()
 	ride.track = track
 	ride.storage = RideStorage.new(FOLDER)
@@ -59,13 +59,6 @@ func _run() -> void:
 	ride._previous_s = RIDER_AT
 	await create_timer(4.0).timeout  # the sections ahead
 	ride.set_process(false)
-	for life: SeaLife in ride.find_children("*", "SeaLife", true, false):
-		for group in life.get_children():
-			if group is MultiMeshInstance3D and group.visibility_range_end > 0.0:
-				if group.visibility_range_end == SeaLife.DETAILS_WITHIN:
-					group.visibility_range_end = DETAILS_WITHIN
-				elif group.visibility_range_begin > 0.0:
-					group.visibility_range_begin = DETAILS_WITHIN
 	var view: TrackView = ride._track_view
 	var camera := Camera3D.new()
 	picture.add_child(camera)

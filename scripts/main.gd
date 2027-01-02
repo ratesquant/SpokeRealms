@@ -22,6 +22,8 @@ var _tracks := TrackLibrary.load_all()
 var _screen: Node
 var _cover: LoadingCover     # null unless a ride is loading
 var _builder: Thread         # null unless a track is being built
+var _meter: SpeedMeter       # of the last ride, null before its first frame
+var _meter_screen := ""     # see _screen_kind
 var _realm := TrackLibrary.REALMS[0]  # last tab, so Back returns to it
 
 @onready var _background: ColorRect = $Background
@@ -66,7 +68,7 @@ func show_details(track: TrackData) -> void:
 
 
 func show_settings() -> void:
-	var screen := SettingsScreen.new(settings, sensors)
+	var screen := SettingsScreen.new(settings, sensors, settings.detail_tuner(_screen_kind()).level)
 	screen.back_pressed.connect(show_selection)
 	_switch_to(screen)
 
@@ -94,8 +96,31 @@ func _has_power_source() -> bool:
 	return debug_mode or BleSensors.POWER in sensors.paired
 
 
+## The speed depends on both, so each pair has its own level of detail.
+func _screen_kind() -> String:
+	return "%s %dx%d" % [RenderingServer.get_video_adapter_name(), get_window().size.x, get_window().size.y]
+
+
+## Chooses the level of detail of the next ride from the speed of this one.
+func _adjust_detail() -> void:
+	if not is_instance_valid(_meter) or settings.detail != GameSettings.DETAIL_AUTOMATIC:
+		return
+	if _screen_kind() != _meter_screen:
+		GameLog.write("detail", "the size of the picture changed, so this ride does not count")
+		return
+	var result := DetailTuner.judge(_meter.seconds, _meter.slow_share(), _meter.gpu_share())
+	var tuner := settings.detail_tuner(_meter_screen)
+	tuner.learn(result)
+	settings.detail_known[_meter_screen] = tuner.to_dictionary()
+	settings.save()
+	GameLog.write("detail", "level %d of %d was %s: %d of %d s slow, graphics card %.0f%%; next ride level %d (smooth %d, slow %s)" % [
+			Detail.level, Detail.HIGHEST, DetailTuner.RESULTS[result], _meter.slow_seconds, _meter.seconds,
+			100.0 * _meter.gpu_share(), tuner.level, tuner.smooth, str(tuner.slow) if tuner.slow <= Detail.HIGHEST else "unknown"])
+
+
 ## A ride that never moved is not saved and has nothing to show.
 func _after_ride(ride: Node) -> void:
+	_adjust_detail()
 	if ride.saved_ride.is_empty():
 		show_details(ride.track)
 		return
@@ -105,6 +130,10 @@ func _after_ride(ride: Node) -> void:
 
 
 func start_ride(track: TrackData) -> void:
+	_meter_screen = _screen_kind()
+	Detail.level = settings.detail_level(_meter_screen)
+	GameLog.write("detail", "level %d of %d, %s, on %s" % [Detail.level, Detail.HIGHEST,
+			GameSettings.DETAIL_CHOICES[settings.detail].to_lower(), _meter_screen])
 	var ride := RIDE_SCENE.instantiate()
 	ride.track = track
 	ride.storage = storage
@@ -167,6 +196,8 @@ func _exit_tree() -> void:
 func _uncover(ride: Node) -> void:
 	_cover = null  # frees itself
 	ride.is_covered = false
+	_meter = SpeedMeter.new()
+	ride.add_child(_meter)
 	if _monitor != null:
 		_monitor.ride = ride
 

@@ -60,7 +60,7 @@ func _add_tufts(track: TrackData, view: TrackView) -> void:
 	material.shader = preload("res://shaders/tufts.gdshader")
 	material.set_shader_parameter("tuft_map", preload("res://textures/grass/tuft.png"))
 	material.set_shader_parameter("variation_map", Clouds.NOISE)
-	material.set_shader_parameter("visible_to", TUFT_VISIBLE)
+	material.set_shader_parameter("visible_to", TUFT_VISIBLE * Detail.reach)
 	material.set_shader_parameter("autumn_grass", track.autumn)
 	var mesh := tuft_mesh()
 	mesh.surface_set_material(0, material)
@@ -85,7 +85,7 @@ func _add_tufts(track: TrackData, view: TrackView) -> void:
 			places.append(Transform3D(Basis(Vector3.UP, turn).scaled(
 					Vector3(size, height, size)), at))
 		tufts.append_array(places)
-		TrackView.add_group(self, mesh, places, TUFT_VISIBLE + 30.0, false)
+		TrackView.add_group(self, mesh, places, TUFT_VISIBLE * Detail.reach + 30.0, false)
 		view.done("tufts", 1.0 / _chunks)
 
 
@@ -95,7 +95,7 @@ func _add_flowers(track: TrackData, view: TrackView) -> void:
 	material.shader = preload("res://shaders/tufts.gdshader")
 	material.set_shader_parameter("tuft_map", preload("res://textures/flowers/flowers.png"))
 	material.set_shader_parameter("variation_map", Clouds.NOISE)
-	material.set_shader_parameter("visible_to", FLOWER_VISIBLE)
+	material.set_shader_parameter("visible_to", FLOWER_VISIBLE * Detail.reach)
 	material.set_shader_parameter("pictures", TrackZone.FLOWERS.size())
 	var mesh := tuft_mesh()
 	mesh.surface_set_material(0, material)
@@ -129,7 +129,7 @@ func _add_flowers(track: TrackData, view: TrackView) -> void:
 		flowers.append(place)
 		chunks[_chunk(sample)].append(place)
 	for places: Array[Transform3D] in chunks:
-		TrackView.add_group(self, mesh, places, FLOWER_VISIBLE + 30.0, false)
+		TrackView.add_group(self, mesh, places, FLOWER_VISIBLE * Detail.reach + 30.0, false)
 	view.done("flowers", (wanted + 1) / float(all))
 
 
@@ -152,7 +152,7 @@ func _add_zone_flowers(track: TrackData, view: TrackView, zone: TrackZone, wild:
 	drifts.seed = random.randi() & 0xffff
 	drifts.frequency = 0.05
 	var is_field := zone.flower_reach > 14.0
-	var visible_to := FIELD_VISIBLE if is_field else FLOWER_VISIBLE + 15.0
+	var visible_to := (FIELD_VISIBLE if is_field else FLOWER_VISIBLE + 15.0) * Detail.reach
 	var groups: Dictionary[Vector2i, Array] = {}  # by kind and chunk
 	var wanted := _wanted_in(zone, view)
 	var count := 0
@@ -236,7 +236,7 @@ func _add_stones(track: TrackData, view: TrackView) -> void:
 		chunks[_chunk(sample)].append(place)
 	for i in chunks.size():
 		TrackView.add_group(self, RockMesh.create(i % RockMesh.SHAPES, 1), chunks[i],
-				STONE_VISIBLE + 25.0, false)
+				STONE_VISIBLE * Detail.reach + 25.0, false)
 
 
 func _chunk(sample: float) -> int:

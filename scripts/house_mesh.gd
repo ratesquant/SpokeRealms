@@ -69,6 +69,7 @@ const WHITE := Color(1, 1, 1)
 
 static var _meshes: Dictionary[int, ArrayMesh] = {}
 static var _materials: Dictionary[int, Material] = {}
+static var _sails: ArrayMesh
 static var _window_light := 0.0
 static var _with_windows: Array[ShaderMaterial] = []  # of the models
 
@@ -105,6 +106,13 @@ static func create(shape: int) -> ArrayMesh:
 	return _meshes[shape]
 
 
+static func windmill_sails() -> ArrayMesh:
+	if _sails == null:
+		_sails = model("windmill_sails", "windmill")
+	return _sails
+
+
+## Only once for each name: a new material for a mesh on the screen cannot be set by another processor core.
 static func model(name: String, picture: String) -> ArrayMesh:
 	var mesh: ArrayMesh = load("res://models/buildings/%s.res" % name)
 	if name in WINDOWS:

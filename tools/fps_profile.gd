@@ -1,7 +1,7 @@
 extends SceneTree
 ## Measures how fast each part of a track is drawn, to see where there is time for more details
 ## and where there is too much:
-## godot --path <project> --audio-driver Dummy --script res://tools/fps_profile.gd -- <track file> <result.csv> [places]
+## godot --path <project> --audio-driver Dummy --script res://tools/fps_profile.gd -- <track file> <result.csv> [places] [level of detail]
 ## Needs a real window, 2560x1440 (the screen of the slowest PC we support), and nothing else
 ## running. Compare two versions in turns, because a PC gets slower after heavy work.
 
@@ -18,6 +18,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	var data := "user://fps_profile"  # never the real ride history
+	Detail.level = int(arguments[3]) if arguments.size() > 3 else 0
 	var ride: Node = load("res://scenes/ride.tscn").instantiate()
 	ride.track = load(arguments[0])
 	ride.storage = RideStorage.new(data)
@@ -59,7 +60,7 @@ func _run() -> void:
 		lines.append(line)
 	FileAccess.open(arguments[1], FileAccess.WRITE).store_string("\n".join(lines) + "\n")
 	for view in VIEWS:
-		print("PROFILE %s view %d: %.1f ms on average (%d fps), slowest place %.1f ms (%d fps)" % [ride.track.id, view + 1,
+		print("PROFILE %s level %d view %d: %.1f ms on average (%d fps), slowest place %.1f ms (%d fps)" % [ride.track.id, Detail.level, view + 1,
 				totals[view], roundi(1000.0 / totals[view]), slowest[view], roundi(1000.0 / slowest[view])])
 	quit()
 

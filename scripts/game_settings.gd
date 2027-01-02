@@ -24,6 +24,13 @@ const GHOST_CHOICES: Array[String] = ["Off", "On", "+ watts"]
 
 var ghost := GHOST_OFF           # a gray rider that repeats the best lap
 
+enum { DETAIL_AUTOMATIC, DETAIL_BASIC, DETAIL_BEST }
+const DETAIL_CHOICES: Array[String] = ["Auto", "Basic", "Best"]
+
+var detail := DETAIL_AUTOMATIC
+## What DetailTuner knows, by graphics card and size of the picture; not in the menu.
+var detail_known := {}
+
 var _path: String
 
 
@@ -44,6 +51,12 @@ func _init(path: String = "user://settings.json") -> void:
 	var choice: Variant = saved.get("ghost")
 	if choice is float:
 		ghost = clampi(int(choice), GHOST_OFF, GHOST_WITH_WATTS)
+	var wanted: Variant = saved.get("detail")
+	if wanted is float:
+		detail = clampi(int(wanted), DETAIL_AUTOMATIC, DETAIL_BEST)
+	var known: Variant = saved.get("detail_known")
+	if known is Dictionary:
+		detail_known = known
 	var tip: Variant = saved.get("next_tip")
 	if tip is float:
 		next_tip = maxi(int(tip), 0)
@@ -53,6 +66,16 @@ func _init(path: String = "user://settings.json") -> void:
 	var drawing: Variant = saved.get("next_drawing")
 	if drawing is float:
 		next_drawing = maxi(int(drawing), 0)
+
+
+func detail_tuner(screen: String) -> DetailTuner:
+	var known: Variant = detail_known.get(screen)
+	return DetailTuner.new(known if known is Dictionary else {})
+
+
+## The level of the next ride.
+func detail_level(screen: String) -> int:
+	return [detail_tuner(screen).level, 0, Detail.HIGHEST][detail]
 
 
 func switch_music() -> void:
@@ -71,6 +94,8 @@ func save() -> void:
 		"large_cards": large_cards,
 		"light_cards": light_cards,
 		"ghost": ghost,
+		"detail": detail,
+		"detail_known": detail_known,
 		"next_tip": next_tip,
 		"next_message": next_message,
 		"next_drawing": next_drawing,

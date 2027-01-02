@@ -11,9 +11,11 @@ const NEAREST := 5.5         # m from the centre line, outside the tube
 const CLEAR := 4.8           # m, nothing comes nearer than this
 const CORALS_TO := 30.0
 const CHUNK := 25.0          # m of the lap drawn as one group
-## Further away than this (from the middle of the group) corals have few triangles and no shadow.
-const DETAILS_WITHIN := 24.0 # m
+const SMALL_CHUNK := 16.0     # m, squares of the ground, for everything with a light version
+## Further away than this corals have few triangles and no shadow. All these distances times Detail.reach.
+const DETAILS_WITHIN := 22.5 # m, so that half of the change is done at 24
 const PALM_DETAILS := Vector2(26.0, 75.0)  # m, where the lighter versions of a palm begin
+const PALM_VERSIONS: Dictionary[String, Vector2] = {"": Vector2(0.0, PALM_DETAILS.x), "_far": PALM_DETAILS, "_furthest": Vector2(PALM_DETAILS.y, 0.0)}
 const BOULDERS: Array[int] = [1, 3, 6, 9]  # few shapes, so few groups are needed
 const CORAL_VISIBLE := 125.0 # m
 const GRASS_VISIBLE := 60.0
@@ -564,9 +566,27 @@ func _pick(colors: Array) -> Color:
 	return colors[_random.randi() % colors.size()]
 
 
+## They stand close together and fill the view, see shaders/sea/sea_coral.gdshader.
+static func is_dense(kind: String) -> bool:
+	return kind in CORALS or kind == "kelp"
+
+
+static func has_versions(kind: String) -> bool:
+	return kind in CORALS or kind in PLANTS or kind in ["kelp", "palm", "leaning_palm"]
+
+
+## m, where the light version begins and ends.
+static func levels_of(kind: String) -> Vector2:
+	if kind in PLANTS:
+		return TALL_LEVELS if PLANTS[kind].get("is_tall", false) else PLANT_LEVELS
+	return LEVELS
+
+
 func _keep(kind: String, place: Transform3D, color: Color) -> void:
 	var chunk := int(_view.along_road(place.origin).x * _view.sample_length() / CHUNK)
 	var key := "%s %d" % [kind, chunk]
+	if has_versions(kind):
+		key = "%s %d %d" % [kind, floori(place.origin.x / SMALL_CHUNK), floori(place.origin.z / SMALL_CHUNK)]
 	if key not in _groups:
 		_groups[key] = [[] as Array[Transform3D], [] as Array[Color]]
 	_groups[key][0].append(place)
@@ -584,10 +604,16 @@ func _show() -> void:
 		if kind in ["palm", "leaning_palm"]:
 			_show_palms(kind, places)
 			continue
+		if has_versions(kind):
+			var levels := levels_of(kind)
+			_add_version(_many(mesh_of(kind), places, colors, false), material_of(kind), Vector2(0.0, levels.x), places, true)
+			var far := Vector2(levels.x, 0.0)  # its own end is hidden by the water, or too small to see
+			_add_version(_many(mesh_of(kind + "_far"), places, colors, false), far_material(kind, far), far, places, levels == TALL_LEVELS, levels.y * Detail.reach)
+			continue
 		var group := MultiMeshInstance3D.new()
 		group.multimesh = _many(mesh_of(kind), places, colors, kind in ["bubble", "crab"])
 		group.material_override = material_of(kind)
-		group.visibility_range_end = GRASS_VISIBLE if kind in ["seagrass", "bubble", "starfish"] else CORAL_VISIBLE
+		group.visibility_range_end = (GRASS_VISIBLE if kind in ["seagrass", "bubble", "starfish"] else CORAL_VISIBLE) * Detail.reach
 		if kind in SeaProps.KINDS or kind in ["flame", "poles"]:
 			group.visibility_range_end = 700.0 if kind in SeaProps.HUTS or kind == "poles" else 260.0
 		if kind in ["crab", "shell"]:
@@ -601,20 +627,28 @@ func _show() -> void:
 		if kind in ["seagrass", "shaft", "bubble", "starfish", "flame", "poles", "pearl", "shell"]:
 			group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(group)
-		if kind in CORALS or kind in PLANTS or kind == "kelp":
-			var levels := LEVELS
-			if kind in PLANTS:
-				levels = TALL_LEVELS if PLANTS[kind].get("is_tall", false) else PLANT_LEVELS
-			group.visibility_range_end = levels.x
-			var far := MultiMeshInstance3D.new()
-			far.multimesh = _many(mesh_of(kind + "_far"), places, colors, false)
-			far.material_override = far_material(kind)
-			far.visibility_range_begin = levels.x
-			far.visibility_range_end = levels.y
-			if levels != TALL_LEVELS:
-				far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(far)
 	_groups.clear()
+
+
+## what: a MultiMesh, or the mesh of a single plant. visible_to: m, for a version without an end of its own.
+func _add_version(what: Resource, material: ShaderMaterial, shown: Vector2, places: Array[Transform3D], shadows: bool, visible_to := 0.0) -> void:
+	var mesh: Mesh = what.mesh if what is MultiMesh else what
+	var apart := Detail.apart_of(Detail.box_of(mesh, places), places)
+	for part in Detail.parts_of(shown, apart, material.shader == SeaLook.PLANT and shown != PALM_VERSIONS["_furthest"]):
+		var instance: GeometryInstance3D
+		if what is MultiMesh:
+			instance = MultiMeshInstance3D.new()
+			instance.multimesh = what
+		else:
+			instance = MeshInstance3D.new()
+			instance.mesh = mesh
+			instance.transform = places[0]
+		instance.material_override = material if part["is_changing"] else SeaLook.calm(material)
+		instance.visibility_range_begin = part["range"].x
+		instance.visibility_range_end = part["range"].y if part["range"].y > 0.0 else visible_to
+		if not shadows:
+			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(instance)
 
 
 ## is_custom: the colors are numbers for the shader.
@@ -637,16 +671,9 @@ func _many(mesh: Mesh, places: Array[Transform3D], colors: Array[Color], is_cust
 ## One by one, because they are large and seen from far away.
 func _show_palms(kind: String, places: Array[Transform3D]) -> void:
 	for place in places:
-		for level: Array in [["", 0.0, PALM_DETAILS.x], ["_far", PALM_DETAILS.x, PALM_DETAILS.y], ["_furthest", PALM_DETAILS.y, 0.0]]:
-			var palm := MeshInstance3D.new()
-			palm.mesh = mesh_of(kind + level[0])
-			palm.transform = place
-			palm.material_override = material_of("palm") if level[0] == "" else far_material("palm")
-			palm.visibility_range_begin = level[1]
-			palm.visibility_range_end = level[2]
-			if level[0] == "_furthest":
-				palm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(palm)
+		for level in PALM_VERSIONS:
+			_add_version(mesh_of(kind + level), material_of("palm") if level == "" else far_material("palm", PALM_VERSIONS[level]),
+					PALM_VERSIONS[level], [place], level != "_furthest")
 
 
 func _add_animal(animal: SeaAnimal, sample: float) -> void:
@@ -710,19 +737,20 @@ static func mesh_of(kind: String) -> Mesh:
 	return _meshes[kind]
 
 
-static func far_material(kind: String) -> ShaderMaterial:
-	var settings: Dictionary = {"is_far": true}
+## shown: from where to where, see shaders/detail.gdshaderinc; zero for plants that are always simple.
+static func far_material(kind: String, shown := Vector2.ZERO) -> ShaderMaterial:
+	var settings: Dictionary = {"is_far": true, "shown": shown}
 	if kind in CORALS:
 		settings["painted"] = CORALS[kind]["painted"]
 	elif kind == "palm":
 		settings.merge({"sway": 0.012, "brightness": 1.2})
 	else:
 		settings.merge(_plant_look(kind))
-	return SeaLook.shared(kind + " far", SeaLook.OBJECT, settings)
+	return SeaLook.shared("%s far %.0f" % [kind, shown.x], SeaLook.OBJECT if shown == Vector2.ZERO else SeaLook.CORAL if is_dense(kind) else SeaLook.PLANT, settings)
 
 
 static func _plant_look(kind: String) -> Dictionary:
-	return {"sway": 0.05, "brightness": 1.5} if kind == "kelp" else {"sway": 0.012, "brightness": 1.15}
+	return {"sway": 0.05, "brightness": 1.5, "grows": 0.12} if kind == "kelp" else {"sway": 0.012, "brightness": 1.15}
 
 
 static func material_of(kind: String) -> ShaderMaterial:
@@ -733,9 +761,9 @@ static func material_of(kind: String) -> ShaderMaterial:
 	if kind in ANIMALS:
 		return SeaLook.model(kind, SeaLook.SWIM, ANIMALS[kind])
 	if kind in CORALS:
-		return SeaLook.model(kind, SeaLook.OBJECT, {"painted": CORALS[kind]["painted"], "sway": CORALS[kind]["sway"]})
+		return SeaLook.model(kind, SeaLook.CORAL, {"painted": CORALS[kind]["painted"], "sway": CORALS[kind]["sway"], "shown": Vector2(0.0, LEVELS.x)})
 	if kind in PLANTS or kind == "kelp":
-		return SeaLook.model(kind, SeaLook.OBJECT, _plant_look(kind))
+		return SeaLook.model(kind, SeaLook.CORAL if is_dense(kind) else SeaLook.PLANT, _plant_look(kind).merged({"shown": Vector2(0.0, levels_of(kind).x)}))
 	if kind in ["umbrella", "poles"]:
 		return SeaLook.shared("built", SeaLook.OBJECT, {"is_far": true})
 	if kind in SeaProps.OCTOPUSES:
@@ -760,4 +788,4 @@ static func material_of(kind: String) -> ShaderMaterial:
 			return SeaLook.shared(kind, SeaLook.BUBBLES)
 		"starfish":
 			return SeaLook.model(kind, SeaLook.OBJECT, {"painted": 0.5})
-	return SeaLook.model(kind, SeaLook.OBJECT, {"sway": 0.012, "brightness": 1.2})
+	return SeaLook.model(kind, SeaLook.PLANT, {"sway": 0.012, "brightness": 1.2, "shown": Vector2(0.0, PALM_DETAILS.x)})

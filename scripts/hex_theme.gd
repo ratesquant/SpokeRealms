@@ -14,6 +14,7 @@ const DARK_GRAY := Color("2b2f33")
 # Button looks. The default Button is the orange primary button.
 const SECONDARY := &"SecondaryButton"
 const CHOICE := &"ChoiceButton"      # tabs and options: orange when selected
+const SMALL_CHOICE := &"SmallChoiceButton"  # where many options share a row
 const CARD := &"CardButton"          # track cards, slightly see-through
 const LIGHT_CARD := &"LightCardButton"
 
@@ -24,6 +25,7 @@ static func create() -> Theme:
 	_add_button(theme, &"Button", ORANGE, ORANGE, DARK_GRAY, DARK_GRAY)
 	_add_button(theme, SECONDARY, DARK_TEAL, DARK_TEAL, LIGHT_GRAY, LIGHT_GRAY)
 	_add_button(theme, CHOICE, DARK_TEAL, ORANGE, LIGHT_GRAY, DARK_GRAY)
+	_add_button(theme, SMALL_CHOICE, DARK_TEAL, ORANGE, LIGHT_GRAY, DARK_GRAY, 8.0)
 	_add_card(theme, CARD, Color(DARK_TEAL, 0.8))
 	_add_card(theme, LIGHT_CARD, Color(LIGHT_GRAY, 0.82))
 	theme.set_stylebox("panel", "PanelContainer", card(DARK_TEAL, 24.0, 16.0))
@@ -62,7 +64,7 @@ static func make_label(text: String, font_size: int, color := LIGHT_GRAY) -> Lab
 
 
 static func _add_button(theme: Theme, type: StringName, normal: Color, selected: Color,
-		text: Color, selected_text: Color) -> void:
+		text: Color, selected_text: Color, side_margin := 24.0) -> void:
 	if type != &"Button":
 		theme.set_type_variation(type, &"Button")
 	var pressed := selected if selected != normal else normal.darkened(0.12)
@@ -75,7 +77,7 @@ static func _add_button(theme: Theme, type: StringName, normal: Color, selected:
 		"disabled": RoundedStyleBox.new(Color(DARK_TEAL, 0.6)),
 	}
 	for state in boxes:
-		_set_margins(boxes[state], 24.0, 9.0)
+		_set_margins(boxes[state], side_margin, 9.0)
 		theme.set_stylebox(state, type, boxes[state])
 	for state: String in ["font_color", "font_hover_color", "font_focus_color"]:
 		theme.set_color(state, type, text)

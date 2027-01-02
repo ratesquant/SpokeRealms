@@ -4,14 +4,15 @@ render_mode cull_disabled, vertex_lighting, specular_disabled, shadows_disabled;
 #include "res://shaders/sea/sea.gdshaderinc"
 
 uniform sampler2D tuft_map : source_color, filter_linear_mipmap, repeat_disable;
-uniform float visible_to = 60.0;  // m
+uniform float visible_to = 60.0;  // m, times detail_reach
+global uniform float detail_reach;
 
 varying vec3 at;
 varying vec3 tint;
 
 void vertex() {
 	vec3 foot = MODEL_MATRIX[3].xyz;
-	float size = 1.0 - smoothstep(0.6 * visible_to, visible_to, distance(foot, CAMERA_POSITION_WORLD));
+	float size = 1.0 - smoothstep(0.6, 1.0, distance(foot, CAMERA_POSITION_WORLD) / (visible_to * detail_reach));
 	VERTEX *= size;
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float height = at.y - foot.y;

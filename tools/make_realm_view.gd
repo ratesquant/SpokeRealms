@@ -55,6 +55,7 @@ func _run() -> void:
 	picture.msaa_3d = Viewport.MSAA_4X
 	picture.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(picture)
+	Detail.reach = 100.0  # only the most detailed trees are placed here
 	var ride: Node = load("res://scenes/ride.tscn").instantiate()
 	ride.track = _make_track()
 	ride.storage = RideStorage.new(FOLDER)

@@ -84,6 +84,7 @@ func _ready() -> void:
 			else "power from the keyboard" if keyboard_power else "no power meter is paired, so there is no power")
 	_best_lap = RideStorage.best_lap(storage.load_rides(track.id))
 	_daylight = Daylight.new(track, $Environment, $Sun)
+	Detail.apply_to(get_viewport(), $Sun)
 	if chalk_message != "" and _track_view.message_at >= 0.0:
 		_message = ChalkMessage.new()
 		_track_view.add_child(_message)

@@ -97,12 +97,12 @@ func _draw(view: TrackView, chunks: Array, picture: String, dark: Vector3, light
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://shaders/fallen_leaves.gdshader")
 	material.set_shader_parameter("leaf_map", load("res://textures/leaves/%s.png" % picture))
-	material.set_shader_parameter("visible_to", FALLEN_VISIBLE)
+	material.set_shader_parameter("visible_to", FALLEN_VISIBLE * Detail.reach)
 	material.set_shader_parameter("dark", dark)
 	material.set_shader_parameter("light", light)
 	var mesh := _patch_mesh(material)
 	for places: Array[Transform3D] in chunks:
-		view.add_group(self, mesh, places, FALLEN_VISIBLE + 35.0, false)
+		view.add_group(self, mesh, places, FALLEN_VISIBLE * Detail.reach + 35.0, false)
 
 
 ## A few leaves lying flat, spread over about 1.5 m. The vertex color holds the number of

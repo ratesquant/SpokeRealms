@@ -9,13 +9,15 @@ const NARROW := 156.0        # px, where three do
 const SAMPLE_LENGTH := 0.8   # s of freewheel sound after choosing a volume
 
 var _settings: GameSettings
+var _detail_level: int       # of the next ride, if it is chosen automatically
 var _sensors: BleSensors
 var _music_buttons: ButtonGroup
 var _sample: AudioStreamPlayer
 var _sample_end: Timer
 
 
-func _init(settings: GameSettings, sensors: BleSensors) -> void:
+func _init(settings: GameSettings, sensors: BleSensors, detail_level := 0) -> void:
+	_detail_level = detail_level
 	_settings = settings
 	_sensors = sensors
 
@@ -81,10 +83,13 @@ func _ready() -> void:
 		pickers.add_child(picker)
 	var sounds := HBoxContainer.new()
 	page.add_child(sounds)
-	_add_option(sounds, "Sound effects", "The bike, animals and nature. Choose one to hear it.",
+	_add_option(sounds, "Sound effects", "Choose one to hear it.",
 			GameSound.CHOICES, _settings.effects_volume, _set_effects_volume)
-	_music_buttons = _add_option(sounds, "Music", "Press M at any time to turn it off or on.",
+	_music_buttons = _add_option(sounds, "Music", "Press M to turn it off or on.",
 			GameSound.CHOICES, _settings.music_volume, _set_music_volume)
+	_add_option(sounds, "Graphics", "Auto adapts after rides, now %d of %d." % [_detail_level, Detail.HIGHEST],
+			GameSettings.DETAIL_CHOICES, _settings.detail,
+			func(choice: int) -> void: _settings.detail = choice)
 
 	_sample = AudioStreamPlayer.new()
 	_sample.stream = load(BikeSound.FOLDER + "freewheel_4.wav")
@@ -133,14 +138,14 @@ func _add_option(page: Control, title: String, hint: String, choices: Array[Stri
 		column.add_child(label)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", 12 if choices.size() < 4 else 8)
 	column.add_child(row)
 	var group := ButtonGroup.new()
 	for i in choices.size():
-		var button := HexTheme.make_button(choices[i], HexTheme.CHOICE, _choose.bind(apply, i))
+		var button := HexTheme.make_button(choices[i], HexTheme.CHOICE if choices.size() < 4 else HexTheme.SMALL_CHOICE, _choose.bind(apply, i))
 		button.toggle_mode = true
 		button.button_group = group
-		button.custom_minimum_size.x = [width, 100.0, 116.0][choices.size() - 2]
+		button.custom_minimum_size.x = [width, 100.0, 76.0][choices.size() - 2]
 		button.set_pressed_no_signal(i == selected)
 		row.add_child(button)
 	return group

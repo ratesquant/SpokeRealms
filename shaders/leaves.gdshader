@@ -13,6 +13,7 @@ uniform float bare : hint_range(0.0, 1.0) = 0.0;  // share of the twigs without 
 varying vec3 tint;
 
 #include "res://shaders/tree_sway.gdshaderinc"
+#include "res://shaders/detail.gdshaderinc"
 
 void vertex() {
 	vec3 tree_at = MODEL_MATRIX[3].xyz;
@@ -28,10 +29,17 @@ void vertex() {
 	if (fract(COLOR.b * 17.3) < bare) {
 		VERTEX = vec3(0.0);
 	}
+	version = version_at(tree_at, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
+	if (is_unseen(version)) {
+		VERTEX = vec3(0.0);
+	}
 	tint *= COLOR.r;
 }
 
 void fragment() {
+	if (is_other_version(FRAGCOORD.xy)) {
+		discard;
+	}
 	vec4 leaf = texture(twig_map, UV);
 	// Smaller copies of the picture lose their thin parts; this keeps far crowns full.
 	vec2 size = vec2(textureSize(twig_map, 0));

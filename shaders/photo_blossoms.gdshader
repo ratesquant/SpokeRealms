@@ -13,13 +13,21 @@ const float PETAL_RED = 0.55;  // average red of the petals in the picture, line
 varying float light;
 
 #include "res://shaders/tree_sway.gdshaderinc"
+#include "res://shaders/detail.gdshaderinc"
 
 void vertex() {
 	VERTEX = sway(VERTEX, COLOR.g, MODEL_MATRIX[3].xyz);
 	light = COLOR.r * mix(0.88, 1.12, COLOR.b);
+	version = version_at(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz);
+	if (is_unseen(version)) {
+		VERTEX = vec3(0.0);
+	}
 }
 
 void fragment() {
+	if (is_other_version(FRAGCOORD.xy)) {
+		discard;
+	}
 	vec4 leaf = texture(twig_map, UV);
 	// Petals are pink; the bark is too dark to pass, and the small leaves are green.
 	float petal = smoothstep(0.03, 0.12, leaf.r - 1.1 * leaf.g);
