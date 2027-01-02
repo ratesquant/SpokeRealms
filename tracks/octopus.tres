@@ -8,6 +8,26 @@
 [ext_resource type="Script" path="res://scripts/sea_zone.gd" id="6_bvu7o"]
 [ext_resource type="Script" path="res://scripts/track_zone.gd" id="7_qijpc"]
 
+[sub_resource type="Resource" id="Resource_swim1"]
+script = ExtResource("3_j5stp")
+kind = "octopus_swimming"
+at = 0.386157191674433
+offset = -10.6
+above = 3.3
+radius = Vector2(2.6, 11)
+speed = 1.1
+size = 1.5
+
+[sub_resource type="Resource" id="Resource_swim2"]
+script = ExtResource("3_j5stp")
+kind = "giant_octopus_swimming"
+at = 0.8559179869524697
+offset = -10.8
+above = 3.0
+radius = Vector2(2.6, 11)
+speed = -1.1
+size = 1.4
+
 [sub_resource type="Resource" id="Resource_21d2m"]
 script = ExtResource("3_j5stp")
 kind = "turtle"
@@ -855,9 +875,10 @@ size = 1.6
 script = ExtResource("5_txrw2")
 kind = "blue_octopus"
 at = 0.05783783783783783
-offset = -8.2
-turn = -30.0
+offset = -7.6
+turn = -35.0
 size = 1.7
+den = false
 
 [sub_resource type="Resource" id="Resource_mm0cx"]
 script = ExtResource("5_txrw2")
@@ -875,14 +896,6 @@ offset = 8.8
 turn = 30.0
 size = 1.35
 
-[sub_resource type="Resource" id="Resource_544tw"]
-script = ExtResource("5_txrw2")
-kind = "octopus"
-at = 0.386157191674433
-offset = -8.8
-turn = -30.0
-size = 1.7
-
 [sub_resource type="Resource" id="Resource_trsry"]
 script = ExtResource("5_txrw2")
 kind = "giant_octopus"
@@ -895,25 +908,19 @@ size = 1.5
 script = ExtResource("5_txrw2")
 kind = "octopus"
 at = 0.7333364398881641
-offset = -8.8
-turn = -30.0
+offset = -8.2
+turn = -35.0
 size = 1.7
-
-[sub_resource type="Resource" id="Resource_s0p7w"]
-script = ExtResource("5_txrw2")
-kind = "giant_octopus"
-at = 0.8559179869524697
-offset = -8.8
-turn = -30.0
-size = 1.3
+den = false
 
 [sub_resource type="Resource" id="Resource_jd7it"]
 script = ExtResource("5_txrw2")
 kind = "blue_octopus"
 at = 0.9401677539608574
-offset = 8.2
-turn = 30.0
+offset = 7.6
+turn = 35.0
 size = 1.8
+den = false
 
 [sub_resource type="Resource" id="Resource_s7sxy"]
 script = ExtResource("6_bvu7o")
@@ -1380,6 +1387,14 @@ flowers = PackedStringArray()
 shrubs = PackedStringArray("hydrangea_blue", "green", "rhododendron_pink")
 shrub_count = 40
 
+[sub_resource type="Resource" id="Resource_sign1"]
+script = ExtResource("5_txrw2")
+kind = "sign_crab"
+at = 0.6484
+offset = 5.3
+turn = 72
+size = 2.1
+
 [resource]
 script = ExtResource("1_octo")
 tentacles = PackedVector2Array(642, 3, 714, 4, 859, 6, 1004, 8, 1004, 8, 859, 6, 714, 4, 642, 3)
@@ -1403,8 +1418,8 @@ roadside_stone_count = 0
 zones = Array[ExtResource("7_qijpc")]([SubResource("Resource_d2pbv"), SubResource("Resource_qveku"), SubResource("Resource_05rd7"), SubResource("Resource_7hqxd")])
 is_sea = true
 sea_zones = Array[ExtResource("6_bvu7o")]([SubResource("Resource_s7sxy"), SubResource("Resource_vrkd7"), SubResource("Resource_jubpc"), SubResource("Resource_g2bnb"), SubResource("Resource_th2gl"), SubResource("Resource_0gf1x"), SubResource("Resource_tsouk"), SubResource("Resource_tp4ad"), SubResource("Resource_odlhj"), SubResource("Resource_f0osb"), SubResource("Resource_ce6vp"), SubResource("Resource_ic2ir"), SubResource("Resource_jj4dq"), SubResource("Resource_rhbpe"), SubResource("Resource_lhks7"), SubResource("Resource_tbf7w"), SubResource("Resource_2wngg"), SubResource("Resource_0trfm"), SubResource("Resource_bjeuk"), SubResource("Resource_lc8xv"), SubResource("Resource_wfoly"), SubResource("Resource_wbbae"), SubResource("Resource_icmps"), SubResource("Resource_31gqi"), SubResource("Resource_pmfcw"), SubResource("Resource_yvtx0"), SubResource("Resource_5dwbp"), SubResource("Resource_81o7f"), SubResource("Resource_d7m3s")])
-sea_animals = Array[ExtResource("3_j5stp")]([SubResource("Resource_21d2m"), SubResource("Resource_j5stp"), SubResource("Resource_hpifp"), SubResource("Resource_txrw2"), SubResource("Resource_bvu7o"), SubResource("Resource_qijpc"), SubResource("Resource_hiowr"), SubResource("Resource_jw5m8"), SubResource("Resource_arto1"), SubResource("Resource_ttbvx"), SubResource("Resource_20i7r"), SubResource("Resource_j31d2"), SubResource("Resource_wtmvg"), SubResource("Resource_jp2i8"), SubResource("Resource_abhe5"), SubResource("Resource_ld5a0"), SubResource("Resource_2p28m"), SubResource("Resource_win2n"), SubResource("Resource_vwwpa"), SubResource("Resource_jnkhu"), SubResource("Resource_137qc"), SubResource("Resource_qeyis"), SubResource("Resource_wn6i8"), SubResource("Resource_h44he"), SubResource("Resource_ob3s4"), SubResource("Resource_v7mk0"), SubResource("Resource_wwrvy"), SubResource("Resource_7xd1f"), SubResource("Resource_6lfwl"), SubResource("Resource_ltr50"), SubResource("Resource_6rtui"), SubResource("Resource_smq0f"), SubResource("Resource_y4wj1"), SubResource("Resource_vkunr"), SubResource("Resource_1ij7m"), SubResource("Resource_lbyur"), SubResource("Resource_ekcpd"), SubResource("Resource_6sc60")])
-sea_places = Array[ExtResource("5_txrw2")]([SubResource("Resource_8edd6"), SubResource("Resource_quiwc"), SubResource("Resource_87yx7"), SubResource("Resource_gc22l"), SubResource("Resource_bdhu5"), SubResource("Resource_se4n0"), SubResource("Resource_5wsl8"), SubResource("Resource_nvwag"), SubResource("Resource_gcoq6"), SubResource("Resource_10mv7"), SubResource("Resource_61k3d"), SubResource("Resource_w2jh7"), SubResource("Resource_odcpg"), SubResource("Resource_ega0u"), SubResource("Resource_lp7r1"), SubResource("Resource_xw3kp"), SubResource("Resource_257yt"), SubResource("Resource_yqq0d"), SubResource("Resource_jd62w"), SubResource("Resource_onwx4"), SubResource("Resource_exkly"), SubResource("Resource_bjude"), SubResource("Resource_7alye"), SubResource("Resource_vqdj7"), SubResource("Resource_1tbga"), SubResource("Resource_loe4c"), SubResource("Resource_r24fx"), SubResource("Resource_v8htw"), SubResource("Resource_syoof"), SubResource("Resource_apfte"), SubResource("Resource_nnr56"), SubResource("Resource_jn0dn"), SubResource("Resource_kf2m4"), SubResource("Resource_l6sgi"), SubResource("Resource_jd6en"), SubResource("Resource_my0cc"), SubResource("Resource_xnsfc"), SubResource("Resource_ulpxa"), SubResource("Resource_0qye0"), SubResource("Resource_6j2vx"), SubResource("Resource_qltkl"), SubResource("Resource_aq8dr"), SubResource("Resource_8qaqj"), SubResource("Resource_0qsu3"), SubResource("Resource_cstww"), SubResource("Resource_1xw8x"), SubResource("Resource_th5xk"), SubResource("Resource_fkyo8"), SubResource("Resource_fnfyu"), SubResource("Resource_jfq6w"), SubResource("Resource_c0qm0"), SubResource("Resource_xkfrm"), SubResource("Resource_nyqll"), SubResource("Resource_o2lad"), SubResource("Resource_4ard1"), SubResource("Resource_mm0cx"), SubResource("Resource_7b1jk"), SubResource("Resource_544tw"), SubResource("Resource_trsry"), SubResource("Resource_30jsf"), SubResource("Resource_s0p7w"), SubResource("Resource_jd7it")])
+sea_animals = Array[ExtResource("3_j5stp")]([SubResource("Resource_21d2m"), SubResource("Resource_j5stp"), SubResource("Resource_hpifp"), SubResource("Resource_txrw2"), SubResource("Resource_bvu7o"), SubResource("Resource_qijpc"), SubResource("Resource_hiowr"), SubResource("Resource_jw5m8"), SubResource("Resource_arto1"), SubResource("Resource_ttbvx"), SubResource("Resource_20i7r"), SubResource("Resource_j31d2"), SubResource("Resource_wtmvg"), SubResource("Resource_jp2i8"), SubResource("Resource_abhe5"), SubResource("Resource_ld5a0"), SubResource("Resource_2p28m"), SubResource("Resource_win2n"), SubResource("Resource_vwwpa"), SubResource("Resource_jnkhu"), SubResource("Resource_137qc"), SubResource("Resource_qeyis"), SubResource("Resource_wn6i8"), SubResource("Resource_h44he"), SubResource("Resource_ob3s4"), SubResource("Resource_v7mk0"), SubResource("Resource_wwrvy"), SubResource("Resource_7xd1f"), SubResource("Resource_6lfwl"), SubResource("Resource_ltr50"), SubResource("Resource_6rtui"), SubResource("Resource_smq0f"), SubResource("Resource_y4wj1"), SubResource("Resource_vkunr"), SubResource("Resource_1ij7m"), SubResource("Resource_lbyur"), SubResource("Resource_ekcpd"), SubResource("Resource_6sc60"), SubResource("Resource_swim1"), SubResource("Resource_swim2")])
+sea_places = Array[ExtResource("5_txrw2")]([SubResource("Resource_8edd6"), SubResource("Resource_quiwc"), SubResource("Resource_87yx7"), SubResource("Resource_gc22l"), SubResource("Resource_bdhu5"), SubResource("Resource_se4n0"), SubResource("Resource_5wsl8"), SubResource("Resource_nvwag"), SubResource("Resource_gcoq6"), SubResource("Resource_10mv7"), SubResource("Resource_61k3d"), SubResource("Resource_w2jh7"), SubResource("Resource_odcpg"), SubResource("Resource_ega0u"), SubResource("Resource_lp7r1"), SubResource("Resource_xw3kp"), SubResource("Resource_257yt"), SubResource("Resource_yqq0d"), SubResource("Resource_jd62w"), SubResource("Resource_onwx4"), SubResource("Resource_exkly"), SubResource("Resource_bjude"), SubResource("Resource_7alye"), SubResource("Resource_vqdj7"), SubResource("Resource_1tbga"), SubResource("Resource_loe4c"), SubResource("Resource_r24fx"), SubResource("Resource_v8htw"), SubResource("Resource_syoof"), SubResource("Resource_apfte"), SubResource("Resource_nnr56"), SubResource("Resource_jn0dn"), SubResource("Resource_kf2m4"), SubResource("Resource_l6sgi"), SubResource("Resource_jd6en"), SubResource("Resource_my0cc"), SubResource("Resource_xnsfc"), SubResource("Resource_ulpxa"), SubResource("Resource_0qye0"), SubResource("Resource_6j2vx"), SubResource("Resource_qltkl"), SubResource("Resource_aq8dr"), SubResource("Resource_8qaqj"), SubResource("Resource_0qsu3"), SubResource("Resource_cstww"), SubResource("Resource_1xw8x"), SubResource("Resource_th5xk"), SubResource("Resource_fkyo8"), SubResource("Resource_fnfyu"), SubResource("Resource_jfq6w"), SubResource("Resource_c0qm0"), SubResource("Resource_xkfrm"), SubResource("Resource_nyqll"), SubResource("Resource_o2lad"), SubResource("Resource_4ard1"), SubResource("Resource_mm0cx"), SubResource("Resource_7b1jk"), SubResource("Resource_trsry"), SubResource("Resource_30jsf"), SubResource("Resource_jd7it"), SubResource("Resource_sign1")])
 sea_fleets = Array[ExtResource("4_hpifp")]([SubResource("Resource_4m3or"), SubResource("Resource_wvq0r"), SubResource("Resource_skj5c"), SubResource("Resource_qipyk")])
 volcano_height = 82.0
 volcano_radius = 132.0

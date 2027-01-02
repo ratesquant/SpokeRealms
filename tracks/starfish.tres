@@ -1165,6 +1165,78 @@ flowers = PackedStringArray()
 shrubs = PackedStringArray("hydrangea_pink", "green", "rhododendron_purple")
 shrub_count = 45
 
+[sub_resource type="Resource" id="Resource_flam1"]
+script = ExtResource("4_latx0")
+kind = "flamingo"
+at = 0.2369
+offset = 10.2
+turn = 60
+size = 1.2
+
+[sub_resource type="Resource" id="Resource_flam2"]
+script = ExtResource("4_latx0")
+kind = "flamingo_feeding"
+at = 0.2359
+offset = 12
+turn = -25
+size = 1.18
+
+[sub_resource type="Resource" id="Resource_flam3"]
+script = ExtResource("4_latx0")
+kind = "flamingo"
+at = 0.23748
+offset = 9.4
+turn = 115
+size = 1.08
+
+[sub_resource type="Resource" id="Resource_flam4"]
+script = ExtResource("4_latx0")
+kind = "flamingo"
+at = 0.23756
+offset = 13.2
+turn = 20
+size = 1.25
+
+[sub_resource type="Resource" id="Resource_flam5"]
+script = ExtResource("4_latx0")
+kind = "flamingo"
+at = 0.23786
+offset = 11.3
+turn = -70
+size = 1.15
+
+[sub_resource type="Resource" id="Resource_flam6"]
+script = ExtResource("4_latx0")
+kind = "flamingo_feeding"
+at = 0.23612
+offset = 14.6
+turn = 100
+size = 1.22
+
+[sub_resource type="Resource" id="Resource_flam7"]
+script = ExtResource("4_latx0")
+kind = "flamingo"
+at = 0.23808
+offset = 13.4
+turn = 75
+size = 1.04
+
+[sub_resource type="Resource" id="Resource_flam8"]
+script = ExtResource("4_latx0")
+kind = "flamingo"
+at = 0.237
+offset = 15
+turn = -20
+size = 1.16
+
+[sub_resource type="Resource" id="Resource_flam9"]
+script = ExtResource("4_latx0")
+kind = "flamingo_feeding"
+at = 0.2364
+offset = 9.6
+turn = 160
+size = 1.1
+
 [resource]
 script = ExtResource("2_iivni")
 id = "starfish"
@@ -1189,5 +1261,5 @@ zones = Array[ExtResource("6_1o47d")]([SubResource("Resource_1oxsy"), SubResourc
 is_sea = true
 sea_zones = Array[ExtResource("5_2vnvl")]([SubResource("Resource_sx40l"), SubResource("Resource_wnrxn"), SubResource("Resource_xjuy1"), SubResource("Resource_1cmf4"), SubResource("Resource_6x0ls"), SubResource("Resource_16w2a"), SubResource("Resource_qp8lt"), SubResource("Resource_8q4c0"), SubResource("Resource_wlhq8"), SubResource("Resource_23ea7"), SubResource("Resource_ld0j0"), SubResource("Resource_sga6w"), SubResource("Resource_6st6r"), SubResource("Resource_h5de0"), SubResource("Resource_r2mwb"), SubResource("Resource_hgju1"), SubResource("Resource_6d255"), SubResource("Resource_5py4v")])
 sea_animals = Array[ExtResource("3_b51wt")]([SubResource("Resource_87dh3"), SubResource("Resource_27fhk"), SubResource("Resource_kwl5e"), SubResource("Resource_g0kgf"), SubResource("Resource_vn5sk"), SubResource("Resource_fbmb0"), SubResource("Resource_v807g"), SubResource("Resource_ryqgm"), SubResource("Resource_wg1g6"), SubResource("Resource_viij4"), SubResource("Resource_sxuoi"), SubResource("Resource_eykna"), SubResource("Resource_v4p7o"), SubResource("Resource_3mwu0"), SubResource("Resource_2este"), SubResource("Resource_1j2nl"), SubResource("Resource_4v1xq"), SubResource("Resource_40x7q"), SubResource("Resource_uty3d"), SubResource("Resource_ua5j8"), SubResource("Resource_4rvgo"), SubResource("Resource_m4uav"), SubResource("Resource_s4g2u"), SubResource("Resource_1nqsm"), SubResource("Resource_cv5sq"), SubResource("Resource_pi7s8"), SubResource("Resource_j0mk6"), SubResource("Resource_bfpsu"), SubResource("Resource_kppbx"), SubResource("Resource_7vknf"), SubResource("Resource_prwhw"), SubResource("Resource_1ytlx"), SubResource("Resource_ddrsb"), SubResource("Resource_3ywm0"), SubResource("Resource_ns30t"), SubResource("Resource_04363"), SubResource("Resource_dhbt2"), SubResource("Resource_mbhrq"), SubResource("Resource_de7bx")])
-sea_places = Array[ExtResource("4_latx0")]([SubResource("Resource_c5w4f"), SubResource("Resource_fjhtk"), SubResource("Resource_ab3gf"), SubResource("Resource_vfcsu"), SubResource("Resource_rmsoa"), SubResource("Resource_7nrhj"), SubResource("Resource_ebj16"), SubResource("Resource_rnuqg"), SubResource("Resource_akeoo"), SubResource("Resource_30eq2"), SubResource("Resource_hsofn"), SubResource("Resource_vhkvw"), SubResource("Resource_kmt8n"), SubResource("Resource_u52tn"), SubResource("Resource_jhgxa"), SubResource("Resource_7754f"), SubResource("Resource_l2iv0"), SubResource("Resource_1hf3v"), SubResource("Resource_pwy24"), SubResource("Resource_78afn"), SubResource("Resource_l2fcx"), SubResource("Resource_hore8"), SubResource("Resource_j22da"), SubResource("Resource_vccl6"), SubResource("Resource_osvph"), SubResource("Resource_mwj4o"), SubResource("Resource_g7nk3"), SubResource("Resource_qeeju"), SubResource("Resource_k1243"), SubResource("Resource_c3u2e"), SubResource("Resource_u3n0s"), SubResource("Resource_o4nys"), SubResource("Resource_4vyjm"), SubResource("Resource_16w5r"), SubResource("Resource_e5orb"), SubResource("Resource_anhxn"), SubResource("Resource_ra6u5"), SubResource("Resource_ahfv1"), SubResource("Resource_h2g8w"), SubResource("Resource_6l7wx"), SubResource("Resource_h1has"), SubResource("Resource_dj0r6"), SubResource("Resource_us5vy"), SubResource("Resource_7xfm4"), SubResource("Resource_u51y2"), SubResource("Resource_iivni"), SubResource("Resource_b51wt"), SubResource("Resource_latx0"), SubResource("Resource_2vnvl"), SubResource("Resource_1o47d"), SubResource("Resource_g7fa1"), SubResource("Resource_jspei")])
+sea_places = Array[ExtResource("4_latx0")]([SubResource("Resource_c5w4f"), SubResource("Resource_fjhtk"), SubResource("Resource_ab3gf"), SubResource("Resource_vfcsu"), SubResource("Resource_rmsoa"), SubResource("Resource_7nrhj"), SubResource("Resource_ebj16"), SubResource("Resource_rnuqg"), SubResource("Resource_akeoo"), SubResource("Resource_30eq2"), SubResource("Resource_hsofn"), SubResource("Resource_vhkvw"), SubResource("Resource_kmt8n"), SubResource("Resource_u52tn"), SubResource("Resource_jhgxa"), SubResource("Resource_7754f"), SubResource("Resource_l2iv0"), SubResource("Resource_1hf3v"), SubResource("Resource_pwy24"), SubResource("Resource_78afn"), SubResource("Resource_l2fcx"), SubResource("Resource_hore8"), SubResource("Resource_j22da"), SubResource("Resource_vccl6"), SubResource("Resource_osvph"), SubResource("Resource_mwj4o"), SubResource("Resource_g7nk3"), SubResource("Resource_qeeju"), SubResource("Resource_k1243"), SubResource("Resource_c3u2e"), SubResource("Resource_u3n0s"), SubResource("Resource_o4nys"), SubResource("Resource_4vyjm"), SubResource("Resource_16w5r"), SubResource("Resource_e5orb"), SubResource("Resource_anhxn"), SubResource("Resource_ra6u5"), SubResource("Resource_ahfv1"), SubResource("Resource_h2g8w"), SubResource("Resource_6l7wx"), SubResource("Resource_h1has"), SubResource("Resource_dj0r6"), SubResource("Resource_us5vy"), SubResource("Resource_7xfm4"), SubResource("Resource_u51y2"), SubResource("Resource_iivni"), SubResource("Resource_b51wt"), SubResource("Resource_latx0"), SubResource("Resource_2vnvl"), SubResource("Resource_1o47d"), SubResource("Resource_g7fa1"), SubResource("Resource_jspei"), SubResource("Resource_flam1"), SubResource("Resource_flam2"), SubResource("Resource_flam3"), SubResource("Resource_flam4"), SubResource("Resource_flam5"), SubResource("Resource_flam6"), SubResource("Resource_flam7"), SubResource("Resource_flam8"), SubResource("Resource_flam9")])
 sea_fleets = Array[ExtResource("4_iivni")]([SubResource("Resource_2wp7s"), SubResource("Resource_djj7v"), SubResource("Resource_a3t6s"), SubResource("Resource_a4kc5"), SubResource("Resource_khiev"), SubResource("Resource_5d7if"), SubResource("Resource_4iim1"), SubResource("Resource_dmrmo")])

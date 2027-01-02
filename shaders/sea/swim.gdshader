@@ -13,6 +13,7 @@ uniform float wiggle = 0.0;      // m, of the tail to the side
 uniform float flap = 0.0;        // m, of the tips of the wings up and down
 uniform float half_span = 1.0;   // m, from the middle to the tips of the wings
 uniform float pulse = 0.0;       // a jellyfish opens and closes, share of its width
+uniform float arms = 0.0;        // m, an octopus opens and closes its arms (UV2, see octopus.gdshader)
 uniform float glow = 0.0;        // light of its own
 uniform float roll = 0.0;        // lean into the bend
 
@@ -51,6 +52,14 @@ void vertex() {
 	shape.y += flap * pow(out_of_middle, 1.4) * sin(time - 1.2 * along);
 	shape.xz *= 1.0 + pulse * sin(time);
 	shape.y *= 1.0 - 0.6 * pulse * sin(time);
+	if (arms > 0.0) {
+		float open = UV2.x * sqrt(UV2.x) * arms;
+		// Slowly open, quickly closed, which pushes it ahead.
+		float stroke = sin(time - 1.3 * UV2.x + 0.5 * sin(time));
+		shape.xy += normalize(shape.xy + vec2(0.0001)) * open * (0.35 + 0.65 * stroke);
+		shape.xy += 0.22 * open * vec2(sin(0.5 * time - 4.0 * UV2.x + TAU * 2.0 * UV2.y), cos(0.5 * time - 3.0 * UV2.x + TAU * 3.0 * UV2.y));
+		shape.xy *= 1.0 + 0.09 * (1.0 - smoothstep(0.0, 0.2, UV2.x)) * smoothstep(0.0, -0.5, VERTEX.z) * sin(time + 1.6);
+	}
 	shape *= INSTANCE_CUSTOM.w * 2.0;
 	mat3 turn = mat3(side, top, -ahead);
 	VERTEX = place + turn * shape;

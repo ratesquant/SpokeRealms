@@ -51,3 +51,8 @@ blue_octopus: blue-ringed-octopus (the same)
 yacht: white-sailboat (without its sails and ropes; sails, boom and keel are our own)
 The models are released by Mint as CC0. The stands of the staghorn, brain and table coral and the pots of the plants were cut off.
 License: CC0 1.0 (free for any use, no credit needed)
+octopus_swimming.res and giant_octopus_swimming.res are made from octopus.res and giant_octopus.res by
+tools/make_octopus_arms.gd, which also adds the arms (UV2) to all three.
+
+Downloaded on 2 January 2027, also by Mint and CC0:
+flamingo: pink-flamingo (tools/convert_sea_models.gd). flamingo_feeding.res is made from it by tools/make_flamingo_poses.gd.

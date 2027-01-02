@@ -5,8 +5,10 @@ shader_type spatial;
 // number, and its color (0 = red, 1 = yellow).
 
 #include "res://shaders/sea/sea.gdshaderinc"
+#include "res://shaders/sea/crab_wave.gdshaderinc"
 
 uniform sampler2D color_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float holds_sign = 0.0;  // 1 = it stands still and waves a sign (crab_sign.gdshader)
 
 const vec3 RED = vec3(0.86, 0.045, 0.03);
 const vec3 YELLOW = vec3(1.0, 0.55, 0.02);
@@ -24,7 +26,7 @@ void vertex() {
 	float fright = 1.0 - smoothstep(NEAR, FAR, distance(MODEL_MATRIX[3].xyz, MAIN_CAM_INV_VIEW_MATRIX[3].xyz));
 	float turn = fract(floor(340.0 + 130.0 * INSTANCE_CUSTOM.z) * TIME / HOUR + INSTANCE_CUSTOM.x);
 	float walk = smoothstep(0.0, 0.16, turn) - smoothstep(0.5, 0.66, turn);
-	float moved = INSTANCE_CUSTOM.y * max(fright, 0.35 * walk);
+	float moved = (1.0 - holds_sign) * INSTANCE_CUSTOM.y * max(fright, 0.35 * walk);
 	float side = sign(VERTEX.x);
 	float outward = abs(VERTEX.x);
 
@@ -40,9 +42,12 @@ void vertex() {
 	float stands = side > 0.0 ? smoothstep(0.18, 0.22, turn) * (1.0 - smoothstep(0.42, 0.46, turn))
 			: smoothstep(0.70, 0.74, turn) * (1.0 - smoothstep(0.92, 0.96, turn));
 	float beat = sin(TAU * (9000.0 * TIME / HOUR + INSTANCE_CUSTOM.x));
-	float raised = claw * side * mix(stands * (0.2 + 0.32 * beat), 0.35 + 0.15 * beat, fright);
+	float raised = (1.0 - holds_sign) * claw * side * mix(stands * (0.2 + 0.32 * beat), 0.35 + 0.15 * beat, fright);
 	vec2 arm = VERTEX.xy - vec2(side * SHOULDER.x, SHOULDER.y);
 	VERTEX.xy += mat2(vec2(cos(raised), sin(raised)), vec2(-sin(raised), cos(raised))) * arm - arm;
+
+	VERTEX.xy = waved(VERTEX.xy, holds_sign * claw);
+	VERTEX.y += holds_sign * hop() * (1.0 - leg);
 
 	VERTEX.y += 0.008 * abs(sin(moved * 42.0)) * (1.0 - leg);
 	VERTEX.x += moved;

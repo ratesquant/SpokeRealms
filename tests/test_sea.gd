@@ -9,8 +9,8 @@ const SPEED := 12.0          # m/s
 const DT := 1.0 / 60.0
 ## What differs between the tracks. "reefs": the sections where the corals are counted.
 const EXPECTED: Dictionary[String, Dictionary] = {
-	"starfish": {"reefs": [1, 8], "leaning_palms": 0, "over_tube": 2, "regattas": 1, "ends": 6, "kinds": 5},
-	"octopus": {"reefs": [2, 5, 7, 9], "leaning_palms": 40, "over_tube": 1, "regattas": 0, "ends": 16, "kinds": 7},
+	"starfish": {"reefs": [1, 8], "leaning_palms": 0, "over_tube": 2, "regattas": 1, "ends": 6, "kinds": 5, "flamingos": 9},
+	"octopus": {"reefs": [2, 5, 7, 9], "leaning_palms": 40, "over_tube": 1, "regattas": 0, "ends": 16, "kinds": 7, "sign_crabs": 1, "swimmers": 2},
 }
 
 var _failures := 0
@@ -43,6 +43,9 @@ func _run() -> void:
 	_test_leaning_palms(view)
 	_test_crabs(view)
 	_test_decorations(track, view)
+	_test_sign(track, view)
+	_test_octopuses(track)
+	_test_flamingos(view)
 	_test_animals(track, view)
 	_test_boats(track, view)
 	await _test_sounds(track, view)
@@ -96,7 +99,7 @@ func _test_life(track: TrackData, view: TrackView, section: TrackSection, other:
 	var on_land := 0
 	var amount := 0
 	for kind: String in placed:
-		if kind in ["coral", "rock", "den", "palm", "leaning_palm", "shaft", "plant", "flame", "poles", "crab", "shell", "pearl"] or kind in SeaLife.PLANTS or kind in SeaProps.KINDS:
+		if kind in ["coral", "rock", "den", "palm", "leaning_palm", "shaft", "plant", "flame", "poles", "crab", "crab_sign", "shell", "pearl"] or kind in SeaLife.PLANTS or kind in SeaProps.KINDS:
 			continue
 		for place: Transform3D in placed[kind]:
 			amount += 1
@@ -176,7 +179,7 @@ func _test_beaches(track: TrackData, view: TrackView) -> void:
 					var middle := view.road.plan_at(hut.at * view.samples, hut.offset)
 					in_huts += int(middle.distance_to(Vector2(place.origin.x, place.origin.z)) < 0.9 * SeaProps.KINDS[hut.kind]["space"])
 		for kind: String in SeaProps.KINDS:
-			if kind == "torch" or kind in SeaProps.DECORATIONS:
+			if kind in ["torch", "sign_crab"] or kind in SeaProps.DECORATIONS or kind in SeaProps.FLAMINGOS:
 				continue
 			for place: Transform3D in placed.get(kind, []):
 				props += 1
@@ -189,7 +192,7 @@ func _test_beaches(track: TrackData, view: TrackView) -> void:
 					wrong_depth.append("%s on ground at %.1f m" % [kind, ground])
 	_check(plants > 500 and lowest_plant > 0.6, "%d plants on dry land" % plants)
 	_check(nearest_plant > 3.9 and in_huts == 0, "nearest leaf %.1f m from the centre line, %d plants in huts" % [nearest_plant, in_huts])
-	var expected := track.sea_places.filter(func(place: SeaPlace) -> bool: return place.kind not in SeaProps.DECORATIONS).size()
+	var expected := track.sea_places.filter(func(place: SeaPlace) -> bool: return place.kind != "sign_crab" and place.kind not in SeaProps.DECORATIONS and place.kind not in SeaProps.FLAMINGOS).size()
 	_check(props == expected and nearest_prop > 6.0, "%d huts, umbrellas and the like, nearest corner %.1f m from the centre line" % [props, nearest_prop])
 	_check(wrong_depth.is_empty(), "huts on the water in shallow water, everything else on dry land %s" % ", ".join(wrong_depth))
 	_check(torches > 60 and is_lit and torch_range.x > 4.0 and torch_range.y < 4.6, "%d burning torches beside the asphalt" % torches)
@@ -265,7 +268,85 @@ func _test_decorations(track: TrackData, view: TrackView) -> void:
 		var rocks: Array = section.sea_life.placed.get("den", [])
 		for kind in SeaProps.OCTOPUSES:
 			for octopus: Transform3D in section.sea_life.placed.get(kind, []):
-				_test_den(view, kind, octopus, rocks)
+				var is_open := track.sea_places.any(func(place: SeaPlace) -> bool: return place.kind == kind and not place.den \
+						and view.road.plan_at(place.at * view.samples, place.offset).distance_to(Vector2(octopus.origin.x, octopus.origin.z)) < 0.5)
+				if is_open:
+					_check(rocks.all(func(rock: Transform3D) -> bool: return rock.origin.distance_to(octopus.origin) > 8.0), "%s on open sand" % kind)
+				else:
+					_test_den(view, kind, octopus, rocks)
+
+
+## The crab that holds up "Good Job!": on dry sand beside the end of the last of the steepest climbs, and
+## it looks at the rider who comes.
+func _test_sign(track: TrackData, view: TrackView) -> void:
+	var count := 0
+	for section in view.sections():
+		var signs: Array = section.sea_life.placed.get("crab_sign", [])
+		for crab: Transform3D in section.sea_life.placed.get("sign_crab", []):
+			count += 1
+			var along := view.along_road(crab.origin)
+			var s: float = along.x * view.sample_length()
+			var steepest := 0.0
+			for i in 800:
+				steepest = maxf(steepest, track.sin_slope(track.length * i / 800.0))
+			var climb := 0.0
+			for i in 40:
+				climb = maxf(climb, track.sin_slope(s - 5.0 * i))
+			var later := 0.0
+			for i in range(0, int(track.length - s), 5):
+				later = maxf(later, track.sin_slope(s + i))
+			var half := 0.5 * SeaProps.SIGN.z * crab.basis.get_scale().x
+			_check(crab.origin.y > 0.35 and view.road_distance(crab.origin) - half > 4.0 and signs.has(crab), "a crab with its sign on dry sand, %.1f m from the centre line" % view.road_distance(crab.origin))
+			_check(crab.basis.z.normalized().dot(view.facing(along.x).z) > 0.9, "it looks at the rider who comes")
+			_check(climb > 0.98 * steepest and later < 0.9 * steepest and track.sin_slope(s) < 0.6 * steepest, "after the last big climb")
+	_check(count == _expected.get("sign_crabs", 0), "%d crab(s) with a sign" % count)
+
+
+## They wade: feet on the ground below shallow water, the body well above it, and the beak of those that
+## feed close to the surface. One flock, outside the tube, and no bird inside another.
+func _test_flamingos(view: TrackView) -> void:
+	var birds: Array[Transform3D] = []
+	var wrong: PackedStringArray = []
+	var nearest := INF
+	for section in view.sections():
+		for kind: String in SeaProps.FLAMINGOS:
+			var necks := 0
+			for uv: Vector2 in SeaLife.mesh_of(kind).surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]:
+				necks += int(uv.x > 0.9)
+			for bird: Transform3D in section.sea_life.placed.get(kind, []):
+				birds.append(bird)
+				nearest = minf(nearest, view.road_distance(bird.origin))
+				var depth := -view.on_ground(bird.origin).y
+				var beak := 0.32 * bird.basis.get_scale().y - depth  # m above the water
+				if depth < 0.02 or depth > 0.5 or necks == 0 or (kind == "flamingo_feeding" and absf(beak) > 0.12):
+					wrong.append("%s in %.2f m of water" % [kind, depth])
+	var apart := INF
+	var across := 0.0
+	for a in birds:
+		for b in birds:
+			if a != b:
+				apart = minf(apart, a.origin.distance_to(b.origin))
+				across = maxf(across, a.origin.distance_to(b.origin))
+	_check(birds.size() == _expected.get("flamingos", 0) and wrong.is_empty(), "%d flamingos in shallow water %s" % [birds.size(), ", ".join(wrong)])
+	if not birds.is_empty():
+		_check(nearest > 8.0 and apart > 1.5 and across < 16.0, "one flock, %.1f m from the centre line, %.1f m between two birds" % [nearest, apart])
+
+
+## The shaders need to know the arms, and those that swim point ahead.
+func _test_octopuses(track: TrackData) -> void:
+	var swimmers := 0
+	for animal in track.sea_animals:
+		swimmers += animal.count * int(animal.kind.ends_with("_swimming"))
+	_check(swimmers == _expected.get("swimmers", 0), "%d octopuses swim" % swimmers)
+	for kind: String in SeaProps.OCTOPUSES + (["octopus_swimming", "giant_octopus_swimming"] as Array[String]):
+		var arrays := SeaLife.mesh_of(kind).surface_get_arrays(0)
+		var on_arms := 0
+		var tips: Dictionary[float, bool] = {}
+		for uv: Vector2 in arrays[Mesh.ARRAY_TEX_UV2]:
+			on_arms += int(uv.x > 0.0)
+			if uv.x > 0.98:
+				tips[snappedf(uv.y, 0.01)] = true
+		_check(tips.size() >= 7 and on_arms > 0.4 * arrays[Mesh.ARRAY_TEX_UV2].size(), "%s has %d arms that move" % [kind, tips.size()])
 
 
 ## The rocks of an octopus: outside the tube, under water, and behind it.

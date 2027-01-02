@@ -73,6 +73,8 @@ const ANIMALS: Dictionary[String, Dictionary] = {
 	"humpback": {"body": 13.0, "beats": 0.12, "flap": 1.1, "half_span": 4.9, "roll": 0.12, "brightness": 2.2},
 	"stingray": {"body": 1.6, "beats": 0.6, "flap": 0.24, "half_span": 0.71, "roll": 0.2, "brightness": 1.5},
 	"jellyfish": {"body": 0.55, "beats": 0.45, "pulse": 0.13, "glow": 0.5, "brightness": 0.75},
+	"octopus_swimming": {"body": 2.6, "beats": 0.5, "arms": 0.55, "half_span": 0.9, "brightness": 3.2},
+	"giant_octopus_swimming": {"body": 2.9, "beats": 0.42, "arms": 0.6, "half_span": 1.0, "brightness": 4.6},
 }
 
 ## Brighter than their pictures, because water takes light away.
@@ -395,7 +397,9 @@ func _add_place(place: SeaPlace, sample: float) -> void:
 		_keep("poles", where, Color.WHITE)
 	if place.kind == "pearl_shell":
 		_add_pearl(where)
-	if place.kind in SeaProps.OCTOPUSES:
+	if place.kind == "sign_crab":
+		_keep("crab_sign", where, Color.WHITE)
+	if place.kind in SeaProps.OCTOPUSES and place.den:
 		_add_den(place.kind, where)
 
 
@@ -611,13 +615,18 @@ func _show() -> void:
 			_add_version(_many(mesh_of(kind + "_far"), places, colors, false), far_material(kind, far), far, places, levels == TALL_LEVELS, levels.y * Detail.reach)
 			continue
 		var group := MultiMeshInstance3D.new()
-		group.multimesh = _many(mesh_of(kind), places, colors, kind in ["bubble", "crab"])
+		group.multimesh = _many(mesh_of(kind), places, colors, kind in ["bubble", "crab", "sign_crab"])
 		group.material_override = material_of(kind)
 		group.visibility_range_end = (GRASS_VISIBLE if kind in ["seagrass", "bubble", "starfish"] else CORAL_VISIBLE) * Detail.reach
 		if kind in SeaProps.KINDS or kind in ["flame", "poles"]:
 			group.visibility_range_end = 700.0 if kind in SeaProps.HUTS or kind == "poles" else 260.0
 		if kind in ["crab", "shell"]:
 			group.visibility_range_end = 75.0
+		if kind in ["sign_crab", "crab_sign"]:
+			group.visibility_range_end = 160.0
+			group.custom_aabb = group.multimesh.get_aabb().grow(0.5)
+		if kind in SeaProps.FLAMINGOS:
+			group.custom_aabb = group.multimesh.get_aabb().grow(0.6)  # they turn their heads
 		if kind == "pearl_shell":
 			group.layers |= PEARL_LAYER
 		if kind == "crab":
@@ -726,6 +735,10 @@ static func mesh_of(kind: String) -> Mesh:
 				_meshes[kind] = SeaProps.flame()
 			"umbrella":
 				_meshes[kind] = SeaProps.umbrella()
+			"sign_crab":
+				_meshes[kind] = mesh_of("crab")
+			"crab_sign":
+				_meshes[kind] = SeaProps.crab_sign()
 			"poles":
 				_meshes[kind] = SeaProps.poles()
 			"pearl":
@@ -758,14 +771,24 @@ static func material_of(kind: String) -> ShaderMaterial:
 		var picture := "res://textures/boulders/set_0%d_" % (1 if int(kind.get_slice("_", 1)) < BoulderMesh.FIRST_SET else 2)
 		return SeaLook.shared(picture, SeaLook.OBJECT, {"color_map": load(picture + "color.jpg"),
 				"normal_map": load(picture + "normal.jpg"), "brightness": 1.35})
+	if kind.ends_with("_swimming"):
+		return SeaLook.shared(kind, SeaLook.SWIM, ANIMALS[kind].merged({"color_map": load("res://textures/sea/%s_color.jpg" % kind.trim_suffix("_swimming"))}))
 	if kind in ANIMALS:
 		return SeaLook.model(kind, SeaLook.SWIM, ANIMALS[kind])
 	if kind in CORALS:
 		return SeaLook.model(kind, SeaLook.CORAL, {"painted": CORALS[kind]["painted"], "sway": CORALS[kind]["sway"], "shown": Vector2(0.0, LEVELS.x)})
 	if kind in PLANTS or kind == "kelp":
 		return SeaLook.model(kind, SeaLook.CORAL if is_dense(kind) else SeaLook.PLANT, _plant_look(kind).merged({"shown": Vector2(0.0, levels_of(kind).x)}))
+	if kind == "sign_crab":
+		return SeaLook.shared(kind, SeaLook.CRAB, {"color_map": load("res://textures/sea/crab_color.jpg"), "holds_sign": 1.0})
+	if kind == "crab_sign":
+		return SeaLook.shared(kind, SeaLook.CRAB_SIGN, {"color_map": load("res://textures/sea/crab_sign.png")})
 	if kind in ["umbrella", "poles"]:
 		return SeaLook.shared("built", SeaLook.OBJECT, {"is_far": true})
+	if kind in SeaProps.FLAMINGOS:
+		var is_feeding := kind == "flamingo_feeding"
+		return SeaLook.shared(kind, SeaLook.FLAMINGO, {"color_map": load("res://textures/sea/flamingo_color.jpg"),
+				"normal_map": load("res://textures/sea/flamingo_normal.jpg"), "feeds": is_feeding, "neck_at": 0.35 if is_feeding else 0.25})
 	if kind in SeaProps.OCTOPUSES:
 		var box := mesh_of(kind).get_aabb()
 		return SeaLook.model(kind, SeaLook.OCTOPUS, {"reach": _reach(kind), "body_from": 0.45 * box.end.y, "brightness": OCTOPUS_BRIGHT[kind]})

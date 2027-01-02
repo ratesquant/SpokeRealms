@@ -16,6 +16,9 @@ const KINDS: Dictionary[String, Dictionary] = {
 	"lounger": {"space": 1.2},
 	"canoe": {"space": 3.2, "sunk": 0.08, "floats": 0.35},
 	"torch": {"space": 0.7},
+	"sign_crab": {"space": 1.6},
+	"flamingo": {"space": 0.9, "sunk": 0.02},
+	"flamingo_feeding": {"space": 0.9, "sunk": 0.02},
 	"pearl_shell": {"space": 2.0, "sunk": 0.21, "color": Color(1.0, 0.44, 0.42)},
 	"treasure": {"space": 1.5, "sunk": 0.28, "tilt": 9.0},
 	"anchor": {"space": 2.0, "sunk": 0.62, "tilt": -8.0},
@@ -27,6 +30,7 @@ const KINDS: Dictionary[String, Dictionary] = {
 }
 ## No corals, seagrass or rocks grow where one of these stands.
 const DECORATIONS: Array[String] = ["pearl_shell", "treasure", "anchor", "conch", "giant_clam", "octopus", "giant_octopus", "blue_octopus"]
+const FLAMINGOS: Array[String] = ["flamingo", "flamingo_feeding"]
 const OCTOPUSES: Array[String] = ["octopus", "giant_octopus", "blue_octopus"]
 ## The rocks of its den: shape (see BoulderMesh), height of the shape at size 1, and its place: to the
 ## side and to the back as shares of the length of an arm, degrees. A slab lies across the two.
@@ -38,6 +42,10 @@ const SLAB := 1              # shape, 2 m long and 0.77 m high at size 1
 const HUTS: Array[String] = ["bungalow", "bamboo_hut", "nipa_hut", "water_bungalow"]
 const POLES := 9.0           # m below a hut on the water
 const PEARL := Vector4(0.0, 0.7, 0.03, 0.29)  # m, middle and radius, in the shell
+
+## What the "sign_crab" holds up, in m of the crab model: height of the lower edge, depth, width and height.
+const SIGN := Vector4(0.35, 0.0, 0.64, 0.41)
+const SIGN_POLES := 0.178     # m from the middle, where the claws are open
 
 const STRAW: Array[Color] = [Color(0.80, 0.66, 0.42), Color(0.72, 0.57, 0.34), Color(0.86, 0.74, 0.50), Color(0.66, 0.51, 0.30)]
 const BAMBOO := Color(0.74, 0.55, 0.30)
@@ -88,6 +96,30 @@ static func pearl() -> SphereMesh:
 	ball.radial_segments = 28
 	ball.rings = 14
 	return ball
+
+
+## Two poles and a board. The picture has the board above, and below it bamboo (left) and wood (right).
+static func crab_sign() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var share := SIGN.w / SIGN.z  # of the picture, the height of the board
+	for side: float in [-1.0, 1.0]:
+		_sign_box(st, Vector3(side * SIGN_POLES, 0.19, SIGN.y - 0.012), Vector3(0.009, 0.5 * (SIGN.x + 0.3 - 0.19), 0.009), Rect2(0.1, share + 0.1, 0.02, 0.02))
+	_sign_box(st, Vector3(0, SIGN.x, SIGN.y + 0.006), Vector3(0.5 * SIGN.z, 0.5 * SIGN.w, 0.007), Rect2(0.8, share + 0.1, 0.02, 0.02), Rect2(0, 0, 1, share))
+	st.index()
+	return st.commit()
+
+
+## foot: middle of its lower side. half: half its size. front: the part of the picture towards +z.
+static func _sign_box(st: SurfaceTool, foot: Vector3, half: Vector3, picture: Rect2, front := Rect2()) -> void:
+	for side: Vector3 in [Vector3.BACK, Vector3.FORWARD, Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN]:
+		var up := Vector3.UP if side.y == 0.0 else Vector3.BACK
+		var right := up.cross(side)
+		var part := front if side == Vector3.BACK and front.has_area() else picture
+		for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+			st.set_normal(side)
+			st.set_uv(part.position + part.size * corner)
+			st.add_vertex(foot + Vector3(0, half.y, 0) + half * (side + right * (2.0 * corner.x - 1.0) + up * (1.0 - 2.0 * corner.y)))
 
 
 static func flame() -> QuadMesh:
