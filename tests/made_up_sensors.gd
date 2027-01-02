@@ -19,7 +19,7 @@ class Device:
 
 	func connect_async() -> int:
 		owner.connects += 1
-		if owner.is_reachable:
+		if owner.is_reachable and address not in owner.absent:
 			owner.later(self, &"connect", &"succeeded")
 		else:
 			owner.later(self, &"connect", &"failed", null, "out of range")
@@ -37,6 +37,7 @@ class Device:
 
 var is_reachable := true
 var is_visible := true                  # found by a search
+var absent: Array[String] = []          # addresses of sensors that are switched off
 var is_silent := false
 var watts := 200.0
 var bpm := 130.0
@@ -63,6 +64,8 @@ func start_scan(_seconds: float) -> int:
 				[STRAP_2, "Made-up strap 2", [SensorData.HEART_SERVICE]]]:
 			if not is_visible:
 				break
+			if found[0] in absent:
+				continue
 			ble_event.emit(event(found[0], &"scan", &"progress",
 					{"address": found[0], "name": found[1], "rssi": -60, "services": found[2]}))
 		var done := event("", &"scan", &"succeeded", "timeout")
@@ -91,6 +94,13 @@ func drop() -> void:
 	for device: Device in devices.values():
 		device.is_subscribed = false
 		later(device, &"disconnect", &"received", "remote")
+
+
+## One sensor is switched off.
+func switch_off(address: String) -> void:
+	absent.append(address)
+	devices[address].is_subscribed = false
+	later(devices[address], &"disconnect", &"received", "remote")
 
 
 func later(device: Device, operation: StringName, phase: StringName, data: Variant = null, message := "") -> void:

@@ -1,8 +1,9 @@
 class_name BleSensors
 extends Node
-## Finds power meters and heart rate straps. One of each kind can be paired: it is
-## remembered, connected at every start, and connected again when it is lost. Bluetooth is
-## not used at all until something is paired or scan() is called.
+## Finds power meters and heart rate straps. One of each kind is used at a time: it is
+## remembered, connected at every start, and connected again when it is lost. Every strap that
+## was ever paired is remembered, and if the last one is not there, another one is used.
+## Bluetooth is not used at all until something is paired or scan() is called.
 ##
 ## Uses the GDBLE plugin, or `manager` if set before this enters the scene (tests).
 ##
@@ -20,6 +21,8 @@ const STEP_TIMEOUT := 25.0              # s for connecting or getting ready
 const POWER_GONE_AFTER := 3.0           # s without a value: the rider's power counts as 0
 const SILENT_AFTER := 15.0              # s without a value: connect again
 const NO_TURN_AFTER := 2.5              # s without a pedal turn: cadence is 0
+const STRAP_TRIES := 2                  # lost connections in a row before another strap is used
+const STRAP_WAIT := 3.0                 # s for the last strap to show up, before another one is used
 
 enum State { FOUND, CONNECTING, READY, LOST }
 
@@ -40,8 +43,10 @@ class Sensor:
 
 var manager: Node
 var path := "user://sensors.json"       # where the paired sensors are remembered
-## By kind: address and name.
+## The sensor in use, by kind: address and name.
 var paired: Dictionary[String, Dictionary] = {}
+## All paired heart rate straps, the same dictionaries as in `paired`.
+var straps: Array[Dictionary] = []
 var sensors: Dictionary[String, Sensor] = {}
 var is_ready := false                   # Bluetooth is on
 var is_scanning := false
@@ -57,6 +62,7 @@ var _last_turn := {}
 var _power_from := ""                   # address
 var _heart_from := ""
 var _search_wait := 0.0
+var _strap_wait := STRAP_WAIT
 var _wants_scan := false
 
 
@@ -64,9 +70,24 @@ func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS  # stays connected while the ride is paused
 	var saved := JsonFile.read(path)
 	for kind: String in [POWER, HEART]:
-		var entry: Variant = saved.get(kind)
-		if entry is Dictionary and entry.get("address") is String and entry.get("name") is String:
-			paired[kind] = {"address": entry["address"], "name": entry["name"]}
+		var entry := _read_entry(saved.get(kind))
+		if not entry.is_empty():
+			paired[kind] = entry
+	if HEART not in paired:
+		return
+	straps.append(paired[HEART])
+	var others: Variant = saved.get("straps")  # not there in files from before version 1.35
+	if others is Array:
+		for other: Variant in others:
+			var entry := _read_entry(other)
+			if not entry.is_empty() and not is_remembered(entry["address"]):
+				straps.append(entry)
+
+
+static func _read_entry(entry: Variant) -> Dictionary:
+	if entry is Dictionary and entry.get("address") is String and entry.get("name") is String:
+		return {"address": entry["address"], "name": entry["name"]}
+	return {}
 
 
 ## W, 0 when no value came for a while.
@@ -119,23 +140,63 @@ func _start() -> void:
 	manager.initialize()
 
 
-## Pairs a found sensor as the one of this kind, in place of the one before.
+## Pairs a found sensor and uses it from now on. A power meter takes the place of the one
+## before; straps are all remembered.
 func pair(kind: String, address: String) -> void:
-	var sensor := sensors[address]
-	unpair(kind)
-	paired[kind] = {"address": address, "name": sensor.name}
-	GameLog.write("bluetooth", "paired %s as %s" % [sensor.name, kind])
+	var entry := {"address": address, "name": sensors[address].name}
+	if kind == POWER:
+		unpair(kind)
+	elif is_remembered(address):
+		entry = straps[_strap_index(address)]
+	else:
+		straps.append(entry)
+	GameLog.write("bluetooth", "paired %s as %s" % [entry["name"], kind])
+	_use(kind, entry)
+
+
+## Forgets the sensor in use, or the strap with this address.
+func unpair(kind: String, address := "") -> void:
+	if kind not in paired:
+		return
+	var used: Dictionary = paired[kind]
+	var forgotten := used
+	if kind == HEART:
+		var index := _strap_index(address if address != "" else used["address"])
+		if index < 0:
+			return
+		forgotten = straps.pop_at(index)
+	GameLog.write("bluetooth", "unpaired %s as %s" % [forgotten["name"], kind])
+	if forgotten["address"] == used["address"]:
+		_let_go(kind)
+		if kind == HEART and not straps.is_empty():
+			_use(kind, straps[-1])
 	_save()
-	_want(kind, sensor)
+	changed.emit()
 
 
-func unpair(kind: String) -> void:
+func is_remembered(strap: String) -> bool:
+	return _strap_index(strap) >= 0
+
+
+func _strap_index(address: String) -> int:
+	return straps.find_custom(func(strap: Dictionary) -> bool: return strap["address"] == address)
+
+
+func _use(kind: String, entry: Dictionary) -> void:
+	_let_go(kind)
+	paired[kind] = entry
+	_strap_wait = STRAP_WAIT
+	_save()
+	if entry["address"] in sensors:
+		_want(kind, sensors[entry["address"]])
+	changed.emit()
+
+
+func _let_go(kind: String) -> void:
 	if kind not in paired:
 		return
 	var address: String = paired[kind]["address"]
-	GameLog.write("bluetooth", "unpaired %s as %s" % [paired[kind]["name"], kind])
 	paired.erase(kind)
-	_save()
 	if address in sensors and kind in sensors[address].wanted:
 		var sensor := sensors[address]
 		sensor.wanted.erase(kind)
@@ -144,10 +205,35 @@ func unpair(kind: String) -> void:
 		sensor.state = State.FOUND
 		if not sensor.wanted.is_empty():  # still used as the other kind
 			_lose(sensor)
-	changed.emit()
 
 
-## The paired sensor of a kind, or null if none is paired or it was not found yet.
+## The strap in use was not found yet, or does not come back.
+func _is_strap_missing() -> bool:
+	if HEART not in paired:
+		return false
+	var strap := paired_sensor(HEART)
+	return strap == null or strap.state != State.READY and strap.tries >= STRAP_TRIES
+
+
+## The next remembered strap that was found since the start, {} if there is none. It may have
+## left again: then its turn is over after STRAP_TRIES too.
+func _other_strap() -> Dictionary:
+	var used := _strap_index(paired[HEART]["address"])
+	for i in range(1, straps.size()):
+		var strap := straps[(used + i) % straps.size()]
+		if strap["address"] in sensors:
+			return strap
+	return {}
+
+
+## Something paired was not found yet and is needed.
+func _must_search() -> bool:
+	return paired.keys().any(func(kind: String) -> bool: return paired_sensor(kind) == null) \
+			or _is_strap_missing() and straps.any(func(strap: Dictionary) -> bool:
+				return strap["address"] not in sensors)
+
+
+## The sensor of a kind in use, or null if none is paired or it was not found yet.
 func paired_sensor(kind: String) -> Sensor:
 	return sensors.get(paired[kind]["address"]) if kind in paired else null
 
@@ -175,7 +261,11 @@ func _want(kind: String, sensor: Sensor) -> void:
 
 
 func _save() -> void:
-	var error := JsonFile.write(path, paired)
+	var data := {}
+	data.merge(paired)
+	if not straps.is_empty():
+		data["straps"] = straps
+	var error := JsonFile.write(path, data)
 	if error != OK:
 		push_error("Could not save the paired sensors: %s" % error_string(error))
 
@@ -184,12 +274,16 @@ func _process(delta: float) -> void:
 	_power_age += delta
 	_heart_age += delta
 	_turn_age += delta
-	if not is_scanning and paired.keys().any(func(kind: String) -> bool:
-			return paired_sensor(kind) == null):
+	if not is_scanning and _must_search():
 		_search_wait -= delta
 		if _search_wait <= 0.0:
 			_search_wait = SEARCH_AGAIN
 			scan()
+	var other := _other_strap() if _is_strap_missing() and is_ready else {}
+	_strap_wait = STRAP_WAIT if other.is_empty() else _strap_wait - delta
+	if _strap_wait <= 0.0:
+		GameLog.write("bluetooth", "%s is not there, using %s" % [paired[HEART]["name"], other["name"]])
+		_use(HEART, other)
 	for sensor: Sensor in sensors.values():
 		if sensor.wanted.is_empty():
 			continue
@@ -257,9 +351,9 @@ func _found(info: Dictionary) -> void:
 			return  # a phone or television: nothing of this is kept
 		var added := Sensor.new()
 		added.address = address
-		for kind in paired:
-			if paired[kind]["address"] == address:
-				added.name = paired[kind]["name"]
+		for entry in _remembered():
+			if entry["address"] == address:
+				added.name = entry["name"]
 		sensors[address] = added
 		GameLog.write("bluetooth", "found %s, signal %s dBm%s%s" % [info.get("name"), info.get("rssi"),
 				", power" if has_power else "", ", heart rate" if has_heart else ""])
@@ -270,13 +364,22 @@ func _found(info: Dictionary) -> void:
 		sensor.name = info["name"]
 	elif sensor.name == "":
 		sensor.name = "Power meter" if has_power else "Heart rate strap"
+	for entry in _remembered():
+		if entry["address"] == address and info.get("name") and entry["name"] != sensor.name:
+			entry["name"] = sensor.name
+			_save()
 	for kind in paired:
 		if paired[kind]["address"] == address:
-			if info.get("name") and paired[kind]["name"] != sensor.name:
-				paired[kind]["name"] = sensor.name
-				_save()
 			_want(kind, sensor)
 	changed.emit()
+
+
+## Address and name of everything that is paired.
+func _remembered() -> Array[Dictionary]:
+	var list := straps.duplicate()
+	if POWER in paired:
+		list.append(paired[POWER])
+	return list
 
 
 func _connect(sensor: Sensor) -> void:
@@ -306,7 +409,6 @@ func _on_device_event(event: Dictionary, sensor: Sensor) -> void:
 		[&"subscribe", &"succeeded"]:
 			sensor.state = State.READY
 			sensor.silent = 0.0
-			sensor.tries = 0
 			sensor.values = 0
 			sensor.unreadable = 0
 			changed.emit()
@@ -361,7 +463,7 @@ func _forget_values(address: String) -> void:
 func _receive(sensor: Sensor, kind: String, data: PackedByteArray) -> void:
 	if kind == SensorData.POWER_VALUE:
 		var values := SensorData.read_power(data)
-		_log_value(sensor, data, values)
+		_count_value(sensor, data, values)
 		if values.is_empty():
 			return
 		_power = maxf(0.0, values["power_w"])
@@ -370,7 +472,7 @@ func _receive(sensor: Sensor, kind: String, data: PackedByteArray) -> void:
 		_count_turns(values)
 	elif kind == SensorData.HEART_VALUE:
 		var values := SensorData.read_heart_rate(data)
-		_log_value(sensor, data, values)
+		_count_value(sensor, data, values)
 		if values.is_empty():
 			return
 		_heart = values["heart_rate_bpm"]
@@ -412,12 +514,14 @@ func _log_event(who: String, event: Dictionary) -> void:
 	GameLog.write("bluetooth", "%s: %s %s%s" % [who, event.operation, event.phase, why])
 
 
-## The first value after connecting and the first few that make no sense, with their bytes.
-func _log_value(sensor: Sensor, data: PackedByteArray, values: Dictionary) -> void:
+## Logs the first value after connecting and the first few that make no sense, with their bytes.
+func _count_value(sensor: Sensor, data: PackedByteArray, values: Dictionary) -> void:
 	sensor.values += 1
 	if values.is_empty():
 		sensor.unreadable += 1
 		if sensor.unreadable <= 3:
 			GameLog.write("bluetooth", "%s: cannot read %s" % [sensor.name, data.hex_encode()])
-	elif sensor.values == 1:
+		return
+	sensor.tries = 0  # not before: some connect again and again without sending anything
+	if sensor.values == 1:
 		GameLog.write("bluetooth", "%s: first value %s, bytes %s" % [sensor.name, values, data.hex_encode()])

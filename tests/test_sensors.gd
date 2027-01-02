@@ -21,6 +21,7 @@ func _run() -> void:
 	_test_values()
 	await _test_connection()
 	await _test_remembered()
+	await _test_several_straps()
 	DirAccess.remove_absolute(FILE)
 	print("PASS" if _failures == 0 else "FAIL: %d check(s)" % _failures)
 	quit(0 if _failures == 0 else 1)
@@ -135,6 +136,73 @@ func _test_remembered() -> void:
 	fresh.manager.free()
 	fresh.free()
 	DirAccess.remove_absolute(FILE + ".bad")
+
+
+## The user has two straps and wears one or the other.
+func _test_several_straps() -> void:
+	print("Several straps")
+	var made_up := MadeUpSensors.new()
+	made_up.absent = [MadeUpSensors.STRAP]
+	# A file from before several straps were remembered.
+	JsonFile.write(FILE, {"heart_rate": {"address": MadeUpSensors.STRAP, "name": "Old strap"}})
+	var sensors := _with_file(made_up)
+	await _wait(5.0)
+	_check(sensors.straps.size() == 1 and sensors.get_heart_rate() == 0 and made_up.connects == 0,
+			"old file is read; a strap that is not paired is left alone, also if the paired one is not there")
+	sensors.pair(BleSensors.HEART, MadeUpSensors.STRAP_2)
+	await _wait(1.0)
+	_check(sensors.straps.size() == 2 and sensors.get_heart_rate() == 131, "the second strap is paired, the first is kept")
+	sensors.free()
+
+	made_up = MadeUpSensors.new()
+	sensors = _with_file(made_up)
+	await _wait(5.0)
+	_check(sensors.straps.size() == 2 and sensors.get_heart_rate() == 131 and made_up.connects == 1,
+			"both are there: the one used last, and only that one")
+	sensors.free()
+
+	made_up = MadeUpSensors.new()
+	made_up.absent = [MadeUpSensors.STRAP_2]
+	sensors = _with_file(made_up)
+	await _wait(5.0)
+	_check(sensors.get_heart_rate() == 130, "only the other one is there: used by itself")
+	_check(JsonFile.read(FILE)["heart_rate"]["address"] == MadeUpSensors.STRAP, "and it is now the one used last")
+	made_up.drop()
+	await _wait(0.5)
+	made_up.is_reachable = true
+	await _wait(2.5)
+	_check(sensors.get_heart_rate() == 130 and sensors.paired_sensor(BleSensors.HEART).tries == 0,
+			"a short loss does not change the strap")
+	made_up.absent.clear()
+	made_up.switch_off(MadeUpSensors.STRAP)
+	await _wait(20.0)
+	_check(sensors.get_heart_rate() == 131, "straps are changed while the game runs")
+	made_up.absent.clear()
+	made_up.switch_off(MadeUpSensors.STRAP_2)
+	await _wait(8.0)
+	_check(sensors.get_heart_rate() == 130, "and back")
+
+	sensors.unpair(BleSensors.HEART, MadeUpSensors.STRAP_2)
+	await _wait(1.5)
+	_check(sensors.straps.size() == 1 and sensors.get_heart_rate() == 130, "the strap not in use is unpaired alone")
+	made_up.absent.clear()
+	sensors.pair(BleSensors.HEART, MadeUpSensors.STRAP_2)
+	sensors.unpair(BleSensors.HEART)
+	await _wait(1.5)
+	_check(sensors.straps.size() == 1 and sensors.get_heart_rate() == 130, "the one in use is unpaired: the other takes over")
+	sensors.unpair(BleSensors.HEART)
+	await _wait(0.5)
+	_check(sensors.paired.is_empty() and sensors.get_heart_rate() == 0 and JsonFile.read(FILE).is_empty(),
+			"none is left")
+	sensors.free()
+
+
+func _with_file(made_up: MadeUpSensors) -> BleSensors:
+	var sensors := BleSensors.new()
+	sensors.manager = made_up
+	sensors.path = FILE
+	root.add_child(sensors)
+	return sensors
 
 
 func _wait(seconds: float) -> void:

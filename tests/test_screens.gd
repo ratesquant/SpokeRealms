@@ -88,7 +88,7 @@ func _run() -> void:
 	_click("Made-up strap 2")
 	await create_timer(1.0).timeout
 	_check(_has_text("Made-up strap 2:  connected, 131 bpm"), "paired strap is shown with its value")
-	_click("Change")
+	_click("Add or change")
 	await create_timer(0.3).timeout
 	_click("Heart rate strap")
 	await create_timer(1.0).timeout
